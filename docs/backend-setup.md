@@ -6,7 +6,7 @@ The Spring Boot application lives in `backend/`. Its entry point is `tech.harish
 
 Install JDK 25 and PostgreSQL. Set `JAVA_HOME` to the JDK directory and make sure `psql` is on your PATH. The included Maven Wrapper downloads Maven 3.10.3 on first use.
 
-The checked-in [application.yaml](../backend/src/main/resources/application.yaml) sets only the application name. The following PowerShell example uses a local PostgreSQL server on port 5432 and a dedicated development database. Adjust the host, port and administrator role for your installation.
+The shared [application.yaml](../backend/src/main/resources/application.yaml) enables Flyway migrations and Hibernate schema validation. These steps use a local PostgreSQL server on port 5432. The [Docker setup](docker-setup.md) runs a separate PostgreSQL instance accessible only inside Compose.
 
 ### Create the database once
 

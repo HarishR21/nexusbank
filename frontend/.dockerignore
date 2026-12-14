@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!angular.json
+!tsconfig.json
+!projects/
+!nginx.conf

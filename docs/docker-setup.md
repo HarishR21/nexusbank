@@ -1,0 +1,64 @@
+# Run NexusBank with Docker Compose
+
+Start Docker Desktop in Linux container mode. You only need Docker with Compose and a network connection for the first build. The images build Java 25 and Angular applications inside Docker.
+
+## First run
+
+From the repository root in PowerShell, check Docker and create the local settings file if missing.
+
+```powershell
+docker info
+docker compose version
+Set-Location infrastructure
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set a nonempty local password in `.env` for `POSTGRES_PASSWORD`. Keep the example values for `POSTGRES_DB` and `POSTGRES_USER` or choose your own before the first start. Compose supplies these values to PostgreSQL and the Spring Boot dev profile. Keep `.env` out of Git.
+
+Run all remaining commands from `infrastructure/`.
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+The first build can take several minutes. PostgreSQL should become healthy before the backend starts. Allow Spring Boot a few more seconds to finish startup.
+
+## Verify the services
+
+| Address | Expected result |
+| --- | --- |
+| [Customer portal](http://127.0.0.1:4200/) | CustomerPortal |
+| [Employee portal](http://127.0.0.1:4201/) | EmployeePortal |
+| [Backend health](http://127.0.0.1:8080/actuator/health) | Status UP |
+
+One Nginx container serves both portals. It forwards requests under `/api/` to Spring Boot with the path intact. Use relative API URLs in Angular. The backend connects to PostgreSQL at `postgres:5432` on the Compose network.
+
+To inspect the database from PowerShell, run the following and use `\q` to exit.
+
+```powershell
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+## Everyday commands
+
+```powershell
+# Follow startup logs. Ctrl+C stops following the logs.
+docker compose logs -f backend
+
+# Rebuild after changing source code or Dockerfiles
+docker compose up --build -d
+
+# Remove containers and keep the database volume
+docker compose down
+
+# Start again using existing images
+docker compose up -d
+```
+
+## Troubleshooting
+
+- If a port is busy, stop the local process using 4200, 4201 or 8080 and retry startup.
+- If the backend stays unavailable, inspect `docker compose logs --tail 100 backend postgres`. PostgreSQL initializes credentials only on an empty volume. Changing `.env` alone cannot change an existing database password. Restore the original settings or update the database role and configuration together.
+- The named volume `postgres_data` survives shutdown. **Running `docker compose down -v` deletes the database volume and its data.** Only use it for a deliberate reset of disposable local data.

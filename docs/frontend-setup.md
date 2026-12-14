@@ -4,6 +4,8 @@ The Angular workspace in `frontend/` contains two applications under `projects/`
 
 ## Run an existing checkout
 
+For the containerized build of both portals, follow the [Docker setup guide](docker-setup.md). Stop the Compose frontend before starting Angular development servers on the same ports.
+
 Use Node.js 24.15.0 or later in the 24.x series and npm 11.16.0. The workspace includes Angular CLI 22.3.1, so you can run the npm scripts without installing the CLI globally.
 
 From the repository root, install dependencies and start the [customer portal](http://localhost:4200).
