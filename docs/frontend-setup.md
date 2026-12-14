@@ -1,0 +1,44 @@
+# NexusBank frontend setup
+
+The Angular workspace in `frontend/` contains two applications under `projects/`. Both share one npm lockfile and Angular CLI configuration.
+
+## Run an existing checkout
+
+Use Node.js 24.15.0 or later in the 24.x series and npm 11.16.0. The workspace includes Angular CLI 22.3.1, so you can run the npm scripts without installing the CLI globally.
+
+From the repository root, install dependencies and start the [customer portal](http://localhost:4200).
+
+```powershell
+cd frontend
+npm ci
+npm start -- customer-portal --port 4200
+```
+
+In a second terminal at the repository root, start the [employee portal](http://localhost:4201).
+
+```powershell
+cd frontend
+npm start -- employee-portal --port 4201
+```
+
+The explicit ports let both portals run at once. Run builds and tests from `frontend/`, specifying the application name each time.
+
+```powershell
+npm run build -- customer-portal
+npm run build -- employee-portal
+npm test -- customer-portal --watch=false
+npm test -- employee-portal --watch=false
+```
+
+## Original Angular CLI setup
+
+These commands document how the workspace was created. Skip them for an existing checkout. To recreate it, start in a directory without a `frontend/` folder and make the `ng` command available with `npm install --global @angular/cli@22.3.1`.
+
+```powershell
+ng new nexusbank-frontend --directory=frontend --no-create-application --skip-git --package-manager=npm
+cd frontend
+ng generate application customer-portal --routing --style=scss --standalone --ssr=false
+ng generate application employee-portal --routing --style=scss --standalone --ssr=false
+```
+
+The first command creates an empty workspace named `nexusbank-frontend` in `frontend/`, selects npm and skips creating a nested Git repository. The next two Angular commands generate standalone applications with routing and SCSS. Both use client-side rendering with server-side rendering disabled.

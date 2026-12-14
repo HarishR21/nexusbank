@@ -26,6 +26,12 @@
     },
     {
       "path": "./projects/customer-portal/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/employee-portal/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/employee-portal/tsconfig.spec.json"
     }
   ]
 }
