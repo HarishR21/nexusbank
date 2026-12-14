@@ -1,0 +1,80 @@
+pipeline {
+    agent any
+
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+    }
+
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
+    environment {
+        DOCKERHUB_USER = 'harishr21'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+
+                script {
+                    env.IMAGE_TAG = bat(
+                        script: '@git rev-parse --short=12 HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Image Tag: ${env.IMAGE_TAG}"
+                }
+            }
+        }
+
+        stage('Build Backend') {
+            steps {
+                bat '''
+                    docker build -t %DOCKERHUB_USER%/nexusbank-backend:%IMAGE_TAG% backend
+                '''
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                bat '''
+                    docker build -t %DOCKERHUB_USER%/nexusbank-frontend:%IMAGE_TAG% frontend
+                '''
+            }
+        }
+
+        stage('Push Images') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DH_USER',
+                        passwordVariable: 'DH_TOKEN'
+                    )
+                ]) {
+                    powershell '''
+                        [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+                        $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
+                        $env:DH_TOKEN | docker login --username $env:DH_USER --password-stdin
+
+                        exit $LASTEXITCODE
+                    '''
+
+                    bat 'docker push %DOCKERHUB_USER%/nexusbank-backend:%IMAGE_TAG%'
+
+                    bat 'docker push %DOCKERHUB_USER%/nexusbank-frontend:%IMAGE_TAG%'
+                }
+            }
+
+            post {
+                always {
+                    bat 'docker logout'
+                }
+            }
+        }
+    }
+}
