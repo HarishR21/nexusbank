@@ -76,5 +76,29 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy Production') {
+            when {
+                expression {
+                    env.JOB_BASE_NAME == 'nexusbank-production'
+                }
+            }
+
+            steps {
+                dir('infrastructure') {
+                    bat '''
+                        docker compose --env-file "C:\\All\\Projects\\nexusbank\\infrastructure\\.env.prod" -f compose.prod.yml pull
+                    '''
+
+                    bat '''
+                        docker compose --env-file "C:\\All\\Projects\\nexusbank\\infrastructure\\.env.prod" -f compose.prod.yml up -d --no-build --wait --wait-timeout 180
+                    '''
+
+                    bat '''
+                        docker compose --env-file "C:\\All\\Projects\\nexusbank\\infrastructure\\.env.prod" -f compose.prod.yml ps
+                    '''
+                }
+            }
+        }
     }
 }
