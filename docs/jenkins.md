@@ -1,23 +1,102 @@
-# NexusBank Jenkins setup
+# NexusBank Jenkins pipelines
 
-Use Pipeline from SCM with `infrastructure/Jenkinsfile`. Give the Windows deployment node the label `windows`. Use a dedicated Jenkins workspace because the pipeline clears it before checkout and after each build. Keep environment files outside that workspace.
+A successful build of `main` can deploy to production after approval. Every other branch, including `development`, feature, fix and infrastructure branches, deploys automatically to **one shared development environment**. Each successful deployment replaces the previous version there. Separate pull request and tag jobs are excluded. A branch with an open pull request still deploys through its branch job.
 
-Install Git, JDK 25, Node 24 with npm, Docker with Linux containers and Compose v2, and Trivy on the agent PATH. The Jenkins service account needs Docker access. Install Pipeline, Git, Credentials Binding, JUnit and Mailer. Configure SMTP and set `NEXUSBANK_NOTIFY` to a recipient address to enable build emails. Store the Docker Hub username and access token as the username/password credential `dockerhub-credentials`. The deployment host needs read access to both images after logout.
+## Configure two Jenkins jobs
 
-## Jobs
+Replace the old `infrastructure/Jenkinsfile` script path. Both new files load [ci.groovy](../infrastructure/ci.groovy) from the checked-out revision. Make sure the branch contains the new files before enabling its job.
 
-| Checkout | Job | Action after tests and scans |
+| Setting | Production | Development |
 | --- | --- | --- |
-| development | One development job | Push and deploy on ports 4400 and 4401 |
-| main | nexusbank-production | Push and wait up to 15 minutes for deployment approval on ports 4300 and 4301 |
-| Other branches, PRs, tags and other main jobs | CI | Build and scan only |
+| Job name | nexusbank-production | nexusbank-development |
+| Job type | Pipeline from SCM (Git) | Multibranch Pipeline |
+| Script path | [infrastructure/Jenkinsfile.prod](../infrastructure/Jenkinsfile.prod) | [infrastructure/Jenkinsfile.dev](../infrastructure/Jenkinsfile.dev) |
+| Branch selection | `*/main` only | Discover all branches and filter by regex `^(?!main$).+` |
+| Approval | Manual, within 15 minutes | Automatic |
+| Compose project | nexusbank-prod | nexusbank-dev |
+| Customer portal | http://127.0.0.1:4300/ | http://127.0.0.1:4400/ |
+| Employee portal | http://127.0.0.1:4301/ | http://127.0.0.1:4401/ |
 
-Configure the production job to check out only main. Restrict approval and job configuration permissions in Jenkins. Use trusted jobs on the deployment host. Run untrusted changes on separate agents without deployment files or publishing credentials. Keep one job per deployment environment to avoid concurrent replacements.
+1. Point both jobs at the same repository. Use the default Git remote name `origin`. The production job checks the branch, so the job name can change.
+2. In the development branch source, include branches that also have pull requests. Disable tag and pull request discovery. Configure a webhook or periodic multibranch scan to pick up new branches. Run **Scan Multibranch Pipeline Now** once. Each existing job polls for changes every two minutes.
+3. Install Pipeline, Git, Pipeline Input Step, Credentials Binding, JUnit, Lockable Resources and Mailer. Configure the development lock named `nexusbank-development` or let Jenkins create it on first use.
+4. On a single Windows host, ensure the node is online, has an executor and accepts jobs without a label. Both pipelines use `agent any` and check for Windows before checkout. Install Git, JDK 25, Node 24 with npm and Docker with Linux containers and Compose v2. Check access as the Jenkins service account. The portal URLs above are local to the selected host.
 
-Set `NEXUSBANK_CONFIG_DIR` to a directory on the deployment host. The default is `C:\All\Projects\nexusbank\infrastructure`. Copy `infrastructure/.env.prod.example` to both `.env.prod` and `.env.dev` there. Use different database names and passwords. Jenkins supplies IMAGE_TAG from the checked-out commit. Both environments use compose.prod.yml with separate project names, volumes, profiles and loopback ports. Local compose.yml remains independent.
+   **Multiple nodes:** Before enabling deployment, replace `agent any` in each Jenkinsfile with a label targeting its intended Windows Docker host, such as `agent { label 'nexusbank-dev' }`. Assign that exact label to the corresponding node. A missing label leaves the build queued.
+5. Add a username/password credential named `dockerhub-credentials` with Docker Hub username and access token for both image repositories. The deployment host must be able to pull after the build logs out. For private repositories configure independent read access on the host.
+6. For email, configure Jenkins SMTP and set `NEXUSBANK_NOTIFY` to the recipient address. Leave it unset to skip email.
 
-## Build and recovery
+Only run trusted repository branches with publishing credentials. A branch controls its own Jenkinsfile. Isolate production agents, credentials and environment files from development jobs using Jenkins permissions and agent restrictions. Restrict production approval to authorized users. Use dedicated Jenkins workspaces because both jobs clear them.
 
-The backend uses a temporary PostgreSQL 17 container. Jenkins publishes JUnit results and archives JaCoCo and Vitest coverage. High and critical Trivy findings block publishing. Builds time out after 60 minutes. Jenkins keeps 20 build records and artifacts for five builds.
+## Environment files
 
-After Compose reports readiness, the deployment checks both portal titles and the backend health endpoint. On startup or smoke failure it tries to restore the previous matching pair of running application images and checks them again. The job still fails. Keep previous images available. A first deployment, interrupted agent or same-revision retry may require manual recovery. Rollback does not revert database migrations or Compose configuration. Use backward-compatible migrations and maintain database backups.
+**Keep the local Docker `.env` unchanged.** Jenkins needs one file per deployment environment outside the Jenkins workspace. The default directory is `C:\All\Projects\nexusbank\infrastructure`. Set `NEXUSBANK_CONFIG_DIR` in Jenkins to use another directory on the agent. Put the appropriate file on each host.
+
+From the repository root in PowerShell, run the following on the deployment host. Adjust the destination if needed. The commands preserve existing files.
+
+```powershell
+$config = 'C:\All\Projects\nexusbank\infrastructure'
+New-Item -ItemType Directory -Force -Path $config | Out-Null
+foreach ($name in 'dev', 'prod') {
+    $file = Join-Path $config ".env.$name"
+    if (!(Test-Path -LiteralPath $file)) {
+        Copy-Item "infrastructure/.env.$name.example" $file
+    }
+}
+```
+
+| File | Template | Used for |
+| --- | --- | --- |
+| `.env.dev` | [.env.dev.example](../infrastructure/.env.dev.example) | Shared development database |
+| `.env.prod` | [.env.prod.example](../infrastructure/.env.prod.example) | Production database |
+
+Set `POSTGRES_DB`, `POSTGRES_USER` and a nonempty `POSTGRES_PASSWORD` in each file. Use different passwords. Keep existing production values if the database is already initialized. Editing a file alone does not change credentials in an existing PostgreSQL volume. Keep actual files out of Git.
+
+Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can stay. The deployment script supplies the Spring profile and ports. Both jobs use [compose.prod.yml](../infrastructure/compose.prod.yml) with distinct networks and database volumes. Local Docker and the test database use separate Compose files.
+
+## What happens during a build
+
+| Stage | What Jenkins does | What it achieves |
+| --- | --- | --- |
+| Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties both images to one revision. |
+| Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs Maven clean verify with the test profile, then removes the test container and volume. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
+| Frontend Tests | Runs npm ci and both Angular test suites in parallel with the backend stage. | Checks both portals against the locked dependencies. Jenkins publishes JUnit results and archives Vitest and JaCoCo coverage for review. |
+| Dependency Scan | Trivy checks repository dependencies for known vulnerabilities. | High or critical findings stop the build before image creation. |
+| Build Images | Builds the backend and frontend images in parallel using `docker build --pull`. The frontend image contains both portals. | Checks for updates to each base image tag before packaging the tested revision. |
+| Image Scan | Trivy scans both local images, including their operating system packages. | High or critical findings prevent publication. |
+| Push Images | Logs in to Docker Hub, pushes both tagged images and logs out. | Makes the same scanned images available for deployment without rebuilding. |
+| Approve Production | Only the production job waits for confirmation of the displayed revision. | Rejection or timeout leaves production unchanged. The images have already been published. |
+| Deploy and Smoke Test | Runs [deploy.ps1](../infrastructure/deploy.ps1). Development jobs take the shared lock through deployment, checks and any rollback. | Prevents overlapping changes to the shared development stack. The last successful rollout determines which branch is live. |
+| Completion | Emails the result and build URL when configured, then clears the workspace. | Keeps test history and archived reports in Jenkins while removing local build files. |
+
+Each branch job runs one build at a time. The overall timeout is 90 minutes, including approval and lock waits. Jenkins retains 20 builds and artifacts for five builds. Find failures under **Test Result** and coverage under **Build Artifacts**. Coverage is reported without a minimum threshold.
+
+## Trivy scans
+
+Both jobs run Trivy through Docker. No Windows Trivy installation or PATH change is needed. The agent must be able to mount the Jenkins workspace, pull the scanner image and download vulnerability databases. Check the image from the Jenkins agent with `docker run --rm aquasec/trivy:0.77.0 --version`.
+
+The dependency scan mounts the workspace read-only. The image scan exports one local image at a time to a temporary archive and removes the scan directory even on failure. Allow disk space for the largest image archive and the database cache. Workspace cleanup removes the archive and leaves the database cache intact.
+
+Docker automatically creates a persistent volume per environment on the agent host, named `nexusbank-trivy-dev` or `nexusbank-trivy-prod`. The first build on each host and environment downloads the databases. Later builds reuse them until Trivy refreshes them. Both jobs require Lockable Resources. Each scan holds a Jenkins lock named after its volume so concurrent branches cannot update the same cache at once. To confirm the development cache exists, run `docker volume inspect nexusbank-trivy-dev` on the agent.
+
+The filesystem scan has 15 minutes to analyze dependencies, including `backend/pom.xml` and `frontend/package-lock.json`. It skips Git metadata, caches, installed npm packages, coverage and generated build output. Each image scan has 25 minutes, including any Java database download.
+
+Backend verification populates `%USERPROFILE%/.m2/repository` under the Jenkins service account. Docker must have permission to mount this directory. The filesystem scanner reads it at `/root/.m2/repository` without mounting Maven settings. Trivy uses `--offline-scan` for dependency resolution and still downloads vulnerability database updates. The Maven repository survives workspace cleanup.
+
+If Maven Central returns HTTP 429, wait for the stated `Retry-After` interval before retrying. Maven verification and the separate backend Docker build can still require downloads. If Trivy reports unresolved dependencies, check that the service account's Maven repository contains the required POMs and that Docker can read the mount. Missing metadata can limit offline coverage.
+
+If the console reports `context deadline exceeded`, check the last Trivy messages for database downloads or dependency resolution. A timeout fails the build because the scan did not finish. It does not establish that the named file is invalid.
+
+If the console still shows a bare `trivy` command, check the Git revision Jenkins checked out. Rebuild the branch containing the updated `infrastructure/ci.groovy`.
+
+## Backend test time zone
+
+If Flyway reports `invalid value for parameter "TimeZone": "Asia/Calcutta"`, PostgreSQL rejected the time zone sent by the Java client during connection setup. The backend test step sets `-Duser.timezone=UTC` through `JAVA_TOOL_OPTIONS` so Maven and its test JVM use UTC. This setting applies only to that PowerShell step. No changes to Windows, PostgreSQL or the deployment environment files are required.
+
+## Deployment checks and recovery
+
+The script records the running application image tags before pulling the new pair. An incomplete or mismatched running pair stops deployment for inspection. Compose waits up to 180 seconds for readiness. The script then checks both portal titles over the published HTTP ports and requests Spring Actuator health from inside the frontend container. The expected status is `UP`.
+
+If startup or a smoke test fails, the script tries to restore the previous matching pair of images and runs the checks again. **The build remains failed even if recovery succeeds.** Check the console log for the restored revision. A first deployment, same-revision retry or interrupted agent may require manual recovery.
+
+Rollback covers application images only. Keep old images available, use backward-compatible database migrations and maintain backups. Never remove a deployment volume to fix an application rollout.

@@ -43,6 +43,8 @@ docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 ## Everyday commands
 
+These commands use the local `compose.yml` and `.env`. Leave those settings unchanged for Jenkins. The [Jenkins deployment guide](jenkins.md) explains how to create `.env.dev` and check `.env.prod`. Both deployments use `compose.prod.yml` with separate project names and database volumes. Jenkins uses `compose.test.yml` only for disposable backend test databases.
+
 ```powershell
 # Follow startup logs. Ctrl+C stops following the logs.
 docker compose logs -f backend

@@ -32,6 +32,15 @@ npm test -- customer-portal --watch=false
 npm test -- employee-portal --watch=false
 ```
 
+To reproduce the [Jenkins](jenkins.md) reports locally, run these commands from `frontend/` after installing dependencies with `npm ci`.
+
+```powershell
+npm test -- customer-portal --watch=false --coverage --reporters=junit --output-file=coverage/customer-portal/junit.xml
+npm test -- employee-portal --watch=false --coverage --reporters=junit --output-file=coverage/employee-portal/junit.xml
+```
+
+Each portal has its own folder under `frontend/coverage/`. Open `index.html` for line and branch coverage. Jenkins reads `junit.xml` for individual test results.
+
 ## Original Angular CLI setup
 
 These commands document how the workspace was created. Skip them for an existing checkout. To recreate it, start in a directory without a `frontend/` folder and make the `ng` command available with `npm install --global @angular/cli@22.3.1`.
