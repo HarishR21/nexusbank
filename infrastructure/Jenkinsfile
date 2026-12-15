@@ -1,104 +1,161 @@
 pipeline {
-    agent any
+    agent { label 'windows' }
 
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
+        skipStagesAfterUnstable()
+        timeout(time: 60, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
     }
 
-    triggers {
-        pollSCM('H/2 * * * *')
-    }
+    triggers { pollSCM('H/2 * * * *') }
 
     environment {
         DOCKERHUB_USER = 'harishr21'
+        SCAN = 'trivy --quiet'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
-
+                deleteDir()
                 script {
-                    env.IMAGE_TAG = bat(
-                        script: '@git rev-parse --short=12 HEAD',
-                        returnStdout: true
+                    def gitInfo = checkout scm
+                    env.IMAGE_TAG = gitInfo.GIT_COMMIT.take(12)
+                    def branchName = env.BRANCH_NAME ?: gitInfo.GIT_BRANCH?.replaceFirst('^origin/', '')
+                    env.TARGET_ENV = env.CHANGE_ID || env.TAG_NAME ? 'ci' :
+                        (branchName == 'main' ? 'prod' : (branchName == 'development' ? 'dev' : 'ci'))
+                    if (env.TARGET_ENV == 'prod' && env.JOB_BASE_NAME != 'nexusbank-production') {
+                        env.TARGET_ENV = 'ci'
+                    }
+                    env.TEST_PROJECT = 'nb-test-' + powershell(
+                        returnStdout: true, script: '[guid]::NewGuid().ToString()'
                     ).trim()
-
-                    echo "Image Tag: ${env.IMAGE_TAG}"
+                    echo "Testing ${env.IMAGE_TAG} for ${env.TARGET_ENV}"
                 }
             }
         }
 
-        stage('Build Backend') {
-            steps {
-                bat '''
-                    docker build -t %DOCKERHUB_USER%/nexusbank-backend:%IMAGE_TAG% backend
-                '''
+        stage('Tests') {
+            parallel {
+                stage('Backend Tests') {
+                    steps {
+                        powershell '''
+                            $ErrorActionPreference = 'Stop'
+                            $env:DB_PASSWORD = [guid]::NewGuid().ToString()
+                            $env:DB_USERNAME = 'nexusbank'
+                            $env:SPRING_PROFILES_ACTIVE = 'test'
+                            $compose = @('compose','-p',$env:TEST_PROJECT,'-f','infrastructure/compose.test.yml')
+                            docker @compose up -d --wait --wait-timeout 90
+                            if ($LASTEXITCODE) { throw 'Test database failed to start' }
+                            $endpoint = docker @compose port postgres 5432
+                            if ($LASTEXITCODE -or !$endpoint) { throw 'Missing test database port' }
+                            $env:DB_URL = "jdbc:postgresql://$endpoint/nexusbank_test"
+                            Set-Location backend
+                            & ./mvnw.cmd -B clean verify
+                            exit $LASTEXITCODE
+                        '''
+                    }
+                    post {
+                        always {
+                            bat 'set "DB_PASSWORD=unused" && docker compose -p %TEST_PROJECT% -f infrastructure/compose.test.yml down -v'
+                            junit 'backend/target/surefire-reports/TEST-*.xml'
+                            archiveArtifacts artifacts: 'backend/target/site/jacoco/**', allowEmptyArchive: true
+                        }
+                    }
+                }
+                stage('Frontend Tests') {
+                    steps {
+                        dir('frontend') {
+                            bat 'npm.cmd ci'
+                            script {
+                                for (def portal in ['customer-portal', 'employee-portal']) {
+                                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: false) {
+                                        bat "npm.cmd test -- ${portal} --watch=false --coverage --reporters=junit --output-file=coverage/${portal}/junit.xml"
+                                    }
+                                }
+                                if (currentBuild.currentResult == 'FAILURE') {
+                                    error 'Portal tests failed'
+                                }
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit 'frontend/coverage/*/junit.xml'
+                            archiveArtifacts 'frontend/coverage/**'
+                        }
+                    }
+                }
             }
         }
 
-        stage('Build Frontend') {
+        stage('Dependency Scan') {
             steps {
-                bat '''
-                    docker build -t %DOCKERHUB_USER%/nexusbank-frontend:%IMAGE_TAG% frontend
-                '''
+                bat '%SCAN% fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs frontend/node_modules .'
+            }
+        }
+
+        stage('Build Images') {
+            parallel {
+                stage('Build Backend') {
+                    steps { bat 'docker build -t %DOCKERHUB_USER%/nexusbank-backend:%IMAGE_TAG% backend' }
+                }
+                stage('Build Frontend') {
+                    steps { bat 'docker build -t %DOCKERHUB_USER%/nexusbank-frontend:%IMAGE_TAG% frontend' }
+                }
+            }
+        }
+
+        stage('Image Scan') {
+            steps {
+                bat '%SCAN% image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 %DOCKERHUB_USER%/nexusbank-backend:%IMAGE_TAG%'
+                bat '%SCAN% image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 %DOCKERHUB_USER%/nexusbank-frontend:%IMAGE_TAG%'
             }
         }
 
         stage('Push Images') {
+            when { expression { env.TARGET_ENV != 'ci' } }
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DH_USER',
-                        passwordVariable: 'DH_TOKEN'
-                    )
-                ]) {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
                     powershell '''
-                        [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
                         $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-
                         $env:DH_TOKEN | docker login --username $env:DH_USER --password-stdin
-
                         exit $LASTEXITCODE
                     '''
-
                     bat 'docker push %DOCKERHUB_USER%/nexusbank-backend:%IMAGE_TAG%'
-
                     bat 'docker push %DOCKERHUB_USER%/nexusbank-frontend:%IMAGE_TAG%'
                 }
             }
-
-            post {
-                always {
-                    bat 'docker logout'
-                }
-            }
+            post { always { bat 'docker logout' } }
         }
 
-        stage('Deploy Production') {
-            when {
-                expression {
-                    env.JOB_BASE_NAME == 'nexusbank-production'
-                }
-            }
-
+        stage('Approve Production') {
+            when { expression { env.TARGET_ENV == 'prod' } }
             steps {
-                dir('infrastructure') {
-                    bat '''
-                        docker compose --env-file "C:\\All\\Projects\\nexusbank\\infrastructure\\.env.prod" -f compose.prod.yml pull
-                    '''
-
-                    bat '''
-                        docker compose --env-file "C:\\All\\Projects\\nexusbank\\infrastructure\\.env.prod" -f compose.prod.yml up -d --no-build --wait --wait-timeout 180
-                    '''
-
-                    bat '''
-                        docker compose --env-file "C:\\All\\Projects\\nexusbank\\infrastructure\\.env.prod" -f compose.prod.yml ps
-                    '''
+                timeout(time: 15, unit: 'MINUTES') {
+                    input message: "Deploy ${env.IMAGE_TAG} to production?"
                 }
             }
         }
+
+        stage('Deploy and Smoke Test') {
+            when { expression { env.TARGET_ENV in ['dev', 'prod'] } }
+            steps { powershell '& ./infrastructure/deploy.ps1' }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (env.NEXUSBANK_NOTIFY?.trim()) {
+                    mail to: env.NEXUSBANK_NOTIFY, subject: "${currentBuild.currentResult} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                        body: "Revision ${env.IMAGE_TAG} - ${env.BUILD_URL}"
+                }
+            }
+        }
+        cleanup { deleteDir() }
     }
 }
