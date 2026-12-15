@@ -1,0 +1,94 @@
+def ci
+
+pipeline {
+    agent any
+
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        skipStagesAfterUnstable()
+        timeout(time: 90, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
+    }
+
+    triggers { pollSCM('H/2 * * * *') }
+
+    environment { TARGET_ENV = 'dev' }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    if (isUnix()) {
+                        error 'NexusBank requires a Windows node with PowerShell and Docker. Check the Jenkins agent assignment.'
+                    }
+                }
+                deleteDir()
+                script {
+                    def gitInfo = checkout scm
+                    def branchName = env.BRANCH_NAME ?: gitInfo.GIT_BRANCH?.replaceFirst('^origin/', '')
+                    if (!branchName || env.CHANGE_ID || env.TAG_NAME || branchName == 'main') {
+                        error "Refusing ${env.TARGET_ENV} deployment from ${branchName}"
+                    }
+                    env.IMAGE_TAG = gitInfo.GIT_COMMIT.take(12)
+                    echo "Testing ${branchName} at ${env.IMAGE_TAG} for ${env.TARGET_ENV}"
+                    ci = load 'infrastructure/ci.groovy'
+                }
+            }
+        }
+
+        stage('Tests') {
+            parallel {
+                stage('Backend Tests') {
+                    steps { script { ci.backendTests() } }
+                }
+                stage('Frontend Tests') {
+                    steps { script { ci.frontendTests() } }
+                }
+            }
+        }
+
+        stage('Dependency Scan') {
+            steps { script { ci.scanDependencies() } }
+        }
+
+        stage('Build Images') {
+            parallel {
+                stage('Build Backend') {
+                    steps { script { ci.buildImage('backend') } }
+                }
+                stage('Build Frontend') {
+                    steps { script { ci.buildImage('frontend') } }
+                }
+            }
+        }
+
+        stage('Image Scan') {
+            steps { script { ci.scanImages() } }
+        }
+
+        stage('Push Images') {
+            steps { script { ci.pushImages() } }
+        }
+
+        stage('Deploy Development and Smoke Test') {
+            steps {
+                lock(resource: 'nexusbank-development') {
+                    powershell '& ./infrastructure/deploy.ps1'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (env.NEXUSBANK_NOTIFY?.trim()) {
+                    mail to: env.NEXUSBANK_NOTIFY, subject: "${currentBuild.currentResult} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                        body: "Revision ${env.IMAGE_TAG} - ${env.BUILD_URL}"
+                }
+            }
+        }
+        cleanup { deleteDir() }
+    }
+}

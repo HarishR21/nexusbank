@@ -49,6 +49,10 @@ Stop the server with Ctrl+C. In the same terminal, run the tests and build the e
 
 The resulting artifact is `backend/target/nexusbank-0.0.1-SNAPSHOT.jar`.
 
+Open `backend/target/site/jacoco/index.html` to see which code the tests exercised. Maven writes JUnit XML to `backend/target/surefire-reports/`.
+
+[Jenkins](jenkins.md) runs the same verification with the `test` profile and a temporary PostgreSQL 17 container. It supplies `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` for that build. No test environment file is needed.
+
 ## Original Spring Initializr setup
 
 The backend was generated with [Spring Initializr](https://start.spring.io/). The following settings are reconstructed from [pom.xml](../backend/pom.xml), the Java package and the application configuration.
