@@ -11,3 +11,7 @@
 | Analytics | Predefined reports, PDF and CSV, spending summaries | Custom report builders, Excel export, budgeting and financial advice |
 
 Operate at any hour. Existing development and production pipelines remain distinct. No separate demo deployment, demo database, alternate rules or special approval bypass. Use only synthetic banking and identity data.
+
+## Future scope
+
+Defer backups, restore scripts, recovery drills, cloud backup services and disaster recovery planning. The current scope retains persistent storage, versioned schema changes, reproducible synthetic data and handling of interrupted business operations.

@@ -2,7 +2,7 @@
 
 NexusBank is a multi-branch retail banking simulation built around two Angular portals and a shared Java backend. The project explores how customer actions, employee approvals and financial records interact across a bank. All identities, funds and external payments are simulated.
 
-**Project status** — The application skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 modules and 48 requirements. Banking workflows are planned and have yet to be implemented.
+**Project status** — The application skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 modules and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. Banking workflows are still in design.
 
 ## Planned banking workflows
 
@@ -23,7 +23,26 @@ For example, when a simulated external payment times out, the bank keeps the fun
 | [infrastructure/](infrastructure/) | Docker Compose, PostgreSQL 17, Jenkins pipelines and deployment scripts |
 | [docs/](docs/README.md) | Product scope, module requirements, business rules and setup guides |
 
-The [technology baseline](docs/03-architecture/technology-baseline.md) lists planned integrations including Keycloak, Flowable, Kafka, Spring Batch and Quartz.
+## Planned technology stack
+
+| Area | Selected tools |
+| --- | --- |
+| Portal UI | PrimeNG, Tailwind CSS, Lucide Angular and Apache ECharts with Angular Signals, RxJS and Reactive Forms |
+| Identity and access | Keycloak, Spring Security OAuth2 Client, server-side sessions and Bucket4j with Redis |
+| Banking workflows | Flowable BPMN for approvals, DMN for risk decisions, Spring Batch and Quartz for recurring work |
+| Events and communication | Apache Kafka with a transactional outbox, Redis caching, Spring Mail, Thymeleaf and Server-Sent Events |
+| Reports and evidence | JasperReports, Apache Commons CSV, S3-compatible storage and Hibernate Envers |
+| Diagnostics | Structured Logback logs and Micrometer metrics, with optional Prometheus, Grafana, OpenTelemetry and Jaeger |
+
+The [technology baseline](docs/03-architecture/technology-baseline.md) tracks integrations and compatibility checks. Local development targets one running environment on an 8 GB PC. The optional monitoring and tracing profiles are planned for on-demand use.
+
+## Testing and code quality
+
+The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL database and tests both Angular portals. It collects JaCoCo and Vitest coverage reports.
+
+Planned additions include Lombok and MapStruct for Java development, Spotless, Checkstyle and ArchUnit for code quality, and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
+
+See the [test execution plan and coverage targets](docs/02-requirements/non-functional-requirements.md#test-execution-plan) and [tooling status](docs/03-architecture/technology-baseline.md#engineering-and-test-tooling). Coverage targets are advisory during initial development.
 
 ## Run locally
 

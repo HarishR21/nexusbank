@@ -86,4 +86,4 @@ Send customer in-app and email updates for application decisions and corrections
 
 ## Design items to resolve
 
-Set cash thresholds, risk sampling windows, missing expiry values and escalation intervals, OTP lifetimes, processor control permissions and the large-report cutoff before implementing the related policies. Define performance, availability, accessibility, recovery and capacity targets separately. The [technology baseline](../03-architecture/technology-baseline.md) tracks planned integration work.
+Set cash thresholds, risk sampling windows, missing expiry values and escalation intervals, OTP lifetimes, processor control permissions and the large-report cutoff before implementing the related policies. The [non-functional requirements](non-functional-requirements.md) define performance targets, accessibility, on-demand operation and testing. The [technology baseline](../03-architecture/technology-baseline.md) tracks planned integration work.

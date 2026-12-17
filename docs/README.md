@@ -9,6 +9,8 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Explore the 13 modules and end-to-end flows | [Software requirements specification](02-requirements/software-requirements-specification.md) |
 | Check defaults and exceptions | [Business rules](02-requirements/business-rules.md) |
 | Determine who can act or approve | [Authorization matrix](02-requirements/authorization-matrix.md) |
+| Review hosting, performance, concurrency, security, observability and frontend targets | [Non-functional requirements](02-requirements/non-functional-requirements.md) |
+| Check development standards, test suites and coverage goals | [Quality requirements](02-requirements/non-functional-requirements.md#149-code-quality-maintainability-and-testing) · [Engineering tools](03-architecture/technology-baseline.md#engineering-and-test-tooling) |
 | Locate acceptance scenarios | [Traceability matrix](02-requirements/requirements-traceability.md) |
 | Distinguish installed and selected technologies | [Technology baseline](03-architecture/technology-baseline.md) |
 
@@ -18,6 +20,6 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 
 ## Decision history and maintenance
 
-The [original discussion](Product%20%26%20Planning/Business-and-func-req.md) preserves alternatives and early proposals. This baseline incorporates the subsequent 13 approvals. Later agreements take precedence, including one operating policy across deployments, two active Operations Managers, optional customer TOTP and a generic external simulator.
+The original discussion is kept locally in `docs/Product & Planning/Business-and-func-req.md`. This baseline incorporates the subsequent 13 approvals. Later agreements take precedence, including one operating policy across deployments, two active Operations Managers, optional customer TOTP and a generic external simulator.
 
-Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Performance and recovery targets, detailed architecture, schema, API contracts, UI navigation and implementation sequencing remain for design discussions.
+Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Detailed architecture, schema, API contracts, UI navigation and implementation sequencing remain for design discussions. [Backup and recovery](01-product/scope-and-exclusions.md#future-scope) are deferred.

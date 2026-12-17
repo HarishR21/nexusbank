@@ -5,7 +5,7 @@
 | Layer | Evidence |
 |---|---|
 | Java 25, Spring Boot 4.2.0, Maven, MVC, validation, JPA, Flyway, Actuator, JaCoCo | [Backend build](../../backend/pom.xml) |
-| Angular 22, TypeScript 6, Customer and Employee portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
+| Angular 22, TypeScript 6, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
 | PostgreSQL 17, Docker Compose, Nginx | [Compose](../../infrastructure/compose.yml) and [proxy](../../frontend/nginx.conf) |
 | Jenkins and Docker image deployment | [Pipeline documentation](../jenkins.md) |
 
@@ -19,16 +19,39 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Workflows | Embedded Flowable 8 BPMN for human tasks and workflow timers, DMN for risk decisions, Java and SQL for signal calculation |
 | Payments | Separate Spring Boot payment simulator with callbacks, status lookup and controlled faults |
 | Scheduling | Quartz for persistent schedules, Spring Batch for restartable processing |
+| Caching | Redis selected. Initial Spring Data Redis use case and fallback checks are [proposed here](../02-requirements/non-functional-requirements.md#redis-integration-proposal) |
+| Application security | Spring method security, Jakarta Bean Validation, Java AES-GCM for simulated identity fields and Bucket4j with Redis for [application rate limits](../02-requirements/non-functional-requirements.md#configurable-simulation-limits) |
+| Performance testing | Grafana k6 for manual load, peak and concurrency tests |
+| [Portal UI](../02-requirements/non-functional-requirements.md#148-frontend-performance-responsiveness-and-accessibility) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular and Apache ECharts. Use Signals, RxJS, Reactive Forms and Vitest across both portals. |
+| Synthetic data | Java and Datafaker with a PowerShell entry point, separate from Flyway schema migrations. Verify compatibility with Java 25 before implementation. |
 | Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox and scheduled publisher. Keep OTP delivery independent |
 | Notifications | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, Thymeleaf templates, Spring MVC SSE and Angular RxJS |
 | Evidence | S3-compatible storage via AWS SDK for Java. PostgreSQL stores ownership, versions and metadata |
 | Reporting | JasperReports PDFs, Apache Commons CSV and Apache ECharts visualizations |
-| Audit | Explicit transactional business events, selective Hibernate Envers revisions, Keycloak security events, SLF4J and Logback for diagnostics, OpenTelemetry correlation |
+| Audit | Explicit transactional business events, selective Hibernate Envers revisions and Keycloak security events |
+| [Observability](../02-requirements/non-functional-requirements.md#146-logging-monitoring-and-observability) | SLF4J and Logback JSON logs, Actuator and Micrometer metrics. Optional Compose profiles for Prometheus and Grafana monitoring and OpenTelemetry tracing with Jaeger |
+
+## Engineering and test tooling
+
+The [quality requirements](../02-requirements/non-functional-requirements.md#149-code-quality-maintainability-and-testing) define test frequency, coding conventions and coverage targets. The following table distinguishes current integration from planned additions.
+
+| Area | Tooling and purpose | Status |
+|---|---|---|
+| Build and coverage | Maven verification, JaCoCo, Angular CLI tests with Vitest and V8 coverage, Jenkins test reports and security scans | Configured in the [build pipeline](../../infrastructure/ci.groovy) |
+| Java implementation | Lombok for boilerplate, MapStruct for compile-time DTO mapping | Planned |
+| Java quality | Spotless for formatting, Checkstyle for conventions, ArchUnit for dependency rules | Planned |
+| Backend tests | JUnit Jupiter for tests, Mockito for collaborators, AssertJ for assertions and MockMvc for request and authorization checks | Selected for Spring Boot test suites |
+| Integration tests | Testcontainers for PostgreSQL, Kafka and Redis, WireMock for HTTP stubs, Awaitility for asynchronous assertions | Planned alongside existing Compose database tests |
+| Portal quality | ESLint for TypeScript and Angular, Prettier for formatting | Prettier is declared. ESLint and automated checks are planned |
+| Browser and component tests | Angular Testing Library with Vitest for component interactions, Playwright for multi-role browser journeys | Vitest is configured. The remaining tools are planned |
+| On-demand analysis | SonarQube Community Build for static analysis and Grafana k6 for load testing | Optional local runs, no always-on service required |
 
 ## Validation backlog
 
+- Verify Angular 22 dependency compatibility, theme integration, lazy chart loading and both production bundle budgets before adopting the shared UI library. Decide the portal colour palettes during visual design.
+- Check Lombok and MapStruct annotation processing on Java 25 and validate test dependencies against the Spring Boot build. Verify Angular Testing Library with the project's Angular and Vitest versions.
 - Exercise customer email OTP integration and TOTP recovery, realm isolation and immediate employee revocation. Email OTP is a simulation choice with weaker assurance than authenticator enrollment.
 - Verify Flowable BPMN and DMN with the existing Spring Boot and Java versions, transaction boundaries and migration ownership.
 - Test outbox recovery, duplicate consumption and simulator callback replay. A single broker provides no broker redundancy.
 - Validate report rendering, Angular chart integration, object access and attachment scanning. Select the storage provider.
-- Evaluate Redis, Debezium, ClamAV and Loki against measured needs. They are candidates only.
+- Evaluate Debezium and ClamAV against measured needs. Defer Loki and external infrastructure alerting. Validate diagnostic retention and memory use on the local host.
