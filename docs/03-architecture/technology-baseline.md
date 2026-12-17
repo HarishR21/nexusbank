@@ -13,8 +13,15 @@
 
 These are design choices. Exact dependencies, compatibility and deployment costs remain to be tested.
 
+[ADR 0001](decisions/0001-service-boundaries.md) defines five backend deployment units. Spring Modulith is planned for internal boundaries in Core Banking, including Risk and Reporting. [ADR 0002](decisions/0002-service-communication.md) defines the communication contracts and onboarding saga.
+
 | Capability | Selection and boundary |
 |---|---|
+| [Backend structure](decisions/0003-backend-structure.md) | Maven multi-module monorepo, independent application images, feature packages with Spring layers and selective domain modelling |
+| [Domain design](decisions/0004-domain-modelling.md) | Behaviour-rich JPA entities, Java record value objects, aggregates, policies and selective CQRS. Spring Modulith events within Core and transactional outbox events across services. Event sourcing is excluded. |
+| Routing and clients | Spring Cloud Gateway / BFF, Spring HTTP Service Interfaces backed by RestClient, OAuth2 client credentials for machine calls, selective Resilience4j use |
+| Contracts | OpenAPI and Swagger for HTTP, AsyncAPI for Kafka |
+| Service configuration | Docker Compose DNS, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server |
 | Identity | Keycloak with separate realms. Spring Security OAuth2 Client BFF keeps tokens server-side and uses protected browser session cookies with CSRF controls |
 | Workflows | Embedded Flowable 8 BPMN for human tasks and workflow timers, DMN for risk decisions, Java and SQL for signal calculation |
 | Payments | Separate Spring Boot payment simulator with callbacks, status lookup and controlled faults |
@@ -47,6 +54,8 @@ The [quality requirements](../02-requirements/non-functional-requirements.md#149
 | On-demand analysis | SonarQube Community Build for static analysis and Grafana k6 for load testing | Optional local runs, no always-on service required |
 
 ## Validation backlog
+
+- Verify Spring Cloud Gateway and Spring Modulith compatibility with the project build. Exercise portal sessions and SSE routing before choosing the gateway runtime.
 
 - Verify Angular 22 dependency compatibility, theme integration, lazy chart loading and both production bundle budgets before adopting the shared UI library. Decide the portal colour palettes during visual design.
 - Check Lombok and MapStruct annotation processing on Java 25 and validate test dependencies against the Spring Boot build. Verify Angular Testing Library with the project's Angular and Vitest versions.

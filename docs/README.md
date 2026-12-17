@@ -13,6 +13,10 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Check development standards, test suites and coverage goals | [Quality requirements](02-requirements/non-functional-requirements.md#149-code-quality-maintainability-and-testing) · [Engineering tools](03-architecture/technology-baseline.md#engineering-and-test-tooling) |
 | Locate acceptance scenarios | [Traceability matrix](02-requirements/requirements-traceability.md) |
 | Distinguish installed and selected technologies | [Technology baseline](03-architecture/technology-baseline.md) |
+| Understand the five planned backend applications | [ADR 0001 — Service boundaries](03-architecture/decisions/0001-service-boundaries.md) |
+| Trace REST calls, Kafka events and onboarding recovery | [ADR 0002 — Inter-service communication](03-architecture/decisions/0002-service-communication.md) |
+| Locate planned Maven modules, Java packages and local development guidance | [ADR 0003 — Backend structure](03-architecture/decisions/0003-backend-structure.md) |
+| Decide where business rules, transactions and events belong | [ADR 0004 — Selective domain-driven design](03-architecture/decisions/0004-domain-modelling.md) |
 
 ## Running the existing project
 

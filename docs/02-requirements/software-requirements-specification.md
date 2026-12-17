@@ -31,8 +31,12 @@ flowchart TD
     E --> D
     D -->|Verified| F[Branch Manager decision]
     F -->|Rejected| G[Retain reasons and allow reapplication]
-    F -->|Approved| H[Create customer and first account once]
-    H --> I[Upgrade applicant access or offer activation]
+    F -->|Approved| H[Record pending customer and request first account]
+    H --> J{Account confirmed?}
+    J -->|Yes| I[Complete onboarding and upgrade access or offer activation]
+    J -->|Uncertain| K[Query Core by application reference]
+    K --> J
+    J -->|Rejected| L[Resolve before activation]
 ```
 
 Use generated business identifiers for customers, accounts, branches, simulated IFSC, employees and applications independently of database keys. Login activation is optional for assisted customers.

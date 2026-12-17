@@ -20,6 +20,6 @@ Provide a shared branch queue, officer pickup, BM reassignment, manual KYC check
 
 ## FR-ONB-03
 
-Require BM approval before generating the customer ID and first account together. Upgrade the applicant identity or offer optional activation for assisted customers.
+Require BM approval before generating the customer ID and requesting the first account. The [onboarding saga](../03-architecture/decisions/0002-service-communication.md#onboarding-saga) keeps the application pending until Core Banking confirms account creation. Then upgrade the applicant identity or offer optional activation for assisted customers.
 
 **AC-ONB-03** — Replaying approval yields one customer and one account. Activation by verified customer ID and registered email or staff invitation links to the same customer.

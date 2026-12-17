@@ -25,6 +25,10 @@ For example, when a simulated external payment times out, the bank keeps the fun
 
 ## Planned technology stack
 
+The [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md) has five independently deployable applications. The API Gateway serves both portals. Customer Service owns onboarding, Core Banking handles financial operations, risk and reporting, Notification Service delivers updates, and the Payment Simulator models external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [planned Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
+
+The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) follows an internal transfer from balance checks through a balanced ledger posting. It shows which changes must commit together and how the notification service learns about the transfer afterward.
+
 | Area | Selected tools |
 | --- | --- |
 | Portal UI | PrimeNG, Tailwind CSS, Lucide Angular and Apache ECharts with Angular Signals, RxJS and Reactive Forms |

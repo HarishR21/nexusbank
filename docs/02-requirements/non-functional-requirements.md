@@ -15,7 +15,7 @@ The [deployment guide](../jenkins.md) defines branch routing. Both environments 
 
 ### Deployment policy
 
-- Run one application instance on demand, normally development. Start production for testing as needed. Run both together only for tests that require both. Preserve each environment's data when stopping it.
+- Run one environment on demand, normally development. Within it, start only the [services needed for the task](../03-architecture/decisions/0003-backend-structure.md). Start production for testing as needed. Run both environments together only for tests that require both. Preserve each environment's data when stopping it.
 - Share selected infrastructure only with separate access and data scopes. Verify that development activity cannot read or change production data. Keep databases, Redis, brokers, captured mail and administrative interfaces off public application routes.
 - Evaluate cloud hosting if measured resource limits interfere with development or testing.
 
