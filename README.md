@@ -46,7 +46,7 @@ The [technology baseline](docs/03-architecture/technology-baseline.md) distingui
 
 ## Testing and code quality
 
-The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL database and tests both Angular portals. It collects JaCoCo and Vitest coverage reports, builds and scans five service images and one shared frontend image, then publishes them to Docker Hub. Deployment currently runs Core Banking, the frontend and PostgreSQL.
+The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL cluster and tests both Angular portals. It collects JaCoCo and Vitest coverage reports, builds and scans five service images and one shared frontend image, then publishes them to Docker Hub. Deployment currently runs Core Banking, the frontend and PostgreSQL.
 
 Planned additions include Lombok and MapStruct for Java development, Spotless, Checkstyle and ArchUnit for code quality, and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
 
@@ -61,9 +61,10 @@ Set-Location infrastructure
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set `POSTGRES_PASSWORD` in `infrastructure/.env` to a nonempty local password. Keep this file out of Git. From the same PowerShell session, run
+Set `POSTGRES_PASSWORD` for a new server. Preserve the administrator settings on existing volumes. The helper below generates missing service passwords without replacing populated entries. One PostgreSQL instance hosts [five service databases](docs/backend-setup.md#database-ownership). Keep this file out of Git. From the same PowerShell session, run
 
 ```powershell
+.\set-service-passwords.ps1 -Path .env
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps

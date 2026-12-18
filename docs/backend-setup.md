@@ -6,82 +6,50 @@ The [parent POM](../backend/pom.xml) builds five executable Spring Boot applicat
 |---|---|---:|---|
 | api-gateway | gateway.ApiGatewayApplication | 8080 | WebFlux |
 | core-banking-service | core.CoreBankingApplication | 8081 | MVC with PostgreSQL |
-| customer-service | customer.CustomerServiceApplication | 8082 | MVC |
-| notification-service | notification.NotificationServiceApplication | 8083 | MVC |
-| payment-simulator | simulator.PaymentSimulatorApplication | 8084 | MVC |
+| customer-service | customer.CustomerServiceApplication | 8082 | MVC with PostgreSQL |
+| notification-service | notification.NotificationServiceApplication | 8083 | MVC with PostgreSQL |
+| payment-simulator | simulator.PaymentSimulatorApplication | 8084 | MVC with PostgreSQL |
 
 All five expose Actuator health and info. The gateway skeleton runs a reactive web server. Spring Cloud Gateway routing, BFF sessions and downstream integrations remain planned. The existing Compose stack still directs requests to Core Banking at `backend:8080`. Stop that stack or override `SERVER_PORT` before running the gateway locally on the same port.
 
-### Run a standalone service
+## Verify all applications
 
-For example, from the repository root in PowerShell, run Customer Service without a database.
-
-```powershell
-Set-Location backend
-.\mvnw.cmd -pl customer-service spring-boot:run "-Dspring-boot.run.profiles=dev"
-```
-
-From another terminal run `Invoke-RestMethod http://localhost:8082/actuator/health`. Substitute the module and port above for another service. Select dev, test or prod using `SPRING_PROFILES_ACTIVE` for packaged applications. The test profile requests an ephemeral port. Core Banking needs the database settings below.
-
-## Run an existing checkout
-
-Install JDK 25 and PostgreSQL. Set `JAVA_HOME` to the JDK directory and make sure `psql` is on your PATH. The included Maven Wrapper downloads Maven 3.10.3 on first use.
-
-Core Banking's [application.yaml](../backend/core-banking-service/src/main/resources/application.yaml) enables Flyway migrations and Hibernate schema validation. These steps use a local PostgreSQL server on port 5432. The [Docker setup](docker-setup.md) runs a separate PostgreSQL instance accessible only inside Compose.
-
-### Create the database once
-
-Connect as a PostgreSQL administrator.
+Install JDK 25 and Docker with Linux containers. From the repository root in PowerShell run
 
 ```powershell
-psql -h localhost -p 5432 -U postgres -d postgres
+.\infrastructure\verify-backend.ps1
 ```
 
-At the psql prompt, create the application role, set its password when prompted and create the database.
+This is also the Jenkins backend test entry point. It creates an isolated PostgreSQL 17 cluster on a random loopback port, generates disposable credentials, runs Maven clean verify, restarts PostgreSQL and repeats provisioning. SQL checks verify the service connection permissions and each application's migration history before cleanup. No configured environment file or existing database is required.
 
-```sql
-CREATE ROLE nexusbank LOGIN;
-\password nexusbank
-CREATE DATABASE nexusbank OWNER nexusbank;
-\q
-```
+## Database ownership
 
-### Configure and start the application
+Each environment runs a single PostgreSQL server. The original `POSTGRES_DB` remains the administration database. [Provisioning](../infrastructure/postgres/provision.sql) adds five service databases. It leaves legacy tables in place and does not copy existing data. Reserve the following database and role names for NexusBank.
 
-From the repository root, run these commands in PowerShell. Enter the role password you just set. Repeat the environment settings in each new terminal session.
+| Database | Runtime | Schema owner | Environment variable prefix |
+| --- | --- | --- | --- |
+| nexusbank_core | core_user | core_migrator | CORE |
+| nexusbank_customer | customer_user | customer_migrator | CUSTOMER |
+| nexusbank_notification | notification_user | notification_migrator | NOTIFICATION |
+| nexusbank_payment | payment_user | payment_migrator | PAYMENT |
+| nexusbank_keycloak | keycloak_user | keycloak_user | KEYCLOAK |
+
+Each service database revokes the default public connection privilege and allows its own accounts. Flyway uses the migration account and stores its history in `migration.flyway_schema_history`. The application datasource uses the runtime role. The first migration grants usage on domain schemas. Grant only the required table and sequence privileges in future migrations. Follow [ADR 0009](03-architecture/decisions/0009-migrations-and-initialization.md) for naming and sequencing. Keycloak will manage its own tables when deployed. The gateway requires no database.
+
+## Run one service
+
+For a disposable standalone session, run from the repository root. The helper sets the endpoint and passwords for the duration of the command. Stop with Ctrl+C when finished.
 
 ```powershell
-cd backend
-$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5432/nexusbank'
-$env:SPRING_DATASOURCE_USERNAME = 'nexusbank'
-$env:SPRING_DATASOURCE_PASSWORD = (Get-Credential -UserName nexusbank -Message 'PostgreSQL password').GetNetworkCredential().Password
-.\mvnw.cmd -pl core-banking-service spring-boot:run
-```
-
-Open the [Core Banking health endpoint](http://localhost:8081/actuator/health) and check for `"status":"UP"`.
-
-### Test and package
-
-Stop the server with Ctrl+C. In the same terminal, run the tests and build the executable JAR. The application context test needs access to PostgreSQL.
-
-```powershell
-.\mvnw.cmd clean verify
-```
-
-This builds the whole reactor. To verify only Core Banking using its own POM and the local parent, run `.\mvnw.cmd -f core-banking-service/pom.xml clean verify` instead. To include any required reactor dependencies in a selected build, use `.\mvnw.cmd -pl core-banking-service -am clean verify`.
-
-Each application produces its own JAR, for example `backend/core-banking-service/target/core-banking-service-0.0.1-SNAPSHOT.jar`. Under each module's `target/` directory, open `site/jacoco/index.html` for coverage and `surefire-reports/` for JUnit XML.
-
-To check all modules independently after reactor verification, run this loop from `backend/` with the same database settings.
-
-```powershell
-foreach ($module in ([xml](Get-Content pom.xml -Raw)).project.modules.module) {
-    .\mvnw.cmd -B -f "$module/pom.xml" -DskipTests package
-    if ($LASTEXITCODE) { throw "Packaging failed for $module" }
+.\infrastructure\with-test-database.ps1 {
+    $env:SPRING_PROFILES_ACTIVE = 'dev'
+    .\backend\mvnw.cmd -f backend/customer-service/pom.xml spring-boot:run
 }
 ```
 
-[Jenkins](jenkins.md) runs the same verification with the `test` profile and a temporary PostgreSQL 17 container. It supplies `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` for that build. No test environment file is needed.
+For an already provisioned host, set `DB_ENDPOINT` to its host and port, e.g. `localhost:5432`, and supply only the selected service's passwords, e.g. `CUSTOMER_USER_PASSWORD` and `CUSTOMER_MIGRATOR_PASSWORD`. Set `SPRING_PROFILES_ACTIVE=dev`. Run the Maven command above without the wrapper script. The normal Compose server is accessible only on its internal network.
+
+Check `Invoke-RestMethod http://localhost:8082/actuator/health` from another terminal. Substitute the module and port from the table above. For the gateway, run `.\backend\mvnw.cmd -f backend/api-gateway/pom.xml spring-boot:run` directly. The test profile uses an ephemeral HTTP port.
 
 ## Original Spring Initializr setup
 

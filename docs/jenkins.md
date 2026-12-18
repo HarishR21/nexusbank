@@ -50,7 +50,14 @@ foreach ($name in 'dev', 'prod') {
 | `.env.dev` | [.env.dev.example](../infrastructure/.env.dev.example) | Shared development database |
 | `.env.prod` | [.env.prod.example](../infrastructure/.env.prod.example) | Production database |
 
-Set `POSTGRES_DB`, `POSTGRES_USER` and a nonempty `POSTGRES_PASSWORD` in each file. Use different passwords. Keep existing production values if the database is already initialized. Editing a file alone does not change credentials in an existing PostgreSQL volume. Keep actual files out of Git.
+Set `POSTGRES_DB`, `POSTGRES_USER` and a nonempty `POSTGRES_PASSWORD` in each file. Add all nine service role password entries from the matching template before deploying this revision. Use distinct secrets per role and environment. Keep existing production values if the database is already initialized. Editing a file alone does not change credentials in an existing PostgreSQL volume. Keep actual files out of Git.
+
+From the same PowerShell session, populate missing service passwords once per environment. Keep administrator credentials unchanged. The helper skips existing nonempty entries and prints only a count.
+
+```powershell
+.\infrastructure\set-service-passwords.ps1 -Path (Join-Path $config '.env.dev')
+.\infrastructure\set-service-passwords.ps1 -Path (Join-Path $config '.env.prod')
+```
 
 Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can stay. The deployment script supplies the Spring profile and ports. Both jobs use [compose.prod.yml](../infrastructure/compose.prod.yml) with distinct networks and database volumes. Local Docker and the test database use separate Compose files.
 
@@ -59,7 +66,7 @@ Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can s
 | Stage | What Jenkins does | What it achieves |
 | --- | --- | --- |
 | Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties all six images to one revision. |
-| Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs Maven clean verify with the test profile, then removes the test container and volume. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
+| Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs [verification](../infrastructure/verify-backend.ps1) with disposable credentials, restarts PostgreSQL, checks database isolation and removes the test cluster. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
 | Frontend Tests | Runs npm ci and both Angular test suites in parallel with the backend stage. | Checks both portals against the locked dependencies. Jenkins publishes JUnit results and archives Vitest and JaCoCo coverage for review. |
 | Dependency Scan | Trivy checks repository dependencies for known vulnerabilities. | Development reports HIGH and CRITICAL findings. Production blocks on either severity. |
 | Build Images | Builds six images in batches with `docker build --pull`. BuildKit packages each verified Maven JAR. Both portals share one image. | Checks for updates to each base image tag before packaging the tested revision. |
