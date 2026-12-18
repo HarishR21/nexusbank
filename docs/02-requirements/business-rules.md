@@ -61,6 +61,12 @@ Require both the individual transaction limit and the projected drawer balance t
 - Internal transfers, statements and account closure are free. External transfers cost ₹5 on success. Display the fee before authorization. Savings earns 3.5% annually. Current maintenance costs ₹100 monthly. Savings maintenance is free.
 - Daily, weekly and monthly instructions support end date or occurrence count. Failed occurrences do not move to the next payment.
 
+## Interest and charges
+
+Include the Savings opening date and continue accrual during dormancy and freezes. Defer credit under a full freeze. Use the rate effective on each business date, keep 12 decimal places and round the aggregate credit to paise. Settle outstanding accrual before closure.
+
+Assess Current maintenance for completed calendar months only. Exempt the opening month. Collect whole outstanding fees oldest first without overdrawing or consuming holds. Retry daily, require approval for waivers and refunds, and block closure while charges remain due. Cash deposits and withdrawals are free. See [financial processing](../04-modules/finance-design.md).
+
 ## Risk defaults
 
 Sum enabled contributions once per triggered rule and cap at 100. Retain the applied rule version. Operations Managers propose changes to weights, thresholds, windows and enablement for independent approval.
@@ -96,5 +102,7 @@ Scores 0–29 proceed, 30–59 require additional verification where applicable,
 Customer sessions are limited to three and employee sessions to one. Both use 15-minute idle, 8-hour maximum and 5-minute access token lifetimes with remember-me disabled. Require 15 or more password characters, allow long passphrases, block common and compromised passwords and reset after suspected compromise. No periodic rotation. Keycloak owns credentials.
 
 ## Processing calendar
+
+Follow the [job schedule and recovery sequence](../04-modules/finance-operations.md). Recover missing financial dates in order. Skip missed customer transfer occurrences and notify the customer without collecting arrears. Preserve already dispatched payments for reconciliation.
 
 Use Asia/Kolkata for business dates and UTC for audit timestamps. Transfers run every minute, external reconciliation every five minutes and analytical summaries every 30 minutes. Reconcile teller cash each session. Perform daily vault, balance and ledger checks, dormancy detection, fee retries and previous-day interest accrual after midnight. On the first day of the month complete prior-period accrual before credit, process maintenance charges and generate statements after financial processing. Refresh operational queues via SSE, cash and balances after changes and financial reports on demand or schedule.

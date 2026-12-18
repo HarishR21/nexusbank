@@ -17,6 +17,8 @@ Persist one-off, daily, weekly and monthly schedules using Quartz. Allow only ow
 
 For immediate internal transfers, post both customer movements in one [ledger transaction](ledger-treasury-design.md). For held transfers, reuse the original reservation. Cancellation is permitted only before irreversible execution or dispatch to the external processor. Serialize cancellation against dispatch so both cannot succeed.
 
+After downtime, mark unstarted overdue occurrences as skipped and notify the customer. Preserve their occurrence keys against manual replay. Resume already started work from its recorded state under the [recovery rules](finance-operations.md).
+
 ## External payments and settlement
 
 Fund the settlement asset with a separate balanced allocation from previously recorded opening capital. Debit the settlement asset and credit treasury cash. Use a stable allocation reference. This moves existing assets and must never create a second opening-capital entry. The initial allocation amount remains a configuration decision.

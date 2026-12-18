@@ -54,3 +54,11 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 ## Fraud detection and disputes
 
 **FS-18 — Advanced fraud analysis.** Defer machine learning, behavioral analytics, device fingerprinting, geolocation detection, fraud relationship graphs and advanced anti-money laundering screening. Revisit when representative simulated data and specific investigation scenarios justify the additional processing. The [current design](../04-modules/risk-design.md) uses versioned weighted rules and an existing device recognition signal.
+
+## Finance and batch processing
+
+**FS-19 — Batch scaling.** Defer parallel steps, partitioning and distributed batch execution until measured workloads exceed the [single-worker design](../04-modules/finance-operations.md).
+
+**FS-20 — Additional product terms.** Defer tiered rates, compound interest products, tax deduction on interest, minimum balance penalties and dynamic fee pricing. Keep the [initial product rules](../04-modules/finance-design.md) straightforward.
+
+**FS-21 — Automated discrepancy correction.** Retain independent approval for every financial correction. Revisit automation only for well-defined discrepancy classes with auditable safeguards.

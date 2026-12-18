@@ -2,6 +2,8 @@
 
 Apply product terms consistently and identify discrepancies without silent corrections.
 
+Discussion 28 · [Interest, fees and reconciliation data](finance-design.md) · [Scheduling, recovery, interfaces and tests](finance-operations.md)
+
 [Business objective BR-FIN](../01-product/business-requirements.md) · [Rule RULE-FIN and parameters](../02-requirements/business-rules.md) · [Access and approvals](../02-requirements/authorization-matrix.md) · [SRS](../02-requirements/software-requirements-specification.md)
 
 > Calculate Savings accrual on daily closing ledger balance including holds, multiplied by the applicable annual rate divided by 365 or 366. Use BigDecimal, retain accrual precision and round the credit to paise using HALF_EVEN. Current accounts earn no interest.
