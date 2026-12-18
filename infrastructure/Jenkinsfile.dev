@@ -1,4 +1,5 @@
 def ci
+def scannedImages
 
 pipeline {
     agent any
@@ -53,22 +54,15 @@ pipeline {
         }
 
         stage('Build Images') {
-            parallel {
-                stage('Build Backend') {
-                    steps { script { ci.buildImage('backend') } }
-                }
-                stage('Build Frontend') {
-                    steps { script { ci.buildImage('frontend') } }
-                }
-            }
+            steps { script { ci.buildImages() } }
         }
 
         stage('Image Scan') {
-            steps { script { ci.scanImages() } }
+            steps { script { scannedImages = ci.scanImages() } }
         }
 
         stage('Push Images') {
-            steps { script { ci.pushImages() } }
+            steps { script { ci.pushImages(scannedImages) } }
         }
 
         stage('Deploy Development and Smoke Test') {

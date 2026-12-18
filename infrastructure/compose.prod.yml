@@ -24,7 +24,7 @@ services:
       start_period: 30s
 
   backend:
-    image: harishr21/nexusbank-backend:${IMAGE_TAG:?Set IMAGE_TAG}
+    image: ${CORE_IMAGE_REPOSITORY:-harishr21/nexusbank-core-banking-service}:${IMAGE_TAG:?Set IMAGE_TAG}
     restart: unless-stopped
     environment:
       SERVER_PORT: 8080
