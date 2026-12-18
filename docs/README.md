@@ -17,6 +17,7 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Understand the five planned backend applications | [ADR 0001 — Service boundaries](03-architecture/decisions/0001-service-boundaries.md) |
 | Trace REST calls, Kafka events and onboarding recovery | [ADR 0002 — Inter-service communication](03-architecture/decisions/0002-service-communication.md) |
 | Design and test service contracts | [REST API standard](03-architecture/rest-api-standard.md) · [Kafka standard](03-architecture/kafka-standard.md) · [Event envelope schema](03-architecture/contracts/event-envelope.v1.schema.json) |
+| Plan Angular features and user journeys | [Frontend architecture](03-architecture/frontend-architecture.md) · [Portal navigation and UI](03-architecture/portal-design.md) · [Verification plan](03-architecture/frontend-verification.md) |
 | Locate planned Maven modules, Java packages and local development guidance | [ADR 0003 — Backend structure](03-architecture/decisions/0003-backend-structure.md) |
 | Decide where business rules, transactions and events belong | [ADR 0004 — Selective domain-driven design](03-architecture/decisions/0004-domain-modelling.md) |
 | Find database owners, domain schemas and cross-service references | [ADR 0005 — Database ownership](03-architecture/decisions/0005-database-ownership.md) |
@@ -34,4 +35,4 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 
 The original discussion is kept locally in `docs/Product & Planning/Business-and-func-req.md`. This baseline incorporates the subsequent 13 approvals. Later agreements take precedence, including one operating policy across deployments, two active Operations Managers, optional customer TOTP and a generic external simulator.
 
-Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. The module designs and communication standards guide implementation. Portal architecture, technology validation and implementation sequencing remain for design discussions. Track postponed decisions in the [future-scope register](01-product/future-scope.md).
+Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. The module designs, communication standards and portal architecture guide implementation. Technology validation and implementation sequencing remain for design discussions. Track postponed decisions in the [future-scope register](01-product/future-scope.md).

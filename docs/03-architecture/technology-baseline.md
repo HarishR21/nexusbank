@@ -32,7 +32,8 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Caching | Redis selected. Initial Spring Data Redis use case and fallback checks are [proposed here](../02-requirements/non-functional-requirements.md#redis-integration-proposal) |
 | Application security | Spring method security, Jakarta Bean Validation, Java AES-GCM for simulated identity fields and Bucket4j with Redis for [application rate limits](../02-requirements/non-functional-requirements.md#configurable-simulation-limits) |
 | Performance testing | Grafana k6 for manual load, peak and concurrency tests |
-| [Portal UI](../02-requirements/non-functional-requirements.md#148-frontend-performance-responsiveness-and-accessibility) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular and Apache ECharts. Use Signals, RxJS, Reactive Forms and Vitest across both portals. |
+| [Portal UI](portal-design.md) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular, Apache ECharts and shared Angular libraries. Use navy and teal for customers, slate and blue for employees. |
+| [Frontend architecture](frontend-architecture.md) | Standalone components, Angular Signals, selective NgRx Signal Store, RxJS, Reactive Forms and HttpClient. Generate TypeScript Angular clients with OpenAPI Generator after compatibility checks. |
 | [Migrations and initialization](decisions/0009-migrations-and-initialization.md) | Flyway SQL histories per service, PostgreSQL Testcontainers upgrade checks, idempotent application bootstrap and a separate Java Datafaker generator invoked through PowerShell. Verify Datafaker compatibility with Java 25. |
 | Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox, scheduled publisher, idempotent consumers and dead-letter topics. Keep OTP delivery independent |
 | [Notifications](../04-modules/notification-design.md) | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, fixed Thymeleaf templates, Quartz retries, PostgreSQL delivery history, Spring MVC SSE and Angular RxJS |
@@ -54,7 +55,7 @@ The [quality requirements](../02-requirements/non-functional-requirements.md#149
 | Backend tests | JUnit Jupiter for tests, Mockito for collaborators, AssertJ for assertions and MockMvc for request and authorization checks | Selected for Spring Boot test suites |
 | Integration tests | Testcontainers for PostgreSQL, Kafka and Redis, WireMock for HTTP stubs, Awaitility for asynchronous assertions | Planned alongside existing Compose database tests |
 | Portal quality | ESLint for TypeScript and Angular, Prettier for formatting | Prettier is declared. ESLint and automated checks are planned |
-| Browser and component tests | Angular Testing Library with Vitest for component interactions, Playwright for multi-role browser journeys | Vitest is configured. The remaining tools are planned |
+| [Browser and component tests](frontend-verification.md) | Angular Testing Library with Vitest, Angular HTTP testing utilities, Playwright and axe-core | Vitest is configured. The remaining test integrations are planned |
 | On-demand analysis | SonarQube Community Build for static analysis and Grafana k6 for load testing | Optional local runs, no always-on service required |
 
 ## Validation backlog
@@ -63,7 +64,7 @@ See the [future-scope register](../01-product/future-scope.md) for deferred work
 
 - Verify Spring Cloud Gateway and Spring Modulith compatibility with the project build. Exercise portal sessions and SSE routing before choosing the gateway runtime.
 
-- Verify Angular 22 dependency compatibility, theme integration, lazy chart loading and both production bundle budgets before adopting the shared UI library. Decide the portal colour palettes during visual design.
+- Verify Angular 22 compatibility with NgRx Signal Store, OpenAPI Generator output and the shared UI stack. Test theme contrast, lazy chart loading and both production bundle budgets.
 - Check Lombok and MapStruct annotation processing on Java 25 and validate test dependencies against the Spring Boot build. Verify Angular Testing Library with the project's Angular and Vitest versions.
 - Exercise customer email OTP integration and TOTP recovery, realm isolation and immediate employee revocation. Email OTP is a simulation choice with weaker assurance than authenticator enrollment.
 - Verify Flowable BPMN and DMN with the existing Spring Boot and Java versions, transaction boundaries and migration ownership.

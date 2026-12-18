@@ -31,7 +31,7 @@ The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) fol
 
 | Area | Selected tools |
 | --- | --- |
-| Portal UI | PrimeNG, Tailwind CSS, Lucide Angular and Apache ECharts with Angular Signals, RxJS and Reactive Forms |
+| [Portal UI](docs/03-architecture/frontend-architecture.md) | PrimeNG, Tailwind CSS, Lucide Angular, Apache ECharts, Angular Signals, selective NgRx Signal Store, RxJS, Reactive Forms and OpenAPI-generated clients |
 | Identity and access | Keycloak, Spring Security OAuth2 Client, server-side sessions and Bucket4j with Redis |
 | Banking workflows | Flowable BPMN for approvals, DMN for risk decisions, Spring Batch and Quartz for recurring work |
 | Events and communication | Apache Kafka with a transactional outbox, Redis caching, Spring Mail, Thymeleaf and Server-Sent Events |
@@ -73,6 +73,7 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 
 - [All 16 module designs](docs/04-modules/README.md), including [reports and statements](docs/04-modules/reporting-design.md) and [audit management](docs/04-modules/audit-design.md)
 - [REST API standard](docs/03-architecture/rest-api-standard.md) and [Kafka event contracts](docs/03-architecture/kafka-standard.md)
+- [Customer and employee portal navigation](docs/03-architecture/portal-design.md) and [frontend verification plan](docs/03-architecture/frontend-verification.md)
 
 - [Product vision](docs/01-product/product-vision.md) and [scope](docs/01-product/scope-and-exclusions.md)
 - [Future scope and review conditions](docs/01-product/future-scope.md)

@@ -84,3 +84,11 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 **FS-28 — Event infrastructure.** Defer Schema Registry, Avro or Protobuf, Kafka Connect, Debezium outbox capture and multiple brokers. Revisit when schema coordination, publishing throughput or availability requirements exceed the [local Kafka design](../03-architecture/kafka-standard.md).
 
 **FS-29 — Additional contracts.** Defer Pact consumer-driven tests, gRPC and GraphQL. Reassess if independently released clients or measured communication needs justify expanding the [REST standard](../03-architecture/rest-api-standard.md).
+
+## Angular portals
+
+**FS-30 — Workspace and state management.** Defer micro-frontends, Nx migration and a full NgRx Store with actions, reducers and effects. Revisit if independent delivery or state complexity outgrows the [Angular CLI workspace and feature stores](../03-architecture/frontend-architecture.md).
+
+**FS-31 — Additional client platforms.** Defer a progressive web application, offline banking and native mobile apps. Both portals target responsive browsers with online banking operations.
+
+**FS-32 — Frontend tooling and experience.** Defer Storybook, internationalization and advanced frontend analytics. Reassess as the shared component catalogue, supported languages or usage measurement needs expand.
