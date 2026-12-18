@@ -12,8 +12,8 @@ The [functional specification](../02-requirements/software-requirements-specific
 | 06 | Financial ledger and treasury | [LED](05-led.md), [ledger and treasury design](ledger-treasury-design.md), [interfaces and tests](account-ledger-contracts.md) |
 | 07 | Teller and cash management | [LED](05-led.md), [session and data design](teller-design.md), [interfaces and tests](teller-approval-contracts.md) |
 | 08 | Approval management | [APR](07-apr.md), [workflow and data design](approval-design.md), [interfaces and tests](teller-approval-contracts.md) |
-| 09 | Beneficiaries and transfers | [TRF](06-trf.md) |
-| 10 | Payment simulator | [TRF](06-trf.md), [service communication](../03-architecture/decisions/0002-service-communication.md) |
+| 09 | Beneficiaries and transfers | [TRF](06-trf.md), [transfer design](transfer-design.md), [interfaces and tests](payment-contracts.md) |
+| 10 | Payment simulator | [Simulator design](payment-simulator.md), [interfaces and tests](payment-contracts.md), [service communication](../03-architecture/decisions/0002-service-communication.md) |
 | 11 | Fraud detection and disputes | [RSK](08-rsk.md) |
 | 12 | Interest, charges and reconciliation | [FIN](09-fin.md) |
 | 13 | Customer service requests | [SRV](10-srv.md) |

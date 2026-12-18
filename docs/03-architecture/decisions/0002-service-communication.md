@@ -14,8 +14,8 @@ Use REST for operations that require a direct response and Kafka for facts that 
 | Gateway | Notification Service | Preferences, history and authenticated SSE stream |
 | Customer Service | Core Banking | Validate branch, request first account, retrieve the result by application reference and delegate ticket-related banking operations |
 | Core Banking | Customer Service | Retrieve scoped customer information or eligibility when needed |
-| Core Banking | Payment Simulator | Submit a payment and query its status by stable reference |
-| Payment Simulator | Core Banking | Deliver settlement callbacks that tolerate retries |
+| Core Banking | Payment Simulator | Verify fictional destinations, submit payments, query payment and settlement by reference and relay authorized simulation controls |
+| Payment Simulator | Core Banking | Deliver separate payment and settlement callbacks that tolerate retries. See [payment contracts](../../04-modules/payment-contracts.md). |
 
 Use Spring HTTP Service Interfaces backed by RestClient for synchronous service clients. Document routes, authorization, errors, idempotency and callbacks in OpenAPI with Swagger tooling. Document SSE as a streaming HTTP response. Use AsyncAPI for Kafka channels, payloads and producers.
 

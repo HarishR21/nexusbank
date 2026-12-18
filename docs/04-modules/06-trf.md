@@ -2,6 +2,8 @@
 
 Move funds once across own, internal and simulated external accounts despite retries and uncertain outcomes.
 
+Discussion 26 · [Core Banking design](transfer-design.md) · [Simulator and fictional bank directory](payment-simulator.md) · [Contracts and verification](payment-contracts.md)
+
 [Business objective BR-TRF](../01-product/business-requirements.md) · [Rule RULE-TRF and parameters](../02-requirements/business-rules.md) · [Access and approvals](../02-requirements/authorization-matrix.md) · [SRS](../02-requirements/software-requirements-specification.md)
 
 > Reserve principal and applicable fee once. Release on confirmed failure or eligible cancellation. An uncertain external response leaves the hold in place until reconciliation. Charge only on success.

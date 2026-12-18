@@ -42,7 +42,7 @@ Each customer account maps to one liability ledger account. Each cash location m
 | Interest credit | Accrued interest payable | Customer deposit liability |
 | Service charge collection | Customer deposit liability | Service charge income |
 
-Use distinct posting purposes for payment confirmation and final settlement. Settlement clears the payable without debiting the customer a second time. Define settlement asset funding and the simulator events that trigger these entries in Discussion 26.
+Use distinct posting purposes for payment confirmation and final settlement. Settlement clears the payable without debiting the customer a second time. [Settlement funding and recovery](transfer-design.md#external-payments-and-settlement) define when each entry posts.
 
 ## Posting and reservations
 

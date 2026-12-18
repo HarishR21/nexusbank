@@ -27,7 +27,7 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Service configuration | Docker Compose DNS, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server |
 | [Identity](../04-modules/11-iam.md#identity-architecture-and-ownership) | Keycloak with separate realms and branded hosted login pages. Spring Security OAuth2 Client BFF uses Spring Session Redis, protected browser session cookies and CSRF controls. |
 | Workflows | Embedded Flowable 8 BPMN for human tasks and workflow timers, DMN for risk decisions, Java and SQL for signal calculation. Angular uses the [read-only bpmn-js viewer](../04-modules/teller-approval-contracts.md#workflow-viewer) for approval progress. |
-| Payments | Separate Spring Boot payment simulator with callbacks, status lookup and controlled faults |
+| [Payments](../04-modules/payment-simulator.md) | Independent Spring Boot simulator, fictional bank directory, REST submission, authenticated callbacks, status inquiries and selective Resilience4j controls |
 | Scheduling | Quartz for persistent schedules, Spring Batch for restartable processing |
 | Caching | Redis selected. Initial Spring Data Redis use case and fallback checks are [proposed here](../02-requirements/non-functional-requirements.md#redis-integration-proposal) |
 | Application security | Spring method security, Jakarta Bean Validation, Java AES-GCM for simulated identity fields and Bucket4j with Redis for [application rate limits](../02-requirements/non-functional-requirements.md#configurable-simulation-limits) |
