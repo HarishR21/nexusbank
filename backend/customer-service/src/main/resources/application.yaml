@@ -1,6 +1,22 @@
 spring:
   application:
     name: customer-service
+  datasource:
+    url: jdbc:postgresql://${DB_ENDPOINT}/nexusbank_customer
+    username: customer_user
+    password: ${CUSTOMER_USER_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    default-schema: migration
+    create-schemas: false
+    validate-on-migrate: true
+    clean-disabled: true
+    user: customer_migrator
+    password: ${CUSTOMER_MIGRATOR_PASSWORD}
+    locations: classpath:db/migration
 
 server:
   port: ${SERVER_PORT:8082}
