@@ -32,6 +32,21 @@ The module rules below are shared constraints. Monetary amounts and configurable
 
 This table covers customer operations. System corrections, interest and reversals follow their own authorization and posting checks. Teller reconciliation uses total cash only. Never close automatically at midnight.
 
+### Teller cash limits
+
+These configurable INR defaults apply to simulated cash operations. Apply changes through the independent financial policy approval process. See [teller workflows](../04-modules/teller-design.md).
+
+| Parameter | Default |
+|---|---:|
+| Opening drawer allocation | ₹1,00,000 |
+| Maximum drawer balance | ₹5,00,000 |
+| Deposit requiring BM approval | ₹1,00,000 or more |
+| Withdrawal requiring BM approval | ₹50,000 or more |
+| Maximum single deposit | ₹5,00,000 |
+| Maximum single withdrawal | ₹2,00,000 |
+
+Require both the individual transaction limit and the projected drawer balance to pass. Approval cannot override either maximum.
+
 ## Payments
 
 | Category | Per transaction | Daily per customer across accounts |
