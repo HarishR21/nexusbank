@@ -4,7 +4,9 @@
 
 ## Build and deployment
 
-Evolve the existing backend into a Maven multi-module build in the same repository. The parent POM manages dependency versions, plugins and quality checks. Each application builds its own executable and Docker image. The following paths are planned.
+The [Maven parent](../../../backend/pom.xml) aggregates [Core Banking](../../../backend/core-banking-service/pom.xml) and inherits Spring Boot dependency management. It sets the Java version and supplies JaCoCo defaults through plugin management. Core Banking declares its own dependencies and activates coverage and Spring Boot packaging. The Maven Wrapper and Docker build context stay at the backend root.
+
+Core Banking currently retains the original application package and the Compose service name `backend`. The following table describes the target layout. Add each remaining application to the reactor as it is introduced and include its POM in the Docker build before Maven resolves the reactor. Each application builds its own executable and Docker image.
 
 | Directory under backend | Package under tech.harishr.nexusbank | Responsibility |
 |---|---|---|

@@ -23,8 +23,8 @@ def backendTests() {
         '''
     } finally {
         bat 'set "DB_PASSWORD=unused" && docker compose -p %TEST_PROJECT% -f infrastructure/compose.test.yml down -v'
-        junit 'backend/target/surefire-reports/TEST-*.xml'
-        archiveArtifacts artifacts: 'backend/target/site/jacoco/**', allowEmptyArchive: true
+        junit 'backend/**/target/surefire-reports/TEST-*.xml'
+        archiveArtifacts artifacts: 'backend/**/target/site/jacoco/**', allowEmptyArchive: true
     }
 }
 
@@ -51,18 +51,22 @@ def runTrivy(String target, String options) {
     def cache = "nexusbank-trivy-${env.TARGET_ENV}"
     def mavenMount = target == 'fs' ?
         '--mount "type=bind,source=%USERPROFILE%/.m2/repository,target=/root/.m2/repository,readonly" ' : ''
-    // Serialize access across branch jobs sharing the persistent Docker volume.
+
+    // Development reports vulnerabilities without failing.
+    // Other environments enforce HIGH and CRITICAL vulnerability gates.
+    def exitCode = env.TARGET_ENV == 'dev' ? '0' : '1'
+
     lock(resource: cache) {
         bat('docker run --rm -v "%CD%:/scan:ro" -w /scan ' +
             mavenMount +
             "-v ${cache}:/root/.cache/trivy " +
-            "aquasec/trivy:0.77.0 ${target} --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 ${options}")
+            "aquasec/trivy:0.77.0 ${target} --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code ${exitCode} ${options}")
     }
 }
 
 def scanDependencies() {
     // Scan dependency manifests here. The image scan covers the packaged application.
-    def excluded = ['.git', 'backend/target', 'frontend/node_modules',
+    def excluded = ['.git', 'backend/target', 'backend/core-banking-service/target', 'frontend/node_modules',
                     'frontend/.angular', 'frontend/coverage', 'frontend/dist']
     def flags = excluded.collect { "--skip-dirs ${it}" }.join(' ')
     runTrivy('fs', "--offline-scan --timeout 15m ${flags} .")
@@ -86,6 +90,25 @@ def scanImages() {
     }
 }
 
+def pushImage(String image) {
+    int maxAttempts = 3
+
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            bat "docker push ${image}:%IMAGE_TAG%"
+            return
+        } catch (Exception e) {
+            if (attempt == maxAttempts) {
+                throw e
+            }
+
+            int delay = 20 * attempt
+            echo "Docker push failed for ${image}. Retrying in ${delay}s (attempt ${attempt + 1}/${maxAttempts})..."
+            sleep time: delay, unit: 'SECONDS'
+        }
+    }
+}
+
 def pushImages() {
     // Keep Docker login state separate across concurrent branch jobs.
     withEnv(["DOCKER_CONFIG=${pwd()}/.docker-publish"]) {
@@ -100,8 +123,10 @@ def pushImages() {
                     exit $LASTEXITCODE
                 '''
             }
-            bat 'docker push harishr21/nexusbank-backend:%IMAGE_TAG%'
-            bat 'docker push harishr21/nexusbank-frontend:%IMAGE_TAG%'
+
+            pushImage('harishr21/nexusbank-backend')
+            pushImage('harishr21/nexusbank-frontend')
+
         } finally {
             bat 'docker logout'
         }

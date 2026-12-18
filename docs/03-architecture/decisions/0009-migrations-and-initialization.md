@@ -1,6 +1,6 @@
 # ADR 0009 — Flyway migrations and database initialization
 
-**Accepted for design · Discussion 19.5.** Keep schema evolution, operational bootstrap and synthetic workloads independently runnable. The [existing backend configuration](../../../backend/src/main/resources/application.yaml) enables Flyway and Hibernate validation. The service layout, bootstrap, generator and CI checks below are planned.
+**Accepted for design · Discussion 19.5.** Keep schema evolution, operational bootstrap and synthetic workloads independently runnable. The [Core Banking configuration](../../../backend/core-banking-service/src/main/resources/application.yaml) enables Flyway and Hibernate validation. The full service layout, bootstrap, generator and CI checks below are planned.
 
 ## Ownership and migration order
 

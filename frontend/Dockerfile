@@ -7,7 +7,8 @@ COPY projects projects
 RUN npm run build -- customer-portal && npm run build -- employee-portal
 
 FROM nginx:stable-alpine
-RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
+# Apply available Alpine security updates.
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/customer-portal/browser/ /srv/customer/
 COPY --from=build /app/dist/employee-portal/browser/ /srv/employee/
