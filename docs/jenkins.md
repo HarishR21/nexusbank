@@ -91,7 +91,23 @@ Both jobs publish the same 12-character revision tag to these Docker Hub reposit
 
 Enable BuildKit on the agent. Each job builds and pushes at most two images concurrently per stage. Set the Jenkins environment variable `NEXUSBANK_IMAGE_PARALLELISM=1` to serialize both stages on a memory-constrained host. Separate jobs can still overlap.
 
-Deployment currently runs the frontend, Core Banking (Compose service `backend`) and PostgreSQL. The other four service images are published for later integration. Keep the previous `harishr21/nexusbank-backend` image available for rollback during the transition.
+## Choosing a deployment mode
+
+Both jobs default to `DEPLOY_MODE=full`. Use **Build with Parameters** and select `minimal` for a lighter run. The choice applies to that build. Both modes still test, scan and publish all six images. Production approval shows the revision and mode.
+
+| Component | Container port | Minimal | Full |
+| --- | --- | --- | --- |
+| PostgreSQL | 5432 | Yes | Yes |
+| Core Banking (backend) | 8081 | Yes | Yes |
+| Frontend | 4200 and 4201 | Yes | Yes |
+| Customer Service | 8082 | | Yes |
+| Notification Service | 8083 | | Yes |
+| Payment Simulator | 8084 | | Yes |
+| API Gateway | 8080 | | Yes |
+
+Only the two frontend ports are published on loopback. Nginx sends `/api/` requests to Core Banking until gateway routing is implemented. Keycloak has a database reserved for later integration.
+
+PostgreSQL starts first. The provisioning container must finish successfully before Core starts. Once Core is healthy, the frontend and Customer Service can start. The full Compose profile then starts Notification, Payment Simulator and Gateway in order. The sequence limits concurrent JVM startup on the 8 GB host. Each Java container has a 448 MiB memory limit and a 192 MiB maximum heap. Review these limits as workloads grow. Switching to minimal removes the four extra application containers and retains the database volume.
 
 Run `groovy infrastructure/tests/ciTest.groovy` from the repository root to check batching, scan reuse and publication with mocked Jenkins steps.
 
@@ -121,8 +137,10 @@ If Flyway reports `invalid value for parameter "TimeZone": "Asia/Calcutta"`, Pos
 
 ## Deployment checks and recovery
 
-The script records the running application image tags before pulling the new pair. An incomplete or mismatched running pair stops deployment for inspection. Compose waits up to 180 seconds for readiness. The script then checks both portal titles over the published HTTP ports and requests Spring Actuator health from inside the frontend container. The expected status is `UP`.
+The script records the running mode, revision, Core repository and port before pulling the selected images. It stops if the running applications form a partial set or use different revisions. Compose checks readiness with a wait timeout of 900 seconds for full and 300 seconds for minimal. Jenkins checks both portal titles and requests Actuator health from each selected Java application through the frontend container. Every response must report `UP`.
 
-If startup or a smoke test fails, the script tries to restore the previous matching pair of images and runs the checks again. **The build remains failed even if recovery succeeds.** Check the console log for the restored revision. A first deployment, same-revision retry or interrupted agent may require manual recovery.
+On failure the script attempts to restore the previous mode and revision, including the legacy Core repository and port when applicable. It repeats the checks and leaves the build failed even if recovery succeeds. Keep the previous images available. A first deployment, interrupted rollout or retry of the same configuration may require manual recovery.
+
+Run `.\infrastructure\tests\deployTest.ps1` from the repository root to exercise both modes, failure handling and rollback with simulated Docker and HTTP responses.
 
 Rollback covers application images only. Keep old images available, use backward-compatible database migrations and maintain backups. Never remove a deployment volume to fix an application rollout.

@@ -29,7 +29,7 @@ For example, when a simulated external payment times out, the bank keeps the fun
 
 ## Planned technology stack
 
-Each [service skeleton](docs/backend-setup.md) builds independently as a JAR and [Docker image](docs/docker-setup.md#build-independent-service-images). The existing Compose deployment still runs Core Banking as its backend. In the [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md), the Gateway will serve both portals, Customer Service will own onboarding, Core Banking will handle financial operations, risk and reporting, Notification Service will deliver updates, and the Payment Simulator will model external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
+Each [service skeleton](docs/backend-setup.md) builds independently as a JAR and [Docker image](docs/docker-setup.md#build-independent-service-images). The local Compose setup runs Core Banking as its backend. Jenkins deploys all five Java applications by default. In the [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md), the Gateway will serve both portals, Customer Service will own onboarding, Core Banking will handle financial operations, risk and reporting, Notification Service will deliver updates, and the Payment Simulator will model external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
 
 The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) follows an internal transfer from balance checks through a balanced ledger posting. It shows which changes must commit together and how the notification service learns about the transfer afterward.
 
@@ -46,7 +46,7 @@ The [technology baseline](docs/03-architecture/technology-baseline.md) distingui
 
 ## Testing and code quality
 
-The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL cluster and tests both Angular portals. It collects JaCoCo and Vitest coverage reports, builds and scans five service images and one shared frontend image, then publishes them to Docker Hub. Deployment currently runs Core Banking, the frontend and PostgreSQL.
+The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL cluster and tests both Angular portals. It collects JaCoCo and Vitest coverage reports, builds and scans five service images and one shared frontend image, then publishes them to Docker Hub. Both Jenkins jobs default to [full deployment](docs/jenkins.md#choosing-a-deployment-mode). Choose `DEPLOY_MODE=minimal` for Core Banking, the frontend and PostgreSQL only.
 
 Planned additions include Lombok and MapStruct for Java development, Spotless, Checkstyle and ArchUnit for code quality, and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
 

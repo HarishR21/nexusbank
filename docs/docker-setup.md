@@ -49,7 +49,7 @@ docker build --build-arg SERVICE=customer-service -t nexusbank/customer-service:
 .\test-backend-images.ps1
 ```
 
-The smoke test builds the images sequentially, starts disposable PostgreSQL and runs each service separately on a random loopback host port. It checks the production profile's health endpoint and cleans up its own containers and test volume. Images remain local. To retest those same images without rebuilding, use `-SkipBuild`. The regular Compose stack still runs Core Banking on port 8080. Individual images use the [standalone ports](backend-setup.md).
+The smoke test builds the images sequentially, starts disposable PostgreSQL and runs each service separately on a random loopback host port. It checks the production profile's health endpoint and cleans up its own containers and test volume. Images remain local. To retest those same images without rebuilding, use `-SkipBuild`. Local Compose maps host port 8080 to Core Banking on container port 8081. [Jenkins deployment modes](jenkins.md#choosing-a-deployment-mode) use a separate Compose file. Individual images use the [standalone ports](backend-setup.md).
 
 To inspect the database from PowerShell, run the following and use `\q` to exit.
 

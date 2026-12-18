@@ -10,7 +10,7 @@ The [parent POM](../backend/pom.xml) builds five executable Spring Boot applicat
 | notification-service | notification.NotificationServiceApplication | 8083 | MVC with PostgreSQL |
 | payment-simulator | simulator.PaymentSimulatorApplication | 8084 | MVC with PostgreSQL |
 
-All five expose Actuator health and info. The gateway skeleton runs a reactive web server. Spring Cloud Gateway routing, BFF sessions and downstream integrations remain planned. The existing Compose stack still directs requests to Core Banking at `backend:8080`. Stop that stack or override `SERVER_PORT` before running the gateway locally on the same port.
+All five expose Actuator health and info. The gateway skeleton runs a reactive web server. Spring Cloud Gateway routing, BFF sessions and downstream integrations remain planned. Nginx directs requests to `backend:8081`. Local Compose publishes Core Banking on host port 8080. Stop that stack or override `SERVER_PORT` before running the gateway locally on the same host port.
 
 ## Verify all applications
 
