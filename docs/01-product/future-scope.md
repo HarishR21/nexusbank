@@ -42,3 +42,7 @@ Optional monitoring, tracing, load testing and static analysis remain in the [cu
 **FS-15 — Employees who also bank with NexusBank.** Revisit before allowing the same person to act as an employee and a customer. Define verified links between their separate identities, including when an existing customer joins the bank as an employee. Use those links to prevent staff from viewing or processing their own customer records, payments, approvals and disputes through employee privileges. Test both onboarding orders and preserve an audit trail.
 
 The [current identity design](../04-modules/11-iam.md) assumes distinct people. No cross-realm matching or employee-to-customer link table is required. Independent maker-checker approval remains mandatory.
+
+## Organization and employees
+
+**FS-16 — Employee role changes and promotions.** Revisit when an existing employee needs to move between roles. Evaluate independent OM approval, role history, branch eligibility, replacement of affected managers, identity synchronization and session invalidation. The [current design](../04-modules/02-org.md) fixes the role at creation. Transfers change the assigned branch only.

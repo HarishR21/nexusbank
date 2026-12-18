@@ -162,7 +162,7 @@ Issue time-limited employee invitations, set passwords at activation and require
 
 Provide session listing and revocation, temporary lockouts, rate limiting, suspicious login alerts and single-use expiring password recovery.
 
-**AC-IAM-03** — Suspension, termination, transfer, role changes and MFA recovery invalidate affected access. An old session cannot approve at the former branch.
+**AC-IAM-03** — Suspension, resignation, termination, transfer, manager replacement and MFA recovery invalidate affected access. An old session cannot approve at the former branch.
 
 ## FR-IAM-04
 
