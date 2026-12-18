@@ -20,7 +20,7 @@ The module rules below are shared constraints. Monetary amounts and configurable
 
 ## Accounts and cash
 
-Customer status (Active, Restricted, Blocked, Closed), login state and each account's status are independent. Apply all active restrictions. Keep authorized history available for every account state.
+[Customer status](../04-modules/customer-management.md) (Active, Restricted, Blocked, Closed), login state and each account's status are independent. Apply all active restrictions. Keep authorized history available for every account state. Closing the last account preserves the customer relationship. Relationship closure is a separate approved action.
 
 | Account state | Incoming transfers and deposits | Outgoing transfers and withdrawals |
 |---|---|---|

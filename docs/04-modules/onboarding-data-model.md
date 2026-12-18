@@ -41,7 +41,7 @@ Capture the [form fields](03-onb.md#eligibility-and-application-form) as typed r
 
 ### Customer schema handoff
 
-Create one `customer.customers` row with a unique ten-digit string `customer_number`, normalized email, mobile, protected identifier fields, keyed PAN lookup and home branch reference. Enforce independent unique constraints for email, mobile and PAN lookup. Use a pending onboarding execution to prevent banking access before confirmation. Copy approved addresses to `customer.customer_addresses`. Preserve the [identity association](identity-data-model.md) and original application. Detailed customer profile columns belong to Discussion 23.
+Create one `customer.customers` row with a unique ten-digit string `customer_number`, protected identifiers, unique keyed PAN lookup and home branch reference. In the same transaction create unique normalized email and mobile records in `customer.customer_contacts`. Use a pending onboarding execution to prevent banking access before confirmation. Copy approved addresses to `customer.customer_addresses`. Preserve the [identity association](identity-data-model.md) and original application. See the [customer data model](customer-data-model.md).
 
 ## Constraints and concurrent operations
 

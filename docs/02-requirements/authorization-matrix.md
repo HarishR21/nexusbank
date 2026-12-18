@@ -18,6 +18,10 @@ Use [actor definitions](../01-product/actors-and-responsibilities.md). Evaluate 
 | Temporary protective freeze | Risk Analyst | Immediate with reason. OM for extension or early removal |
 | Home or account branch transfer | BO | Source BM → destination BM |
 | Name, birth date or KYC correction | BO | Home BM |
+| Customer restriction | BO | Home BM |
+| Customer block | Risk Analyst or BM | OM |
+| Customer unblock | Authorized request with mandatory justification | Independent OM |
+| Customer relationship closure | Customer request with eligibility verification | Independent manager after final revalidation |
 | Treasury and vault movement | BM | OM |
 | Teller opening, top-up or return | Teller | BM |
 | Verified cash operation | Teller | Within limits directly, otherwise BM and teller confirmation |
