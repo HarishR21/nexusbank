@@ -23,7 +23,7 @@ Replace the old `infrastructure/Jenkinsfile` script path. Both new files load [c
 4. On a single Windows host, ensure the node is online, has an executor and accepts jobs without a label. Both pipelines use `agent any` and check for Windows before checkout. Install Git, JDK 25, Node 24 with npm and Docker with Linux containers and Compose v2. Check access as the Jenkins service account. The portal URLs above are local to the selected host.
 
    **Multiple nodes:** Before enabling deployment, replace `agent any` in each Jenkinsfile with a label targeting its intended Windows Docker host, such as `agent { label 'nexusbank-dev' }`. Assign that exact label to the corresponding node. A missing label leaves the build queued.
-5. Add a username/password credential named `dockerhub-credentials` with Docker Hub username and access token for both image repositories. The deployment host must be able to pull after the build logs out. For private repositories configure independent read access on the host.
+5. Add a username/password credential named `dockerhub-credentials` with Docker Hub username and access token with write access to all six repositories listed below. The deployment host must be able to pull after the build logs out. For private repositories configure independent read access on the host.
 6. For email, configure Jenkins SMTP and set `NEXUSBANK_NOTIFY` to the recipient address. Leave it unset to skip email.
 
 Only run trusted repository branches with publishing credentials. A branch controls its own Jenkinsfile. Isolate production agents, credentials and environment files from development jobs using Jenkins permissions and agent restrictions. Restrict production approval to authorized users. Use dedicated Jenkins workspaces because both jobs clear them.
@@ -58,22 +58,41 @@ Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can s
 
 | Stage | What Jenkins does | What it achieves |
 | --- | --- | --- |
-| Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties both images to one revision. |
+| Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties all six images to one revision. |
 | Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs Maven clean verify with the test profile, then removes the test container and volume. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
 | Frontend Tests | Runs npm ci and both Angular test suites in parallel with the backend stage. | Checks both portals against the locked dependencies. Jenkins publishes JUnit results and archives Vitest and JaCoCo coverage for review. |
-| Dependency Scan | Trivy checks repository dependencies for known vulnerabilities. | High or critical findings stop the build before image creation. |
-| Build Images | Builds the backend and frontend images in parallel using `docker build --pull`. The frontend image contains both portals. | Checks for updates to each base image tag before packaging the tested revision. |
-| Image Scan | Trivy scans both local images, including their operating system packages. | High or critical findings prevent publication. |
-| Push Images | Logs in to Docker Hub, pushes both tagged images and logs out. | Makes the same scanned images available for deployment without rebuilding. |
+| Dependency Scan | Trivy checks repository dependencies for known vulnerabilities. | Development reports HIGH and CRITICAL findings. Production blocks on either severity. |
+| Build Images | Builds six images in batches with `docker build --pull`. BuildKit packages each verified Maven JAR. Both portals share one image. | Checks for updates to each base image tag before packaging the tested revision. |
+| Image Scan | Trivy checks each distinct local image, including OS packages. | Production blocks on HIGH or CRITICAL findings. Scanner errors fail either job. |
+| Push Images | Logs in to Docker Hub, checks each local image ID against its scan and pushes all six tags in batches and logs out. | Makes the same scanned images available for deployment without rebuilding. |
 | Approve Production | Only the production job waits for confirmation of the displayed revision. | Rejection or timeout leaves production unchanged. The images have already been published. |
 | Deploy and Smoke Test | Runs [deploy.ps1](../infrastructure/deploy.ps1). Development jobs take the shared lock through deployment, checks and any rollback. | Prevents overlapping changes to the shared development stack. The last successful rollout determines which branch is live. |
 | Completion | Emails the result and build URL when configured, then clears the workspace. | Keeps test history and archived reports in Jenkins while removing local build files. |
 
 Each branch job runs one build at a time. The overall timeout is 90 minutes, including approval and lock waits. Jenkins retains 20 builds and artifacts for five builds. Find failures under **Test Result** and coverage under **Build Artifacts**. Coverage is reported without a minimum threshold.
 
+## Image publishing
+
+Both jobs publish the same 12-character revision tag to these Docker Hub repositories.
+
+- `harishr21/nexusbank-frontend`
+- `harishr21/nexusbank-api-gateway`
+- `harishr21/nexusbank-core-banking-service`
+- `harishr21/nexusbank-customer-service`
+- `harishr21/nexusbank-notification-service`
+- `harishr21/nexusbank-payment-simulator`
+
+Enable BuildKit on the agent. Each job builds and pushes at most two images concurrently per stage. Set the Jenkins environment variable `NEXUSBANK_IMAGE_PARALLELISM=1` to serialize both stages on a memory-constrained host. Separate jobs can still overlap.
+
+Deployment currently runs the frontend, Core Banking (Compose service `backend`) and PostgreSQL. The other four service images are published for later integration. Keep the previous `harishr21/nexusbank-backend` image available for rollback during the transition.
+
+Run `groovy infrastructure/tests/ciTest.groovy` from the repository root to check batching, scan reuse and publication with mocked Jenkins steps.
+
 ## Trivy scans
 
 Both jobs run Trivy through Docker. No Windows Trivy installation or PATH change is needed. The agent must be able to mount the Jenkins workspace, pull the scanner image and download vulnerability databases. Check the image from the Jenkins agent with `docker run --rm aquasec/trivy:0.77.0 --version`.
+
+Image scans run sequentially. Tags with the same image ID share one result within a build. Different JARs require separate image scans. [Trivy caches shared layer analysis](https://trivy.dev/docs/latest/target/container_image/) in the environment volume, so the common Java runtime can be reused. Every new build evaluates vulnerabilities again with the available database.
 
 The dependency scan mounts the workspace read-only. The image scan exports one local image at a time to a temporary archive and removes the scan directory even on failure. Allow disk space for the largest image archive and the database cache. Workspace cleanup removes the archive and leaves the database cache intact.
 
@@ -83,7 +102,7 @@ The filesystem scan has 15 minutes to analyze dependencies, including `backend/p
 
 Backend verification populates `%USERPROFILE%/.m2/repository` under the Jenkins service account. Docker must have permission to mount this directory. The filesystem scanner reads it at `/root/.m2/repository` without mounting Maven settings. Trivy uses `--offline-scan` for dependency resolution and still downloads vulnerability database updates. The Maven repository survives workspace cleanup.
 
-If Maven Central returns HTTP 429, wait for the stated `Retry-After` interval before retrying. Maven verification and the separate backend Docker build can still require downloads. If Trivy reports unresolved dependencies, check that the service account's Maven repository contains the required POMs and that Docker can read the mount. Missing metadata can limit offline coverage.
+If Maven Central returns HTTP 429, wait for the stated `Retry-After` interval before retrying. Maven verification can still require downloads. If Trivy reports unresolved dependencies, check that the service account's Maven repository contains the required POMs and that Docker can read the mount. Missing metadata can limit offline coverage.
 
 If the console reports `context deadline exceeded`, check the last Trivy messages for database downloads or dependency resolution. A timeout fails the build because the scan did not finish. It does not establish that the named file is invalid.
 

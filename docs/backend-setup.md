@@ -1,6 +1,27 @@
 # NexusBank backend setup
 
-The [parent POM](../backend/pom.xml) aggregates the [Core Banking module](../backend/core-banking-service/pom.xml). Run the shared Maven Wrapper from `backend/`. Core Banking contains the Spring Boot entry point `tech.harishr.nexusbank.NexusbankApplication` and produces the executable JAR.
+The [parent POM](../backend/pom.xml) builds five executable Spring Boot applications. Run the shared Maven Wrapper from `backend/`. Each main class lives under `tech.harishr.nexusbank` in the package shown below.
+
+| Maven module | Entry point under the base package | Standalone port | Runtime |
+|---|---|---:|---|
+| api-gateway | gateway.ApiGatewayApplication | 8080 | WebFlux |
+| core-banking-service | core.CoreBankingApplication | 8081 | MVC with PostgreSQL |
+| customer-service | customer.CustomerServiceApplication | 8082 | MVC |
+| notification-service | notification.NotificationServiceApplication | 8083 | MVC |
+| payment-simulator | simulator.PaymentSimulatorApplication | 8084 | MVC |
+
+All five expose Actuator health and info. The gateway skeleton runs a reactive web server. Spring Cloud Gateway routing, BFF sessions and downstream integrations remain planned. The existing Compose stack still directs requests to Core Banking at `backend:8080`. Stop that stack or override `SERVER_PORT` before running the gateway locally on the same port.
+
+### Run a standalone service
+
+For example, from the repository root in PowerShell, run Customer Service without a database.
+
+```powershell
+Set-Location backend
+.\mvnw.cmd -pl customer-service spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+From another terminal run `Invoke-RestMethod http://localhost:8082/actuator/health`. Substitute the module and port above for another service. Select dev, test or prod using `SPRING_PROFILES_ACTIVE` for packaged applications. The test profile requests an ephemeral port. Core Banking needs the database settings below.
 
 ## Run an existing checkout
 
@@ -37,7 +58,7 @@ $env:SPRING_DATASOURCE_PASSWORD = (Get-Credential -UserName nexusbank -Message '
 .\mvnw.cmd -pl core-banking-service spring-boot:run
 ```
 
-Open the [Actuator health endpoint](http://localhost:8080/actuator/health) and check for `"status":"UP"`.
+Open the [Core Banking health endpoint](http://localhost:8081/actuator/health) and check for `"status":"UP"`.
 
 ### Test and package
 
@@ -49,7 +70,16 @@ Stop the server with Ctrl+C. In the same terminal, run the tests and build the e
 
 This builds the whole reactor. To verify only Core Banking using its own POM and the local parent, run `.\mvnw.cmd -f core-banking-service/pom.xml clean verify` instead. To include any required reactor dependencies in a selected build, use `.\mvnw.cmd -pl core-banking-service -am clean verify`.
 
-The executable is `backend/core-banking-service/target/core-banking-service-0.0.1-SNAPSHOT.jar`. Under the same module's `target/` directory, open `site/jacoco/index.html` for coverage and `surefire-reports/` for JUnit XML.
+Each application produces its own JAR, for example `backend/core-banking-service/target/core-banking-service-0.0.1-SNAPSHOT.jar`. Under each module's `target/` directory, open `site/jacoco/index.html` for coverage and `surefire-reports/` for JUnit XML.
+
+To check all modules independently after reactor verification, run this loop from `backend/` with the same database settings.
+
+```powershell
+foreach ($module in ([xml](Get-Content pom.xml -Raw)).project.modules.module) {
+    .\mvnw.cmd -B -f "$module/pom.xml" -DskipTests package
+    if ($LASTEXITCODE) { throw "Packaging failed for $module" }
+}
+```
 
 [Jenkins](jenkins.md) runs the same verification with the `test` profile and a temporary PostgreSQL 17 container. It supplies `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` for that build. No test environment file is needed.
 

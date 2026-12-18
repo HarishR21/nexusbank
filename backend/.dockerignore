@@ -2,5 +2,6 @@
 !.mvn/
 !mvnw
 !pom.xml
-!core-banking-service/pom.xml
-!core-banking-service/src/
+!*/pom.xml
+!*/src/
+!*/target/*.jar

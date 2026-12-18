@@ -4,6 +4,7 @@ if ($env:TARGET_ENV -notin 'prod', 'dev' -or $env:IMAGE_TAG -notmatch '^[a-f0-9]
 }
 
 $env:APP_PROFILE = $env:TARGET_ENV
+$env:CORE_IMAGE_REPOSITORY = 'harishr21/nexusbank-core-banking-service'
 $env:CUSTOMER_PORT = if ($env:TARGET_ENV -eq 'prod') { '4300' } else { '4400' }
 $env:EMPLOYEE_PORT = [string]([int]$env:CUSTOMER_PORT + 1)
 $config = if ($env:NEXUSBANK_CONFIG_DIR) { $env:NEXUSBANK_CONFIG_DIR } else { 'C:\All\Projects\nexusbank\infrastructure' }
@@ -26,15 +27,18 @@ function Test-NexusDeployment {
     if (($health | ConvertFrom-Json).status -ne 'UP') { throw 'Backend is unhealthy' }
 }
 
-# Only restore a matching pair of running application images.
+# Accept the old backend repository during the first rollout to the new name.
+$previousCoreRepository = $env:CORE_IMAGE_REPOSITORY
 $previous = foreach ($service in 'backend', 'frontend') {
     $id = Invoke-NexusCompose ps -q $service
     if ($id) {
         $image = docker inspect --format '{{.Config.Image}}' $id
-        if ($LASTEXITCODE -or $image -notmatch "^harishr21/nexusbank-${service}:([a-f0-9]{12})$") {
+        $repository = if ($service -eq 'backend') { 'backend|core-banking-service' } else { 'frontend' }
+        if ($LASTEXITCODE -or $image -cnotmatch "^(harishr21/nexusbank-($repository)):([a-f0-9]{12})$") {
             throw "Cannot identify current $service revision"
         }
-        $Matches[1]
+        if ($service -eq 'backend') { $previousCoreRepository = $Matches[1] }
+        $Matches[3]
     }
 }
 if ($previous -and (@($previous).Count -ne 2 -or $previous[0] -ne $previous[1])) {
@@ -48,8 +52,9 @@ try {
     Invoke-NexusCompose ps
 } catch {
     $failure = $_
-    if ($previous -and $previous[0] -ne $env:IMAGE_TAG) {
+    if ($previous -and ($previous[0] -ne $env:IMAGE_TAG -or $previousCoreRepository -ne $env:CORE_IMAGE_REPOSITORY)) {
         $env:IMAGE_TAG = $previous[0]
+        $env:CORE_IMAGE_REPOSITORY = $previousCoreRepository
         Write-Warning "Restoring application images $env:IMAGE_TAG after $failure"
         Invoke-NexusCompose up -d --no-build --wait --wait-timeout 180
         Test-NexusDeployment

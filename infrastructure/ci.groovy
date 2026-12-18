@@ -1,3 +1,31 @@
+// The frontend image contains both Angular portals. All other entries are Maven modules.
+def applicationNames() {
+    return ['frontend', 'api-gateway', 'core-banking-service',
+            'customer-service', 'notification-service', 'payment-simulator']
+}
+
+String imageRef(String service) {
+    return "harishr21/nexusbank-${service}:${env.IMAGE_TAG}"
+}
+
+// Limit concurrent Docker work on the shared 8 GB host.
+def inBatches(String action, Closure work) {
+    def setting = env.NEXUSBANK_IMAGE_PARALLELISM ?: '2'
+    if (!(setting in ['1', '2'])) {
+        error 'NEXUSBANK_IMAGE_PARALLELISM must be 1 or 2'
+    }
+    int limit = setting.toInteger()
+    def services = applicationNames()
+    for (int start = 0; start < services.size(); start += limit) {
+        def branches = [:]
+        for (int i = start; i < start + limit && i < services.size(); i++) {
+            def service = services[i]
+            branches[action + ' ' + service] = { work(service) }
+        }
+        parallel branches
+    }
+}
+
 def backendTests() {
     env.TEST_PROJECT = 'nb-test-' + powershell(
         returnStdout: true, script: '[guid]::NewGuid().ToString()'
@@ -66,36 +94,69 @@ def runTrivy(String target, String options) {
 
 def scanDependencies() {
     // Scan dependency manifests here. The image scan covers the packaged application.
-    def excluded = ['.git', 'backend/target', 'backend/core-banking-service/target', 'frontend/node_modules',
+    def excluded = ['.git', 'backend/target', 'frontend/node_modules',
                     'frontend/.angular', 'frontend/coverage', 'frontend/dist']
+    for (def service in applicationNames()) {
+        if (service != 'frontend') {
+            excluded.add("backend/${service}/target")
+        }
+    }
     def flags = excluded.collect { "--skip-dirs ${it}" }.join(' ')
     runTrivy('fs', "--offline-scan --timeout 15m ${flags} .")
 }
 
-def buildImage(String service) {
-    bat "docker build --pull -t harishr21/nexusbank-${service}:%IMAGE_TAG% ${service}"
+def buildImages() {
+    inBatches('Build') { service ->
+        if (service == 'frontend') {
+            bat "docker build --pull -t ${imageRef(service)} frontend"
+        } else {
+            bat "docker build --pull --target verified --build-arg SERVICE=${service} -t ${imageRef(service)} backend"
+        }
+    }
+}
+
+String localImageId(String image) {
+    def id = bat(returnStdout: true, script: "@docker image inspect --format \"{{.Id}}\" ${image}").trim()
+    if (!(id ==~ /sha256:[a-f0-9]{64}/)) {
+        error "Cannot identify local image ${image}"
+    }
+    return id
 }
 
 def scanImages() {
-    // Scan one archive at a time without exposing the Docker socket to the scanner.
+    // Deduplicate only complete images in this build. Trivy caches shared layers.
+    def scanned = [:]
+    def verified = [:]
     dir('.image-scan') {
         try {
-            for (def service in ['backend', 'frontend']) {
-                bat "docker image save -o image.tar harishr21/nexusbank-${service}:%IMAGE_TAG%"
-                runTrivy('image', '--timeout 25m --input image.tar')
+            for (def service in applicationNames()) {
+                def id = localImageId(imageRef(service))
+                if (scanned.containsKey(id)) {
+                    echo "Reusing ${scanned[id]} scan for ${service} (${id})"
+                } else {
+                    echo "Scanning ${service} (${id})"
+                    bat "docker image save -o image.tar ${id}"
+                    runTrivy('image', '--timeout 25m --input image.tar')
+                    scanned[id] = service
+                }
+                verified[service] = id
             }
         } finally {
             deleteDir()
         }
     }
+    return verified
 }
 
-def pushImage(String image) {
+def pushImage(String image, String scannedId) {
     int maxAttempts = 3
 
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (localImageId(image) != scannedId) {
+            error "Image changed after scanning: ${image}"
+        }
         try {
-            bat "docker push ${image}:%IMAGE_TAG%"
+            bat "docker push ${image}"
             return
         } catch (Exception e) {
             if (attempt == maxAttempts) {
@@ -109,7 +170,7 @@ def pushImage(String image) {
     }
 }
 
-def pushImages() {
+def pushImages(Map verified) {
     // Keep Docker login state separate across concurrent branch jobs.
     withEnv(["DOCKER_CONFIG=${pwd()}/.docker-publish"]) {
         try {
@@ -124,8 +185,9 @@ def pushImages() {
                 '''
             }
 
-            pushImage('harishr21/nexusbank-backend')
-            pushImage('harishr21/nexusbank-frontend')
+            inBatches('Push') { service ->
+                pushImage(imageRef(service), verified[service])
+            }
 
         } finally {
             bat 'docker logout'

@@ -22,14 +22,14 @@ For example, when a simulated external payment times out, the bank keeps the fun
 
 | Directory | Contents |
 | --- | --- |
-| [backend/](backend/) | Java 25, Spring Boot 4.2, Maven, Spring Data JPA, Flyway and Actuator |
+| [backend/](backend/) | Five Spring Boot 4.2 applications in one Java 25 Maven reactor, WebFlux for the Gateway and MVC for the other services |
 | [frontend/](frontend/) | Angular 22 workspace with Customer and Employee portals, TypeScript and SCSS |
 | [infrastructure/](infrastructure/) | Docker Compose, PostgreSQL 17, Jenkins pipelines and deployment scripts |
 | [docs/](docs/README.md) | Product scope, module requirements, business rules and setup guides |
 
 ## Planned technology stack
 
-The [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md) has five independently deployable applications. The API Gateway serves both portals. Customer Service owns onboarding, Core Banking handles financial operations, risk and reporting, Notification Service delivers updates, and the Payment Simulator models external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [planned Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
+Each [service skeleton](docs/backend-setup.md) builds independently as a JAR and [Docker image](docs/docker-setup.md#build-independent-service-images). The existing Compose deployment still runs Core Banking as its backend. In the [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md), the Gateway will serve both portals, Customer Service will own onboarding, Core Banking will handle financial operations, risk and reporting, Notification Service will deliver updates, and the Payment Simulator will model external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
 
 The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) follows an internal transfer from balance checks through a balanced ledger posting. It shows which changes must commit together and how the notification service learns about the transfer afterward.
 
@@ -46,7 +46,7 @@ The [technology baseline](docs/03-architecture/technology-baseline.md) distingui
 
 ## Testing and code quality
 
-The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL database and tests both Angular portals. It collects JaCoCo and Vitest coverage reports.
+The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL database and tests both Angular portals. It collects JaCoCo and Vitest coverage reports, builds and scans five service images and one shared frontend image, then publishes them to Docker Hub. Deployment currently runs Core Banking, the frontend and PostgreSQL.
 
 Planned additions include Lombok and MapStruct for Java development, Spotless, Checkstyle and ArchUnit for code quality, and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
 

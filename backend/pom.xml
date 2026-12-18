@@ -15,7 +15,11 @@
 	<name>NexusBank Parent</name>
 
 	<modules>
+		<module>api-gateway</module>
 		<module>core-banking-service</module>
+		<module>customer-service</module>
+		<module>notification-service</module>
+		<module>payment-simulator</module>
 	</modules>
 
 	<properties>

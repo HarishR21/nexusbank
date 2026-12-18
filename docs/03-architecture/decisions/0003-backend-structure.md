@@ -4,9 +4,9 @@
 
 ## Build and deployment
 
-The [Maven parent](../../../backend/pom.xml) aggregates [Core Banking](../../../backend/core-banking-service/pom.xml) and inherits Spring Boot dependency management. It sets the Java version and supplies JaCoCo defaults through plugin management. Core Banking declares its own dependencies and activates coverage and Spring Boot packaging. The Maven Wrapper and Docker build context stay at the backend root.
+The [Maven parent](../../../backend/pom.xml) aggregates five service modules and inherits Spring Boot dependency management. It sets the Java version and supplies JaCoCo defaults through plugin management. Each application declares its own dependencies and activates coverage and Spring Boot packaging. The Maven Wrapper and Docker build context stay at the backend root.
 
-Core Banking currently retains the original application package and the Compose service name `backend`. The following table describes the target layout. Add each remaining application to the reactor as it is introduced and include its POM in the Docker build before Maven resolves the reactor. Each application builds its own executable and Docker image.
+The following packages contain the application entry points. Core Banking retains the Compose service name `backend` while gateway routing is pending. Each application builds its own executable and Docker image. See the [standalone ports and build commands](../../backend-setup.md).
 
 | Directory under backend | Package under tech.harishr.nexusbank | Responsibility |
 |---|---|---|

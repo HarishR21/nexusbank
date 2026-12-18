@@ -37,6 +37,19 @@ The first build can take several minutes. PostgreSQL should become healthy befor
 
 One Nginx container serves both portals. It forwards requests under `/api/` to Spring Boot with the path intact. Use relative API URLs in Angular. The backend connects to PostgreSQL at `postgres:5432` on the Compose network.
 
+## Build independent service images
+
+The [backend Dockerfile](../backend/Dockerfile) accepts a Maven module name as the SERVICE build argument. Local Compose defaults to Core Banking. The five applications share a BuildKit Maven cache. The initial build downloads dependencies. Jenkins selects the `verified` target with an explicit `SERVICE` after Maven verification. This copies the tested JAR from the module target directory and skips the Maven builder stage. Both paths share the same Java runtime layers.
+
+From `infrastructure/`, build one image or run the [five-image smoke test](../infrastructure/test-backend-images.ps1).
+
+```powershell
+docker build --build-arg SERVICE=customer-service -t nexusbank/customer-service:local ../backend
+.\test-backend-images.ps1
+```
+
+The smoke test builds the images sequentially, starts disposable PostgreSQL and runs each service separately on a random loopback host port. It checks the production profile's health endpoint and cleans up its own containers and test volume. Images remain local. To retest those same images without rebuilding, use `-SkipBuild`. The regular Compose stack still runs Core Banking on port 8080. Individual images use the [standalone ports](backend-setup.md).
+
 To inspect the database from PowerShell, run the following and use `\q` to exit.
 
 ```powershell

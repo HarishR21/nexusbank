@@ -1,0 +1,3 @@
+logging:
+  level:
+    tech.harishr.nexusbank.notification: DEBUG
