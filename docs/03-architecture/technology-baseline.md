@@ -37,8 +37,8 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox and scheduled publisher. Keep OTP delivery independent |
 | [Notifications](../04-modules/notification-design.md) | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, fixed Thymeleaf templates, Quartz retries, PostgreSQL delivery history, Spring MVC SSE and Angular RxJS |
 | Evidence | S3-compatible storage via AWS SDK for Java. PostgreSQL stores ownership, versions and metadata |
-| Reporting | JasperReports PDFs, Apache Commons CSV and Apache ECharts visualizations |
-| Audit | Explicit transactional business events, selective Hibernate Envers revisions and Keycloak security events |
+| [Reporting](../04-modules/reporting-design.md) | JasperReports PDFs from JRXML designed in Jaspersoft Studio, Apache Commons CSV, Apache ECharts, Spring JdbcClient, PostgreSQL views and summary tables, Quartz schedules and Spring Batch exports |
+| [Audit](../04-modules/audit-design.md) | Append-only business audit events, selective Hibernate Envers revisions, Keycloak security events and consolidated oversight in Core Banking |
 | [Database integrity](decisions/0008-auditing-indexing-integrity.md) | Separate runtime and migration roles, partial unique indexes, deferred journal validation, reconciliation and query analysis with EXPLAIN ANALYZE and pg_stat_statements |
 | [Observability](../02-requirements/non-functional-requirements.md#146-logging-monitoring-and-observability) | SLF4J and Logback JSON logs, Actuator and Micrometer metrics. Optional Compose profiles for Prometheus and Grafana monitoring and OpenTelemetry tracing with Jaeger |
 

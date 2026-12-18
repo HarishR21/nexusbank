@@ -2,6 +2,8 @@
 
 Explain financial results and give auditors independent oversight with traceable remediation.
 
+Discussion 30 · [Reporting and statements](reporting-design.md) · [Audit and findings](audit-design.md) · [Interfaces and verification](reporting-audit-contracts.md)
+
 [Business objective BR-RPT](../01-product/business-requirements.md) · [Rule RULE-RPT and parameters](../02-requirements/business-rules.md) · [Access and approvals](../02-requirements/authorization-matrix.md) · [SRS](../02-requirements/software-requirements-specification.md)
 
 > Preserve posted financial records, monthly statements and append-only business audit history indefinitely in the simulation. Mask sensitive fields. Record access to sensitive data and exports, including auditor activity.

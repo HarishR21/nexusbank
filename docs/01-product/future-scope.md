@@ -70,3 +70,11 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 **FS-23 — Additional communication channels.** Defer real SMS gateways, WhatsApp, mobile push and browser push. Keep simulated mobile verification separate from [ordinary notifications](../04-modules/notification-design.md).
 
 **FS-24 — Communication management.** Defer dynamic template editing, marketing campaigns and multilingual notifications. Operations Managers can publish targeted announcements using the existing templates.
+
+## Reporting and audit
+
+**FS-25 — Reporting expansion.** Defer a custom report builder, interactive BI platform, separate reporting warehouse, predictive analytics, Excel exports and regulatory reporting integrations. Start with the [predefined catalogue](../04-modules/reporting-design.md).
+
+**FS-26 — Statement protection.** Defer digitally signed and password-protected PDFs. Keep monthly statements private and recheck authorization on download.
+
+**FS-27 — Audit enhancements.** Defer cryptographic hash chains, external immutable storage and automated anomaly detection. Retain the [append-only audit controls](../04-modules/audit-design.md).

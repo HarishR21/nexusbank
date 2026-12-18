@@ -18,7 +18,7 @@ The [functional specification](../02-requirements/software-requirements-specific
 | 12 | Interest, charges and reconciliation | [FIN](09-fin.md), [financial processing and data](finance-design.md), [jobs, interfaces and tests](finance-operations.md) |
 | 13 | Customer service requests | [SRV](10-srv.md), [ticket design](ticket-design.md), [interfaces and tests](service-notification-contracts.md) |
 | 14 | Notifications | [NTF](12-ntf.md), [notification design](notification-design.md), [interfaces and tests](service-notification-contracts.md) |
-| 15 | Reporting and statements | [RPT](13-rpt.md) |
-| 16 | Audit management | [RPT](13-rpt.md), [audit and integrity](../03-architecture/decisions/0008-auditing-indexing-integrity.md) |
+| 15 | Reporting and statements | [RPT](13-rpt.md), [reports and statements](reporting-design.md), [interfaces and tests](reporting-audit-contracts.md) |
+| 16 | Audit management | [RPT](13-rpt.md), [audit design](audit-design.md), [interfaces and tests](reporting-audit-contracts.md), [integrity](../03-architecture/decisions/0008-auditing-indexing-integrity.md) |
 
 For each topic, connect the requirements to the owning service, permissions, business rules, workflows and state transitions. Document entities, columns, relationships and ER diagrams alongside API and event contracts, portal screens and verification scenarios. Mark proposed decisions separately from accepted ones.

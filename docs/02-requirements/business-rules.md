@@ -98,6 +98,10 @@ Scores 0–29 proceed, 30–59 require additional verification where applicable,
 | Ordinary message retries | Three additional attempts with delays of 1, 5 and 15 minutes. Separate time-sensitive OTP delivery |
 | Attachments | Up to five PDF, JPG, JPEG or PNG files per submission, 5 MB each. Validate content and signature, restrict retrieval and preserve versions |
 
+## Reporting and retention
+
+Use synchronous exports up to 1,000 rows and background processing through 50,000 rows. Reject larger requests without truncation. Retain temporary exports for seven days. Limit custom statements to 12 months per request. Preserve monthly statements, posted financial records and business audit history indefinitely. Validate configurable export limits on the local host. See [reporting rules](../04-modules/reporting-design.md).
+
 ## Identity defaults
 
 Customer sessions are limited to three and employee sessions to one. Both use 15-minute idle, 8-hour maximum and 5-minute access token lifetimes with remember-me disabled. Require 15 or more password characters, allow long passphrases, block common and compromised passwords and reset after suspected compromise. No periodic rotation. Keycloak owns credentials.
