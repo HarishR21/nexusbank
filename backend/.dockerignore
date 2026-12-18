@@ -2,4 +2,5 @@
 !.mvn/
 !mvnw
 !pom.xml
-!src/
+!core-banking-service/pom.xml
+!core-banking-service/src/

@@ -4,7 +4,7 @@
 
 | Layer | Evidence |
 |---|---|
-| Java 25, Spring Boot 4.2.0, Maven, MVC, validation, JPA, Flyway, Actuator, JaCoCo | [Backend build](../../backend/pom.xml) |
+| Java 25, Spring Boot 4.2.0, Maven, MVC, validation, JPA, Flyway, Actuator, JaCoCo | [Maven parent](../../backend/pom.xml) and [Core Banking application](../../backend/core-banking-service/pom.xml) |
 | Angular 22, TypeScript 6, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
 | PostgreSQL 17, Docker Compose, Nginx | [Compose](../../infrastructure/compose.yml) and [proxy](../../frontend/nginx.conf) |
 | Jenkins and Docker image deployment | [Pipeline documentation](../jenkins.md) |
