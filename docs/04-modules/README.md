@@ -8,8 +8,8 @@ The [functional specification](../02-requirements/software-requirements-specific
 | 02 | Organization and employee management | [ORG](02-org.md), [data model](organization-data-model.md), [interfaces and tests](organization-contracts.md) |
 | 03 | Customer onboarding and KYC | [ONB](03-onb.md), [data model](onboarding-data-model.md), [interfaces and tests](onboarding-contracts.md) |
 | 04 | Customer management | [Lifecycle and permissions](customer-management.md), [data model](customer-data-model.md), [interfaces and tests](customer-contracts.md) |
-| 05 | Account management | [ACC](04-acc.md) |
-| 06 | Financial ledger and treasury | [LED](05-led.md) |
+| 05 | Account management | [ACC](04-acc.md), [account design](account-design.md), [interfaces and tests](account-ledger-contracts.md) |
+| 06 | Financial ledger and treasury | [LED](05-led.md), [ledger and treasury design](ledger-treasury-design.md), [interfaces and tests](account-ledger-contracts.md) |
 | 07 | Teller and cash management | [LED](05-led.md), [APR](07-apr.md) |
 | 08 | Approval management | [APR](07-apr.md) |
 | 09 | Beneficiaries and transfers | [TRF](06-trf.md) |
