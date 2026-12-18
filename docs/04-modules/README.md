@@ -6,7 +6,7 @@ The [functional specification](../02-requirements/software-requirements-specific
 |---|---|---|
 | 01 | Identity and access management | [IAM](11-iam.md), [authorization matrix](../02-requirements/authorization-matrix.md), [data model](identity-data-model.md), [interfaces and tests](identity-contracts.md) |
 | 02 | Organization and employee management | [ORG](02-org.md), [data model](organization-data-model.md), [interfaces and tests](organization-contracts.md) |
-| 03 | Customer onboarding and KYC | [ONB](03-onb.md) |
+| 03 | Customer onboarding and KYC | [ONB](03-onb.md), [data model](onboarding-data-model.md), [interfaces and tests](onboarding-contracts.md) |
 | 04 | Customer management | [ONB](03-onb.md), [SRV](10-srv.md), [ACC](04-acc.md) |
 | 05 | Account management | [ACC](04-acc.md) |
 | 06 | Financial ledger and treasury | [LED](05-led.md) |

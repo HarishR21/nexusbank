@@ -6,7 +6,7 @@ The module rules below are shared constraints. Monetary amounts and configurable
 |---|---|
 | RULE-SCP | Only individual customers are eligible. All institutions, identities, cash and payment responses are simulated. Use the same rules during demonstrations. |
 | RULE-ORG | Head office holds the treasury and has no customer accounts. Maintain at least two active Operations Managers (OMs), one active Branch Manager (BM) per active branch and one fixed role per employee. Assume BM availability. |
-| RULE-ONB | Email, mobile and simulated PAN must each be unique across customers. Require simulated PAN, Aadhaar and photograph. Signature and additional address proof are optional. Keep rejection reasons and revision history. |
+| RULE-ONB | Individuals aged 18 or older who reside in India may apply. Allow one active application per applicant. Email, mobile and simulated PAN must each be unique across customers. Require simulated PAN, Aadhaar and photograph. Signature and additional address proof are optional. Keep rejection reasons and revision history. |
 | RULE-ACC | Savings and Current accounts open at zero, with no overdraft or minimum balance. Allow multiple accounts of either type. Available balance equals posted ledger balance minus active holds. Account number survives branch transfers. |
 | RULE-LED | Post balanced, immutable double entries in INR. Never edit balances directly. Apply concurrency checks and idempotency to postings. Opening capital defaults to ₹100 crore once. Route interbranch cash through treasury. |
 | RULE-TRF | Reserve principal and applicable fee once. Release on confirmed failure or eligible cancellation. An uncertain external response leaves the hold in place until reconciliation. Charge only on success. |
