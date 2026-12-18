@@ -25,6 +25,7 @@ Use Spring HTTP Service Interfaces backed by RestClient for synchronous service 
 |---|---|---|
 | Customer Service | `customer.created`, `customer.profile.updated` | Core Banking updates its local customer view. Neither event initiates account creation. |
 | Customer Service | `customer.onboarding.completed` | Notification Service sends the welcome message after first-account confirmation. |
+| Customer Service | `ticket.updated`, `ticket.escalated` | Notification Service signals permitted timeline changes and routes escalation reminders. See [proposed event contracts](../../04-modules/service-notification-contracts.md). |
 | Core Banking | `account.created` | Notification Service handles account opening. Correlate first accounts with onboarding so the customer receives one welcome message. |
 | Core Banking | `transaction.completed`, `transaction.failed` | Notification Service communicates confirmed outcomes. A timeout alone is not a failure. |
 | Core Banking | `fraud.alert.created`, `approval.requested`, `statement.generated` | Notification Service routes alerts, tasks and availability notices to authorized recipients. |

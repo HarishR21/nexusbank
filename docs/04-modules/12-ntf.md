@@ -2,6 +2,8 @@
 
 Deliver actionable updates without coupling completed financial operations to message delivery.
 
+Discussion 29 · [Delivery, preferences and announcements](notification-design.md) · [Interfaces and verification](service-notification-contracts.md)
+
 [Business objective BR-NTF](../01-product/business-requirements.md) · [Rule RULE-NTF and parameters](../02-requirements/business-rules.md) · [Access and approvals](../02-requirements/authorization-matrix.md) · [SRS](../02-requirements/software-requirements-specification.md)
 
 > Use fixed templates, masked identifiers and authenticated links. Exclude passwords, tokens, full document numbers and confidential investigations. Keep OTP values out of logs and history.

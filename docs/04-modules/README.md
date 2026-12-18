@@ -16,8 +16,8 @@ The [functional specification](../02-requirements/software-requirements-specific
 | 10 | Payment simulator | [Simulator design](payment-simulator.md), [interfaces and tests](payment-contracts.md), [service communication](../03-architecture/decisions/0002-service-communication.md) |
 | 11 | Fraud detection and disputes | [RSK](08-rsk.md), [risk and dispute design](risk-design.md), [interfaces and tests](risk-contracts.md) |
 | 12 | Interest, charges and reconciliation | [FIN](09-fin.md), [financial processing and data](finance-design.md), [jobs, interfaces and tests](finance-operations.md) |
-| 13 | Customer service requests | [SRV](10-srv.md) |
-| 14 | Notifications | [NTF](12-ntf.md) |
+| 13 | Customer service requests | [SRV](10-srv.md), [ticket design](ticket-design.md), [interfaces and tests](service-notification-contracts.md) |
+| 14 | Notifications | [NTF](12-ntf.md), [notification design](notification-design.md), [interfaces and tests](service-notification-contracts.md) |
 | 15 | Reporting and statements | [RPT](13-rpt.md) |
 | 16 | Audit management | [RPT](13-rpt.md), [audit and integrity](../03-architecture/decisions/0008-auditing-indexing-integrity.md) |
 

@@ -92,7 +92,8 @@ Scores 0–29 proceed, 30–59 require additional verification where applicable,
 | Approval expiry | Cash 30 minutes, transfers 24 hours, onboarding 7 days, accounts, employees and configuration 3 days |
 | Approval reminders | Notify at creation, remind at 50%, escalate to OM at 80%, expire at 100% |
 | Service resolution | Critical 4 hours, high 24 hours, medium 3 days, low 5 days. Category sets priority. Record reasons for changes |
-| Service escalation | Continuous elapsed time excluding waits for customer information. Remind at 75%, escalate overdue to BM and then OM |
+| Service escalation | Continuous elapsed time excluding waits for customer information. Remind at 75%, escalate overdue branch tickets to BM and after another 24 active hours to OM. Overdue central risk work goes directly to OM. |
+| Service closure | Close on acceptance or seven days after resolution. Allow reopening within seven days of resolution, then require a linked new ticket. Preserve [dispute-specific reopening](../04-modules/ticket-design.md). |
 | Audit findings | Critical 24 hours, high 3 days, medium 7 days, low 14 days. Escalate overdue to OM |
 | Ordinary message retries | Three additional attempts with delays of 1, 5 and 15 minutes. Separate time-sensitive OTP delivery |
 | Attachments | Up to five PDF, JPG, JPEG or PNG files per submission, 5 MB each. Validate content and signature, restrict retrieval and preserve versions |

@@ -62,3 +62,11 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 **FS-20 — Additional product terms.** Defer tiered rates, compound interest products, tax deduction on interest, minimum balance penalties and dynamic fee pricing. Keep the [initial product rules](../04-modules/finance-design.md) straightforward.
 
 **FS-21 — Automated discrepancy correction.** Retain independent approval for every financial correction. Revisit automation only for well-defined discrepancy classes with auditable safeguards.
+
+## Customer service and notifications
+
+**FS-22 — Customer support expansion.** Defer live chat, typing indicators, online presence, an AI chatbot, a knowledge base and advanced assignment algorithms. Start with [threaded tickets and queue routing](../04-modules/ticket-design.md).
+
+**FS-23 — Additional communication channels.** Defer real SMS gateways, WhatsApp, mobile push and browser push. Keep simulated mobile verification separate from [ordinary notifications](../04-modules/notification-design.md).
+
+**FS-24 — Communication management.** Defer dynamic template editing, marketing campaigns and multilingual notifications. Operations Managers can publish targeted announcements using the existing templates.

@@ -2,6 +2,8 @@
 
 Route requests to accountable staff while protecting sensitive profile changes.
 
+Discussion 29 · [Ticket routing, lifecycle and data](ticket-design.md) · [Interfaces and verification](service-notification-contracts.md)
+
 [Business objective BR-SRV](../01-product/business-requirements.md) · [Rule RULE-SRV and parameters](../02-requirements/business-rules.md) · [Access and approvals](../02-requirements/authorization-matrix.md) · [SRS](../02-requirements/software-requirements-specification.md)
 
 > Route customer issues to home branch, account issues to servicing branch and suspected fraud to central risk. Home branch and account branches are independent. One optional nominee per account.

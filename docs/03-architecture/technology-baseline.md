@@ -35,7 +35,7 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | [Portal UI](../02-requirements/non-functional-requirements.md#148-frontend-performance-responsiveness-and-accessibility) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular and Apache ECharts. Use Signals, RxJS, Reactive Forms and Vitest across both portals. |
 | [Migrations and initialization](decisions/0009-migrations-and-initialization.md) | Flyway SQL histories per service, PostgreSQL Testcontainers upgrade checks, idempotent application bootstrap and a separate Java Datafaker generator invoked through PowerShell. Verify Datafaker compatibility with Java 25. |
 | Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox and scheduled publisher. Keep OTP delivery independent |
-| Notifications | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, Thymeleaf templates, Spring MVC SSE and Angular RxJS |
+| [Notifications](../04-modules/notification-design.md) | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, fixed Thymeleaf templates, Quartz retries, PostgreSQL delivery history, Spring MVC SSE and Angular RxJS |
 | Evidence | S3-compatible storage via AWS SDK for Java. PostgreSQL stores ownership, versions and metadata |
 | Reporting | JasperReports PDFs, Apache Commons CSV and Apache ECharts visualizations |
 | Audit | Explicit transactional business events, selective Hibernate Envers revisions and Keycloak security events |
