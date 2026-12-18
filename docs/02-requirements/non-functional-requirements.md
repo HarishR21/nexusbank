@@ -2,7 +2,7 @@
 
 ## 14.1 Hosting and resource constraints
 
-Hosting and performance targets are agreed. Capacity measurements are pending.
+Hosting and performance targets are agreed. Compare the [local resource estimates](../03-architecture/local-deployment.md) with measured results using the [validation plan](../03-architecture/technology-validation.md). Capacity measurements are pending.
 
 | ID | Constraint | Verification |
 |---|---|---|
@@ -53,7 +53,9 @@ Compare cold, warm and unavailable-cache runs. Measure hit rate, database reads,
 
 **NFR-OPS-01** — The application may remain offline between sessions. Business operations have no time-of-day restriction while running. There is no uptime percentage, recovery deadline, automatic failover or continuous monitoring requirement. Scheduled work can only execute while the relevant services are running.
 
-### Proposed learning exercises
+### Dependency failure exercises
+
+Use the [failure and recovery matrix](../03-architecture/technology-validation.md#failure-and-recovery) for the full set of exercises. The examples below cover cache fallback, payment uncertainty and messaging.
 
 | Exercise | Observable outcome |
 |---|---|

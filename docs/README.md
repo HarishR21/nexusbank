@@ -14,6 +14,7 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Check development standards, test suites and coverage goals | [Quality requirements](02-requirements/non-functional-requirements.md#149-code-quality-maintainability-and-testing) · [Engineering tools](03-architecture/technology-baseline.md#engineering-and-test-tooling) |
 | Locate acceptance scenarios | [Traceability matrix](02-requirements/requirements-traceability.md) |
 | Distinguish installed and selected technologies | [Technology baseline](03-architecture/technology-baseline.md) |
+| Plan local infrastructure and verify capacity | [Deployment and resource estimates](03-architecture/local-deployment.md) · [Technology validation and failure checks](03-architecture/technology-validation.md) |
 | Understand the five planned backend applications | [ADR 0001 — Service boundaries](03-architecture/decisions/0001-service-boundaries.md) |
 | Trace REST calls, Kafka events and onboarding recovery | [ADR 0002 — Inter-service communication](03-architecture/decisions/0002-service-communication.md) |
 | Design and test service contracts | [REST API standard](03-architecture/rest-api-standard.md) · [Kafka standard](03-architecture/kafka-standard.md) · [Event envelope schema](03-architecture/contracts/event-envelope.v1.schema.json) |
@@ -35,4 +36,4 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 
 The original discussion is kept locally in `docs/Product & Planning/Business-and-func-req.md`. This baseline incorporates the subsequent 13 approvals. Later agreements take precedence, including one operating policy across deployments, two active Operations Managers, optional customer TOTP and a generic external simulator.
 
-Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. The module designs, communication standards and portal architecture guide implementation. Technology validation and implementation sequencing remain for design discussions. Track postponed decisions in the [future-scope register](01-product/future-scope.md).
+Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Implementation sequencing is the remaining planning discussion. Run the technology checks incrementally before building dependent features. Track postponed decisions in the [future-scope register](01-product/future-scope.md).

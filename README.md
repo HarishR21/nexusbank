@@ -38,7 +38,7 @@ The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) fol
 | Reports and evidence | JasperReports, Apache Commons CSV, S3-compatible storage and Hibernate Envers |
 | Diagnostics | Structured Logback logs and Micrometer metrics, with optional Prometheus, Grafana, OpenTelemetry and Jaeger |
 
-The [technology baseline](docs/03-architecture/technology-baseline.md) tracks integrations and compatibility checks. Local development targets one running environment on an 8 GB PC. The optional monitoring and tracing profiles are planned for on-demand use.
+The [technology baseline](docs/03-architecture/technology-baseline.md) distinguishes installed and planned integrations. The [local deployment design](docs/03-architecture/local-deployment.md) targets one active environment on an 8 GB PC with optional monitoring and tracing. The [validation plan](docs/03-architecture/technology-validation.md) tracks compatibility, recovery and capacity checks.
 
 ## Testing and code quality
 

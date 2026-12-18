@@ -1,5 +1,7 @@
 # Run NexusBank with Docker Compose
 
+These instructions cover the current three-service stack. See the [local deployment design](03-architecture/local-deployment.md) for proposed profiles and the [validation plan](03-architecture/technology-validation.md) for future integration checks.
+
 Start Docker Desktop in Linux container mode. You only need Docker with Compose and a network connection for the first build. The images build Java 25 and Angular applications inside Docker.
 
 ## First run

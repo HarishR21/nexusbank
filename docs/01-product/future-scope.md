@@ -23,6 +23,9 @@ See [database integrity decisions](../03-architecture/decisions/0008-auditing-in
 | FS-08 | Eureka and Spring Cloud Config Server | Multiple hosts or a learning exercise justify replacing Compose DNS or supplementing Spring profiles and environment variables. |
 | FS-09 | Centralized logging with Loki and external infrastructure alerting | Local logs and traces become insufficient or unattended operations become necessary. Banking notifications and approval escalations stay in scope. |
 | FS-10 | Dedicated fault injection with Toxiproxy and broader resilience tooling | Container stop/start tests and simulator controls cannot reproduce a failure. Selective Resilience4j use at external boundaries remains in scope. |
+| FS-33 | HashiCorp Vault and centralized secret rotation | Deployment scope or credential management warrants another continuously running service. |
+| FS-34 | Terraform infrastructure provisioning and GitOps deployment | Repeatable multi-host provisioning or deployment drift justifies replacing the current local process. |
+| FS-35 | Elasticsearch, Logstash, Kibana and external incident management | Revisit alongside FS-09 if local diagnostic logs and on-demand monitoring become insufficient. |
 
 ## Conditional architecture and tooling options
 

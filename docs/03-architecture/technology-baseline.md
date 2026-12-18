@@ -24,7 +24,8 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | [Domain design](decisions/0004-domain-modelling.md) | Behaviour-rich JPA entities, Java record value objects, aggregates, policies and selective CQRS. Spring Modulith events within Core and transactional outbox events across services. Event sourcing is excluded. |
 | Routing and clients | Spring Cloud Gateway / BFF, Spring HTTP Service Interfaces backed by RestClient, OAuth2 client credentials for machine calls, selective Resilience4j use |
 | Contracts | [OpenAPI and Swagger UI for HTTP](rest-api-standard.md), Spring ProblemDetail, [AsyncAPI and repository-managed JSON Schema for Kafka](kafka-standard.md) |
-| Service configuration | Docker Compose DNS, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server |
+| [Local deployment](local-deployment.md) | Docker Compose DNS and profiles, Nginx, Cloudflare Tunnel, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server |
+| Database tooling | Bounded HikariCP pools, Flyway, DBeaver Community on demand, EXPLAIN ANALYZE, pg_stat_statements and Datafaker |
 | [Identity](../04-modules/11-iam.md#identity-architecture-and-ownership) | Keycloak with separate realms and branded hosted login pages. Spring Security OAuth2 Client BFF uses Spring Session Redis, protected browser session cookies and CSRF controls. |
 | Workflows | Embedded Flowable 8 BPMN for human tasks and workflow timers, DMN for risk decisions, Java and SQL for signal calculation. Angular uses the [read-only bpmn-js viewer](../04-modules/teller-approval-contracts.md#workflow-viewer) for approval progress. |
 | [Payments](../04-modules/payment-simulator.md) | Independent Spring Boot simulator, fictional bank directory, REST submission, authenticated callbacks, status inquiries and selective Resilience4j controls |
@@ -35,9 +36,9 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | [Portal UI](portal-design.md) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular, Apache ECharts and shared Angular libraries. Use navy and teal for customers, slate and blue for employees. |
 | [Frontend architecture](frontend-architecture.md) | Standalone components, Angular Signals, selective NgRx Signal Store, RxJS, Reactive Forms and HttpClient. Generate TypeScript Angular clients with OpenAPI Generator after compatibility checks. |
 | [Migrations and initialization](decisions/0009-migrations-and-initialization.md) | Flyway SQL histories per service, PostgreSQL Testcontainers upgrade checks, idempotent application bootstrap and a separate Java Datafaker generator invoked through PowerShell. Verify Datafaker compatibility with Java 25. |
-| Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox, scheduled publisher, idempotent consumers and dead-letter topics. Keep OTP delivery independent |
+| Messaging | Single Kafka broker with KRaft initially, Spring for Apache Kafka, transactional outbox, scheduled publisher, idempotent consumers and dead-letter topics. Keep OTP delivery independent |
 | [Notifications](../04-modules/notification-design.md) | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, fixed Thymeleaf templates, Quartz retries, PostgreSQL delivery history, Spring MVC SSE and Angular RxJS |
-| Evidence | S3-compatible storage via AWS SDK for Java. PostgreSQL stores ownership, versions and metadata |
+| Evidence | Self-hosted S3-compatible storage via AWS SDK for Java behind a storage interface. PostgreSQL stores ownership, versions and metadata. Provider selection pending validation. |
 | [Reporting](../04-modules/reporting-design.md) | JasperReports PDFs from JRXML designed in Jaspersoft Studio, Apache Commons CSV, Apache ECharts, Spring JdbcClient, PostgreSQL views and summary tables, Quartz schedules and Spring Batch exports |
 | [Audit](../04-modules/audit-design.md) | Append-only business audit events, selective Hibernate Envers revisions, Keycloak security events and consolidated oversight in Core Banking |
 | [Database integrity](decisions/0008-auditing-indexing-integrity.md) | Separate runtime and migration roles, partial unique indexes, deferred journal validation, reconciliation and query analysis with EXPLAIN ANALYZE and pg_stat_statements |
@@ -59,6 +60,8 @@ The [quality requirements](../02-requirements/non-functional-requirements.md#149
 | On-demand analysis | SonarQube Community Build for static analysis and Grafana k6 for load testing | Optional local runs, no always-on service required |
 
 ## Validation backlog
+
+Use the [incremental validation plan](technology-validation.md) to record tested versions, measurements and decisions before dependent implementation work.
 
 See the [future-scope register](../01-product/future-scope.md) for deferred work and conditions for evaluating additional tooling.
 
