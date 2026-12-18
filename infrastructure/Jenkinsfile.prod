@@ -4,6 +4,11 @@ def scannedImages
 pipeline {
     agent any
 
+    parameters {
+        choice(name: 'DEPLOY_MODE', choices: ['full', 'minimal'],
+               description: 'Deploy all applications or just the portals and Core Banking. Both modes run PostgreSQL.')
+    }
+
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
@@ -68,7 +73,7 @@ pipeline {
         stage('Approve Production') {
             steps {
                 timeout(time: 15, unit: 'MINUTES') {
-                    input message: "Deploy ${env.IMAGE_TAG} to production?"
+                    input message: "Deploy ${env.IMAGE_TAG} to production (${params.DEPLOY_MODE ?: 'full'})?"
                 }
             }
         }
