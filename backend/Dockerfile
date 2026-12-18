@@ -3,7 +3,11 @@ WORKDIR /app
 COPY .mvn .mvn
 COPY --chmod=755 mvnw .
 COPY pom.xml .
+COPY api-gateway/pom.xml api-gateway/
 COPY core-banking-service/pom.xml core-banking-service/
+COPY customer-service/pom.xml customer-service/
+COPY notification-service/pom.xml notification-service/
+COPY payment-simulator/pom.xml payment-simulator/
 RUN ./mvnw -B dependency:go-offline
 COPY core-banking-service/src core-banking-service/src
 RUN ./mvnw -B -pl core-banking-service -am -DskipTests package

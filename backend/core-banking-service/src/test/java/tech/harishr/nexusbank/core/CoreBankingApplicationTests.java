@@ -1,10 +1,10 @@
-package tech.harishr.nexusbank;
+package tech.harishr.nexusbank.core;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class NexusbankApplicationTests {
+class CoreBankingApplicationTests {
 
 	@Test
 	void contextLoads() {
