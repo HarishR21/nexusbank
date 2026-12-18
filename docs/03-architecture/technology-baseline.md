@@ -4,7 +4,7 @@
 
 | Layer | Evidence |
 |---|---|
-| Java 25, Spring Boot 4.2.0, Maven, MVC, validation, JPA, Flyway, Actuator, JaCoCo | [Maven parent](../../backend/pom.xml) and [Core Banking application](../../backend/core-banking-service/pom.xml) |
+| Java 25, Spring Boot 4.2.0, Maven, MVC, WebFlux, validation, JPA, Flyway, Actuator, JaCoCo | [Maven parent](../../backend/pom.xml), [Gateway](../../backend/api-gateway/pom.xml) and [Core Banking](../../backend/core-banking-service/pom.xml) |
 | Angular 22, TypeScript 6, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
 | PostgreSQL 17, Docker Compose, Nginx | [Compose](../../infrastructure/compose.yml) and [proxy](../../frontend/nginx.conf) |
 | Jenkins and Docker image deployment | [Pipeline documentation](../jenkins.md) |
@@ -65,7 +65,7 @@ Use the [incremental validation plan](technology-validation.md) to record tested
 
 See the [future-scope register](../01-product/future-scope.md) for deferred work and conditions for evaluating additional tooling.
 
-- Verify Spring Cloud Gateway and Spring Modulith compatibility with the project build. Exercise portal sessions and SSE routing before choosing the gateway runtime.
+- Verify Spring Cloud Gateway and Spring Modulith compatibility with the project build. Exercise portal sessions and SSE routing on the WebFlux gateway skeleton before enabling BFF traffic.
 
 - Verify Angular 22 compatibility with NgRx Signal Store, OpenAPI Generator output and the shared UI stack. Test theme contrast, lazy chart loading and both production bundle budgets.
 - Check Lombok and MapStruct annotation processing on Java 25 and validate test dependencies against the Spring Boot build. Verify Angular Testing Library with the project's Angular and Vitest versions.

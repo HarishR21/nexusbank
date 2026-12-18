@@ -1,6 +1,6 @@
 # ADR 0001 — Service boundaries
 
-**Decision** · Adopt Option B with Risk and Reporting inside Core Banking. This is the target design. The repository currently has one Spring Boot skeleton.
+**Decision** · Adopt Option B with Risk and Reporting inside Core Banking. The five Spring Boot application skeletons are in place. Their business responsibilities and integrations below remain the target design.
 
 ## Context
 
