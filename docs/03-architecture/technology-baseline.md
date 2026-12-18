@@ -23,7 +23,7 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | [Data access](decisions/0007-jpa-and-repositories.md) | Spring Data JPA, Specifications, projections, explicit fetch plans and Spring JdbcClient for SQL-intensive reports. Offset and cursor pagination by workload. |
 | [Domain design](decisions/0004-domain-modelling.md) | Behaviour-rich JPA entities, Java record value objects, aggregates, policies and selective CQRS. Spring Modulith events within Core and transactional outbox events across services. Event sourcing is excluded. |
 | Routing and clients | Spring Cloud Gateway / BFF, Spring HTTP Service Interfaces backed by RestClient, OAuth2 client credentials for machine calls, selective Resilience4j use |
-| Contracts | OpenAPI and Swagger for HTTP, AsyncAPI for Kafka |
+| Contracts | [OpenAPI and Swagger UI for HTTP](rest-api-standard.md), Spring ProblemDetail, [AsyncAPI and repository-managed JSON Schema for Kafka](kafka-standard.md) |
 | Service configuration | Docker Compose DNS, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server |
 | [Identity](../04-modules/11-iam.md#identity-architecture-and-ownership) | Keycloak with separate realms and branded hosted login pages. Spring Security OAuth2 Client BFF uses Spring Session Redis, protected browser session cookies and CSRF controls. |
 | Workflows | Embedded Flowable 8 BPMN for human tasks and workflow timers, DMN for risk decisions, Java and SQL for signal calculation. Angular uses the [read-only bpmn-js viewer](../04-modules/teller-approval-contracts.md#workflow-viewer) for approval progress. |
@@ -34,7 +34,7 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Performance testing | Grafana k6 for manual load, peak and concurrency tests |
 | [Portal UI](../02-requirements/non-functional-requirements.md#148-frontend-performance-responsiveness-and-accessibility) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular and Apache ECharts. Use Signals, RxJS, Reactive Forms and Vitest across both portals. |
 | [Migrations and initialization](decisions/0009-migrations-and-initialization.md) | Flyway SQL histories per service, PostgreSQL Testcontainers upgrade checks, idempotent application bootstrap and a separate Java Datafaker generator invoked through PowerShell. Verify Datafaker compatibility with Java 25. |
-| Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox and scheduled publisher. Keep OTP delivery independent |
+| Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox, scheduled publisher, idempotent consumers and dead-letter topics. Keep OTP delivery independent |
 | [Notifications](../04-modules/notification-design.md) | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, fixed Thymeleaf templates, Quartz retries, PostgreSQL delivery history, Spring MVC SSE and Angular RxJS |
 | Evidence | S3-compatible storage via AWS SDK for Java. PostgreSQL stores ownership, versions and metadata |
 | [Reporting](../04-modules/reporting-design.md) | JasperReports PDFs from JRXML designed in Jaspersoft Studio, Apache Commons CSV, Apache ECharts, Spring JdbcClient, PostgreSQL views and summary tables, Quartz schedules and Spring Batch exports |

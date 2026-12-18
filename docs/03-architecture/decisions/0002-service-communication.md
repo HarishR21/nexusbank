@@ -4,6 +4,8 @@
 
 ## Request and event boundaries
 
+Discussion 31 defines the [REST API standard](../rest-api-standard.md) and [Kafka delivery and schema standard](../kafka-standard.md) for these boundaries.
+
 Use REST for operations that require a direct response and Kafka for facts that other services can process independently. Each service owns its database and local transaction. A saga coordinates operations that span services. Keep remote calls outside database transactions and ledger locks.
 
 | Caller | Destination | Contract |

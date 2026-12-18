@@ -78,3 +78,9 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 **FS-26 — Statement protection.** Defer digitally signed and password-protected PDFs. Keep monthly statements private and recheck authorization on download.
 
 **FS-27 — Audit enhancements.** Defer cryptographic hash chains, external immutable storage and automated anomaly detection. Retain the [append-only audit controls](../04-modules/audit-design.md).
+
+## Service contracts and messaging
+
+**FS-28 — Event infrastructure.** Defer Schema Registry, Avro or Protobuf, Kafka Connect, Debezium outbox capture and multiple brokers. Revisit when schema coordination, publishing throughput or availability requirements exceed the [local Kafka design](../03-architecture/kafka-standard.md).
+
+**FS-29 — Additional contracts.** Defer Pact consumer-driven tests, gRPC and GraphQL. Reassess if independently released clients or measured communication needs justify expanding the [REST standard](../03-architecture/rest-api-standard.md).

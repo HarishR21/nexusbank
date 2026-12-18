@@ -72,6 +72,7 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 ## Explore the requirements
 
 - [All 16 module designs](docs/04-modules/README.md), including [reports and statements](docs/04-modules/reporting-design.md) and [audit management](docs/04-modules/audit-design.md)
+- [REST API standard](docs/03-architecture/rest-api-standard.md) and [Kafka event contracts](docs/03-architecture/kafka-standard.md)
 
 - [Product vision](docs/01-product/product-vision.md) and [scope](docs/01-product/scope-and-exclusions.md)
 - [Future scope and review conditions](docs/01-product/future-scope.md)
