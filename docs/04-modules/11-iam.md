@@ -144,6 +144,8 @@ Test direct API access independently of UI visibility. A teller can process an e
 
 The [accepted identity data model](identity-data-model.md) defines the identity mappings, invitation constraints and ownership of verification records.
 
+See [identity interfaces and verification](identity-contracts.md) for the proposed HTTP contracts, events, portal screens and acceptance tests for Discussion 20.6.
+
 ## FR-IAM-01
 
 Support applicant and customer email login with password and email OTP by default. Offer verified TOTP enrollment and preference changes, recovery codes and branch-assisted recovery.
