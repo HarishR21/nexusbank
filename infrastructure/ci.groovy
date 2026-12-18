@@ -51,12 +51,16 @@ def runTrivy(String target, String options) {
     def cache = "nexusbank-trivy-${env.TARGET_ENV}"
     def mavenMount = target == 'fs' ?
         '--mount "type=bind,source=%USERPROFILE%/.m2/repository,target=/root/.m2/repository,readonly" ' : ''
-    // Serialize access across branch jobs sharing the persistent Docker volume.
+
+    // Development reports vulnerabilities without failing.
+    // Other environments enforce HIGH and CRITICAL vulnerability gates.
+    def exitCode = env.TARGET_ENV == 'dev' ? '0' : '1'
+
     lock(resource: cache) {
         bat('docker run --rm -v "%CD%:/scan:ro" -w /scan ' +
             mavenMount +
             "-v ${cache}:/root/.cache/trivy " +
-            "aquasec/trivy:0.77.0 ${target} --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 ${options}")
+            "aquasec/trivy:0.77.0 ${target} --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code ${exitCode} ${options}")
     }
 }
 
