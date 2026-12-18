@@ -2,6 +2,8 @@
 
 The Angular workspace in `frontend/` contains two applications under `projects/`. Both share one npm lockfile and Angular CLI configuration.
 
+See the [frontend architecture](03-architecture/frontend-architecture.md) for planned libraries, feature structure and client generation. The commands below target the existing applications.
+
 ## Run an existing checkout
 
 For the containerized build of both portals, follow the [Docker setup guide](docker-setup.md). Stop the Compose frontend before starting Angular development servers on the same ports.

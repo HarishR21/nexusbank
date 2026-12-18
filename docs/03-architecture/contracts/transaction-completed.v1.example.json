@@ -1,0 +1,18 @@
+{
+  "eventId": "0195c428-3b70-7000-8000-000000000002",
+  "eventType": "transaction.completed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-12-18T10:30:00Z",
+  "source": "core-banking",
+  "correlationId": "a38c40c1-9127-4e39-82ee-9496882bd435",
+  "aggregateType": "TRANSACTION",
+  "aggregateId": "0195c428-3b70-7000-8000-000000000003",
+  "data": {
+    "reference": "TXN-2026-000001",
+    "transactionType": "EXTERNAL_TRANSFER",
+    "accountId": "0195c428-3b70-7000-8000-000000000001",
+    "amount": "10000.00",
+    "currency": "INR",
+    "status": "COMPLETED"
+  }
+}

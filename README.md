@@ -1,7 +1,86 @@
 # NexusBank
 
-Use the [Docker setup guide](docs/docker-setup.md) to run both Angular portals, Spring Boot and PostgreSQL together.
+NexusBank is a multi-branch retail banking simulation built around two Angular portals and a shared Java backend. The project explores how customer actions, employee approvals and financial records interact across a bank. All identities, funds and external payments are simulated.
 
-For local development outside Docker, see the [frontend guide](docs/frontend-setup.md) and [backend guide](docs/backend-setup.md).
+**Project status** — The application skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. Banking workflows await implementation.
 
-The [Jenkins guide](docs/jenkins.md) covers testing, publishing and deploying `main` to production and every other branch to shared development.
+## Implementation plan
+
+Start with the [Phase 0 engineering backlog](docs/05-delivery/implementation-roadmap.md#phase-0-engineering-foundation). The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
+
+## Planned banking workflows
+
+| Area | Responsibilities |
+| --- | --- |
+| Customer Portal | Apply for an account, submit simulated KYC documents, manage beneficiaries, transfer funds, download statements and raise disputes |
+| Employee Portal | Verify applications, approve requests, manage branch cash, investigate fraud and review audit findings |
+| Core banking | Maintain a double-entry ledger, reserve funds, settle transfers, accrue interest and reconcile balances |
+
+For example, when a simulated external payment times out, the bank keeps the funds on hold until it confirms the outcome. A late success posts the customer debit once, even if the processor sends it twice. A separate settlement confirmation clears the payable. See the [transfer acceptance scenarios](docs/04-modules/09-transfers/README.md).
+
+## Repository and stack
+
+| Directory | Contents |
+| --- | --- |
+| [backend/](backend/) | Java 25, Spring Boot 4.2, Maven, Spring Data JPA, Flyway and Actuator |
+| [frontend/](frontend/) | Angular 22 workspace with Customer and Employee portals, TypeScript and SCSS |
+| [infrastructure/](infrastructure/) | Docker Compose, PostgreSQL 17, Jenkins pipelines and deployment scripts |
+| [docs/](docs/README.md) | Product scope, module requirements, business rules and setup guides |
+
+## Planned technology stack
+
+The [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md) has five independently deployable applications. The API Gateway serves both portals. Customer Service owns onboarding, Core Banking handles financial operations, risk and reporting, Notification Service delivers updates, and the Payment Simulator models external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [planned Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
+
+The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) follows an internal transfer from balance checks through a balanced ledger posting. It shows which changes must commit together and how the notification service learns about the transfer afterward.
+
+| Area | Selected tools |
+| --- | --- |
+| [Portal UI](docs/03-architecture/frontend-architecture.md) | PrimeNG, Tailwind CSS, Lucide Angular, Apache ECharts, Angular Signals, selective NgRx Signal Store, RxJS, Reactive Forms and OpenAPI-generated clients |
+| Identity and access | Keycloak, Spring Security OAuth2 Client, server-side sessions and Bucket4j with Redis |
+| Banking workflows | Flowable BPMN for approvals, DMN for risk decisions, Spring Batch and Quartz for recurring work |
+| Events and communication | Apache Kafka with a transactional outbox, Redis caching, Spring Mail, Thymeleaf and Server-Sent Events |
+| Reports and evidence | JasperReports, Apache Commons CSV, S3-compatible storage and Hibernate Envers |
+| Diagnostics | Structured Logback logs and Micrometer metrics, with optional Prometheus, Grafana, OpenTelemetry and Jaeger |
+
+The [technology baseline](docs/03-architecture/technology-baseline.md) distinguishes installed and planned integrations. The [local deployment design](docs/03-architecture/local-deployment.md) targets one active environment on an 8 GB PC with optional monitoring and tracing. The [validation plan](docs/03-architecture/technology-validation.md) tracks compatibility, recovery and capacity checks.
+
+## Testing and code quality
+
+The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL database and tests both Angular portals. It collects JaCoCo and Vitest coverage reports.
+
+Planned additions include Lombok and MapStruct for Java development, Spotless, Checkstyle and ArchUnit for code quality, and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
+
+See the [test execution plan and coverage targets](docs/02-requirements/non-functional-requirements.md#test-execution-plan) and [tooling status](docs/03-architecture/technology-baseline.md#engineering-and-test-tooling). Coverage targets are advisory during initial development.
+
+## Run locally
+
+Start Docker with Compose and Linux containers. From the repository root in PowerShell, create the local configuration if it does not already exist.
+
+```powershell
+Set-Location infrastructure
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set `POSTGRES_PASSWORD` in `infrastructure/.env` to a nonempty local password. Keep this file out of Git. From the same PowerShell session, run
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+Open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to view the starter applications. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
+
+See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [frontend](docs/frontend-setup.md) and [backend](docs/backend-setup.md) guides for development outside Docker. The [Jenkins guide](docs/jenkins.md) covers testing, publishing and branch-based deployment.
+
+## Explore the requirements
+
+- [All 16 module designs](docs/04-modules/README.md), including [reports and statements](docs/04-modules/15-reporting/design.md) and [audit management](docs/04-modules/16-audit/README.md)
+- [REST API standard](docs/03-architecture/rest-api-standard.md) and [Kafka event contracts](docs/03-architecture/kafka-standard.md)
+- [Customer and employee portal navigation](docs/03-architecture/portal-design.md) and [frontend verification plan](docs/03-architecture/frontend-verification.md)
+
+- [Product vision](docs/01-product/product-vision.md) and [scope](docs/01-product/scope-and-exclusions.md)
+- [Future scope and review conditions](docs/01-product/future-scope.md)
+- [Database ownership](docs/03-architecture/decisions/0005-database-ownership.md), [integrity checks](docs/03-architecture/decisions/0008-auditing-indexing-integrity.md) and [migration plan](docs/03-architecture/decisions/0009-migrations-and-initialization.md)
+- [Business rules](docs/02-requirements/business-rules.md) and [authorization matrix](docs/02-requirements/authorization-matrix.md)
+- [Requirements and acceptance scenarios](docs/02-requirements/requirements-traceability.md)
