@@ -1,5 +1,28 @@
 name: nexusbank-prod
 
+x-java: &java
+  restart: unless-stopped
+  mem_limit: 448m
+  healthcheck:
+    # The Temurin runtime includes Bash but no curl or wget.
+    test:
+      - CMD
+      - bash
+      - -ec
+      - |
+        exec 3<>/dev/tcp/127.0.0.1/$$SERVER_PORT
+        printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+        read -r protocol status rest <&3
+        [[ $$status == 200 ]]
+    interval: 10s
+    timeout: 5s
+    start_period: 45s
+    retries: 12
+
+x-spring: &spring
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-prod}
+  JAVA_TOOL_OPTIONS: "-Xms32m -Xmx192m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+
 services:
   provision:
     extends:
@@ -14,7 +37,7 @@ services:
       - "127.0.0.1:${EMPLOYEE_PORT:-4301}:4201"
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
         restart: true
     healthcheck:
       test:
@@ -22,18 +45,18 @@ services:
         - >
           wget -q -O /dev/null http://127.0.0.1:4200/
           && wget -q -O /dev/null http://127.0.0.1:4201/
-          && wget -q -O /dev/null http://backend:8080/actuator/health
+          && wget -q -O /dev/null http://backend:${CORE_PORT:-8081}/actuator/health
       interval: 10s
       timeout: 10s
       retries: 12
       start_period: 30s
 
   backend:
+    <<: *java
     image: ${CORE_IMAGE_REPOSITORY:-harishr21/nexusbank-core-banking-service}:${IMAGE_TAG:?Set IMAGE_TAG}
-    restart: unless-stopped
     environment:
-      SERVER_PORT: 8080
-      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-prod}
+      <<: *spring
+      SERVER_PORT: ${CORE_PORT:-8081}
       DB_ENDPOINT: postgres:5432
       # Older Core images expect DB_* and use Spring overrides during rollback.
       DB_URL: jdbc:postgresql://postgres:5432/nexusbank_core
@@ -47,6 +70,59 @@ services:
     depends_on:
       provision:
         condition: service_completed_successfully
+
+  customer-service:
+    <<: *java
+    profiles: [full]
+    image: harishr21/nexusbank-customer-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      <<: *spring
+      SERVER_PORT: 8082
+      DB_ENDPOINT: postgres:5432
+      CUSTOMER_USER_PASSWORD: ${CUSTOMER_USER_PASSWORD:?Set CUSTOMER_USER_PASSWORD}
+      CUSTOMER_MIGRATOR_PASSWORD: ${CUSTOMER_MIGRATOR_PASSWORD:?Set CUSTOMER_MIGRATOR_PASSWORD}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  notification-service:
+    <<: *java
+    profiles: [full]
+    image: harishr21/nexusbank-notification-service:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      <<: *spring
+      SERVER_PORT: 8083
+      DB_ENDPOINT: postgres:5432
+      NOTIFICATION_USER_PASSWORD: ${NOTIFICATION_USER_PASSWORD:?Set NOTIFICATION_USER_PASSWORD}
+      NOTIFICATION_MIGRATOR_PASSWORD: ${NOTIFICATION_MIGRATOR_PASSWORD:?Set NOTIFICATION_MIGRATOR_PASSWORD}
+    depends_on:
+      customer-service:
+        condition: service_healthy
+
+  payment-simulator:
+    <<: *java
+    profiles: [full]
+    image: harishr21/nexusbank-payment-simulator:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      <<: *spring
+      SERVER_PORT: 8084
+      DB_ENDPOINT: postgres:5432
+      PAYMENT_USER_PASSWORD: ${PAYMENT_USER_PASSWORD:?Set PAYMENT_USER_PASSWORD}
+      PAYMENT_MIGRATOR_PASSWORD: ${PAYMENT_MIGRATOR_PASSWORD:?Set PAYMENT_MIGRATOR_PASSWORD}
+    depends_on:
+      notification-service:
+        condition: service_healthy
+
+  api-gateway:
+    <<: *java
+    profiles: [full]
+    image: harishr21/nexusbank-api-gateway:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      <<: *spring
+      SERVER_PORT: 8080
+    depends_on:
+      payment-simulator:
+        condition: service_healthy
 
   postgres:
     image: postgres:17
