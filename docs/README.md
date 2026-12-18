@@ -28,6 +28,7 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Plan schema upgrades, first startup and synthetic data generation | [ADR 0009 — Migrations and initialization](03-architecture/decisions/0009-migrations-and-initialization.md) |
 | Find deferred work and reasons to reconsider it | [Future scope](01-product/future-scope.md) |
 | Start implementation and plan releases | [Delivery index](05-delivery/README.md) · [Phase 0 backlog](05-delivery/implementation-roadmap.md#phase-0-engineering-foundation) · [Release milestones](05-delivery/release-milestones.md) |
+| Enter work in Taiga | [Epics, user stories and tasks](05-delivery/taiga-backlog.md) |
 
 ## Running the existing project
 

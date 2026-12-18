@@ -1,10 +1,10 @@
 # Development workflow
 
-Use milestone-based Kanban and small vertical slices. The [roadmap](implementation-roadmap.md) stays in Git. Use GitHub Issues and Projects for live work when the board is provisioned. Refine the current phase and the next dependency as needed.
+Use milestone-based Kanban and small vertical slices. The [roadmap](implementation-roadmap.md) stays in Git. Use Taiga to track active work, estimates and assignments. Refine the current phase and the next dependency as needed.
 
 ## Work items
 
-Group work under an epic, then a feature and a user story. Use a checklist for backend, frontend, database, tests and documentation tasks. Split tasks into issues when they need independent tracking.
+Use the [Taiga backlog](taiga-backlog.md) to create one epic per phase. Add user stories to each epic and track implementation tasks under their story. Keep the reference IDs in titles so commits, reviews and Taiga items can be matched.
 
 | Board state | When to move the item here |
 |---|---|
@@ -17,7 +17,7 @@ Group work under an epic, then a feature and a user story. Use a checklist for b
 
 ### Example story
 
-**As a customer, I want a timed-out external transfer to remain traceable so I can check its outcome without paying twice.** Target v0.7.0 and [FR-TRF-03](../04-modules/09-transfers/README.md#fr-trf-03).
+**As a customer, I want a timed-out external transfer to remain traceable so I can check its outcome without paying twice.** See [US09-03](taiga-backlog.md#us09-03-recover-uncertain-payments) for the Taiga entry and [FR-TRF-03](../04-modules/09-transfers/README.md#fr-trf-03) for acceptance criteria.
 
 - [ ] Store the instruction and one reservation. Query by the original processor reference.
 - [ ] Show a pending status, preserve it on refresh and offer the receipt after completion.
