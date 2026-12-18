@@ -50,3 +50,7 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 ## Customer management
 
 **FS-17 — Customer 360 view.** Defer the consolidated Employee Portal dashboard and its BFF aggregation endpoint. Revisit when staff need a single view across profile, KYC, restrictions, accounts, transactions, requests, approvals and disputes. Evaluate per-section authorization, masking, access auditing and partial service failures before combining data. Current staff workflows use only the fields required for each task.
+
+## Fraud detection and disputes
+
+**FS-18 — Advanced fraud analysis.** Defer machine learning, behavioral analytics, device fingerprinting, geolocation detection, fraud relationship graphs and advanced anti-money laundering screening. Revisit when representative simulated data and specific investigation scenarios justify the additional processing. The [current design](../04-modules/risk-design.md) uses versioned weighted rules and an existing device recognition signal.

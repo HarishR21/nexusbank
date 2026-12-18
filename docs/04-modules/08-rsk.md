@@ -2,6 +2,8 @@
 
 Detect suspicious activity and resolve customer claims without granting investigators posting authority.
 
+Discussion 27 · [Risk decisions, investigations and dispute data](risk-design.md) · [Interfaces and verification](risk-contracts.md)
+
 [Business objective BR-RSK](../01-product/business-requirements.md) · [Rule RULE-RSK and parameters](../02-requirements/business-rules.md) · [Access and approvals](../02-requirements/authorization-matrix.md) · [SRS](../02-requirements/software-requirements-specification.md)
 
 > Evaluate fixed weighted rules before execution and monitor patterns afterward. Scores can hold or block transactions. Account freezes require a human decision. Preserve evidence and prior outcomes when reopening.

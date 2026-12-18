@@ -73,11 +73,11 @@ Sum enabled contributions once per triggered rule and cap at 100. Retain the app
 | New beneficiary | Added within 24 hours | 20 |
 | Failures | Three failed transactions within ten minutes | 20 |
 | Device | Unrecognized | 15 |
-| Dormancy | Shortly after reactivation | 25 |
-| Cash | Multiple large movements | 30 |
-| Pattern | Above three times historical average | 20 |
+| Dormancy | Within 24 hours of account reactivation | 25 |
+| Cash | At least three cash movements of ₹50,000 or more each within 24 hours | 30 |
+| Pattern | Above three times the mean of at least five comparable successful transactions in the previous 30 days | 20 |
 
-Scores 0–29 proceed, 30–59 require additional verification where applicable, 60–79 hold for review and 80–100 block with critical alert. Detailed windows for reactivation, cash patterns and historical sampling remain to be specified.
+Scores 0–29 proceed, 30–59 require additional verification where applicable, 60–79 hold for review and 80–100 block with critical alert. Unresolved pre-submission risk reviews expire after 24 hours. Never release an uncertain external payment on expiry. See [risk decisions and disputes](../04-modules/risk-design.md).
 
 ## Work queues and timing
 
