@@ -1,0 +1,24 @@
+# Detailed design sequence
+
+The [functional specification](../02-requirements/software-requirements-specification.md) groups requirements into 13 discussions. The 16 design topics below split some of those groups by responsibility. Existing requirement IDs stay stable. The sequence guides design discussions and does not require services to be built in this order.
+
+| Order | Design topic | Starting requirements |
+|---|---|---|
+| 01 | Identity and access management | [IAM](11-iam.md), [authorization matrix](../02-requirements/authorization-matrix.md) |
+| 02 | Organization and employee management | [ORG](02-org.md) |
+| 03 | Customer onboarding and KYC | [ONB](03-onb.md) |
+| 04 | Customer management | [ONB](03-onb.md), [SRV](10-srv.md), [ACC](04-acc.md) |
+| 05 | Account management | [ACC](04-acc.md) |
+| 06 | Financial ledger and treasury | [LED](05-led.md) |
+| 07 | Teller and cash management | [LED](05-led.md), [APR](07-apr.md) |
+| 08 | Approval management | [APR](07-apr.md) |
+| 09 | Beneficiaries and transfers | [TRF](06-trf.md) |
+| 10 | Payment simulator | [TRF](06-trf.md), [service communication](../03-architecture/decisions/0002-service-communication.md) |
+| 11 | Fraud detection and disputes | [RSK](08-rsk.md) |
+| 12 | Interest, charges and reconciliation | [FIN](09-fin.md) |
+| 13 | Customer service requests | [SRV](10-srv.md) |
+| 14 | Notifications | [NTF](12-ntf.md) |
+| 15 | Reporting and statements | [RPT](13-rpt.md) |
+| 16 | Audit management | [RPT](13-rpt.md), [audit and integrity](../03-architecture/decisions/0008-auditing-indexing-integrity.md) |
+
+For each topic, connect the requirements to the owning service, permissions, business rules, workflows and state transitions. Document entities, columns, relationships and ER diagrams alongside API and event contracts, portal screens and verification scenarios. Mark proposed decisions separately from accepted ones.

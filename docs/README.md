@@ -7,6 +7,7 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Understand the people and terminology | [Actors](01-product/actors-and-responsibilities.md) · [Glossary](01-product/glossary.md) |
 | Find business outcomes | [Business requirements](01-product/business-requirements.md) |
 | Explore the 13 modules and end-to-end flows | [Software requirements specification](02-requirements/software-requirements-specification.md) |
+| Follow the 16 detailed design discussions | [Module design sequence](04-modules/README.md) |
 | Check defaults and exceptions | [Business rules](02-requirements/business-rules.md) |
 | Determine who can act or approve | [Authorization matrix](02-requirements/authorization-matrix.md) |
 | Review hosting, performance, concurrency, security, observability and frontend targets | [Non-functional requirements](02-requirements/non-functional-requirements.md) |
