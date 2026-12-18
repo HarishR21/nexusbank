@@ -8,7 +8,7 @@ Admit each verified individual once through either online or assisted onboarding
 
 ## FR-ONB-01
 
-Support verified email registration, application tracking, branch and product selection, evidence upload and submission. Allow officers to enter assisted applications.
+Support [verified email registration and draft resumption](11-iam.md#online-registration), application tracking, branch and product selection, evidence upload and submission. Allow officers to enter assisted applications.
 
 **AC-ONB-01** — A branch applicant can proceed without a digital login. A rejected applicant can reapply with the earlier rejection still visible in history.
 

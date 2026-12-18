@@ -14,7 +14,7 @@ The module rules below are shared constraints. Monetary amounts and configurable
 | RULE-RSK | Evaluate fixed weighted rules before execution and monitor patterns afterward. Scores can hold or block transactions. Account freezes require a human decision. Preserve evidence and prior outcomes when reopening. |
 | RULE-FIN | Calculate Savings accrual on daily closing ledger balance including holds, multiplied by the applicable annual rate divided by 365 or 366. Use BigDecimal, retain accrual precision and round the credit to paise using HALF_EVEN. Current accounts earn no interest. |
 | RULE-SRV | Route customer issues to home branch, account issues to servicing branch and suspected fraud to central risk. Home branch and account branches are independent. One optional nominee per account. |
-| RULE-IAM | Use separate customer and employee realms. Employee customers require separate identities and cannot process their own records. Authorization is enforced server-side. A login lock never freezes funds. |
+| RULE-IAM | Use separate customer and employee realms. Assume employees and customers are distinct people. Authorization is enforced server-side. A login lock never freezes funds. |
 | RULE-NTF | Use fixed templates, masked identifiers and authenticated links. Exclude passwords, tokens, full document numbers and confidential investigations. Keep OTP values out of logs and history. |
 | RULE-RPT | Preserve posted financial records, monthly statements and append-only business audit history indefinitely in the simulation. Mask sensitive fields. Record access to sensitive data and exports, including auditor activity. |
 

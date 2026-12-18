@@ -12,4 +12,4 @@
 | Auditor | Head office, masked bank-wide records | Inspect, export, raise findings and verify remediation |
 | System | Internal scheduled and event-driven work | Enforce rules, execute authorized operations and record outcomes |
 
-Employees use the Employee Portal. A person banking with their employer must use a separate customer identity. The [authorization matrix](../02-requirements/authorization-matrix.md) governs exceptions and approval boundaries.
+Employees use the Employee Portal. The simulation assumes employees and customers are different people. Dual-role support is [deferred under FS-15](future-scope.md#identity-and-access). The [authorization matrix](../02-requirements/authorization-matrix.md) governs access and approval boundaries.

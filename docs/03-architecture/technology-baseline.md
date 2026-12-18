@@ -25,7 +25,7 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Routing and clients | Spring Cloud Gateway / BFF, Spring HTTP Service Interfaces backed by RestClient, OAuth2 client credentials for machine calls, selective Resilience4j use |
 | Contracts | OpenAPI and Swagger for HTTP, AsyncAPI for Kafka |
 | Service configuration | Docker Compose DNS, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server |
-| Identity | Keycloak with separate realms. Spring Security OAuth2 Client BFF keeps tokens server-side and uses protected browser session cookies with CSRF controls |
+| [Identity](../04-modules/11-iam.md#identity-architecture-and-ownership) | Keycloak with separate realms and branded hosted login pages. Spring Security OAuth2 Client BFF uses Spring Session Redis, protected browser session cookies and CSRF controls. |
 | Workflows | Embedded Flowable 8 BPMN for human tasks and workflow timers, DMN for risk decisions, Java and SQL for signal calculation |
 | Payments | Separate Spring Boot payment simulator with callbacks, status lookup and controlled faults |
 | Scheduling | Quartz for persistent schedules, Spring Batch for restartable processing |

@@ -1,6 +1,6 @@
 # Authorization and approval matrix
 
-Use [actor definitions](../01-product/actors-and-responsibilities.md). Evaluate role, branch, ownership, assignment and conflict on the server for every action, including exports and deep links. A requester can ask for a change without gaining execution authority. Arrows specify sequential decisions. A checker cannot approve their own work or act on their personal customer records.
+Use [actor definitions](../01-product/actors-and-responsibilities.md). Evaluate role, branch, ownership, assignment and maker-checker independence on the server for every action, including exports and deep links. A requester can ask for a change without gaining execution authority. Arrows specify sequential decisions. A checker cannot approve their own work.
 
 | Operation | Maker or trigger | Required authority or condition |
 |---|---|---|
@@ -29,9 +29,25 @@ Use [actor definitions](../01-product/actors-and-responsibilities.md). Evaluate 
 | Employee MFA recovery | Verified employee | BM for BO and teller, OM for other staff, different OM for OM |
 | Risk cases | Risk Analyst | OM assigns or reassigns. Separate financial approval remains necessary |
 | Jobs, delivery failures, announcements | OM | Authorized, recorded actions only |
+| Payment simulator controls | OM only | Configure simulated outcomes. Machine permissions for submission, status and callbacks are separate. |
 | Findings | Auditor | BM or OM responds, auditor closes or reopens |
 
 Comments are optional on approval and mandatory for rejection, correction, override, employee cancellation and manual escalation. Justified OM overrides are limited to explicitly permitted employee and account branch transfers. Preserve the original decision and all independent controls.
+
+## Access scope by role
+
+Permissions are fixed and additive only where expressly granted. The Operations Manager has organization-wide management scope without inheriting teller, KYC verification, investigation, independent audit or other checker duties. No role can approve its own work.
+
+| Actor | Scope and limits |
+|---|---|
+| Applicant | Own application, corrections and decision history |
+| Customer | Own records, accounts and eligible actions subject to active restrictions |
+| Banking Officer | Assigned branch and authorized cases. Prepare applications, verify KYC and profile changes, and initiate assisted transfers with consent. |
+| Teller | Assigned branch and active drawer. For cross-branch cash operations, locate the specified account and see only verification and eligibility details. No profile editing, unrelated accounts, unrestricted transaction history or document browsing. |
+| Branch Manager | Assigned branch, application assignment and explicitly authorized cross-branch stages. Approve only the applicable stage. |
+| Risk Analyst | Bank-wide risk cases. Access customer and ledger details relevant to an investigation. |
+| Auditor | Masked bank-wide oversight and findings. No operational changes. |
+| Operations Manager | Bank-wide management, staffing, policy, escalations, risk oversight and explicitly granted operational controls. |
 
 ## Reports and visibility
 
@@ -48,4 +64,4 @@ Comments are optional on approval and mandatory for rejection, correction, overr
 
 Auditors may inspect financial entries, decisions and authorized investigations. Their write access is confined to findings and review. They cannot authorize banking requests, change policy, mutate records or post corrections.
 
-**Interpretation for review.** The later approval matrix names the BO as fee-waiver maker. This supersedes the original BM proposal. OM approval remains mandatory. The authority for payment-simulator controls still needs an explicit role assignment.
+The Banking Officer prepares fee-waiver requests for Operations Manager approval. See [authorization enforcement](../04-modules/11-iam.md#authorization-enforcement) for the checks applied to these permissions.

@@ -14,6 +14,6 @@ Each objective corresponds to one discovery discussion. Follow its module link f
 | BR-RSK | [Fraud and disputes](../04-modules/08-rsk.md) | Detect suspicious activity and resolve customer claims without granting investigators posting authority. |
 | BR-FIN | [Interest, charges and reconciliation](../04-modules/09-fin.md) | Apply product terms consistently and identify discrepancies without silent corrections. |
 | BR-SRV | [Customer service](../04-modules/10-srv.md) | Route requests to accountable staff while protecting sensitive profile changes. |
-| BR-IAM | [Identity and access](../04-modules/11-iam.md) | Separate customer and employee access while enforcing role, branch, ownership and conflict checks. |
+| BR-IAM | [Identity and access](../04-modules/11-iam.md) | Separate customer and employee access while enforcing role, branch, ownership and independent approval checks. |
 | BR-NTF | [Notifications and communication](../04-modules/12-ntf.md) | Deliver actionable updates without coupling completed financial operations to message delivery. |
 | BR-RPT | [Reporting, statements and audit](../04-modules/13-rpt.md) | Explain financial results and give auditors independent oversight with traceable remediation. |

@@ -37,7 +37,7 @@ Prefer versioned migrations for framework-owned tables when supported. Assign ex
 
 ## First startup and restarts
 
-1. Provision each database and run its Flyway migrations. Load fixed reference values such as role definitions, product types and transaction categories through versioned SQL.
+1. Provision each database and run its Flyway migrations. Load fixed reference values such as product types and transaction categories through versioned SQL. Keep [role and permission mappings](../../04-modules/identity-data-model.md#role-ownership) in Java.
 2. Validate mappings before accepting application work. Verify the required Keycloak integration and provision the two initial Operations Manager identities through the bootstrap process.
 3. Apply missing initial bank settings. Preserve approved changes on subsequent starts. Record opening capital through the balanced ledger workflow using a stable, unique initialization reference.
 4. Mark the bank ready once required initialization has succeeded. On interruption, resume from verified state. Reconcile existing identity references before retrying provisioning. A repeat or concurrent bootstrap must never duplicate opening capital, staff or configuration.

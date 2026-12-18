@@ -36,3 +36,9 @@ These options remain candidates. Their evaluation can end with keeping the exist
 | FS-14 | Blocking coverage thresholds | Test suites stabilize and the coverage scope for each area is clear. Keep reporting coverage meanwhile. |
 
 Optional monitoring, tracing, load testing and static analysis remain in the [current plan](../02-requirements/non-functional-requirements.md). Running these tools on demand does not defer them.
+
+## Identity and access
+
+**FS-15 — Employees who also bank with NexusBank.** Revisit before allowing the same person to act as an employee and a customer. Define verified links between their separate identities, including when an existing customer joins the bank as an employee. Use those links to prevent staff from viewing or processing their own customer records, payments, approvals and disputes through employee privileges. Test both onboarding orders and preserve an audit trail.
+
+The [current identity design](../04-modules/11-iam.md) assumes distinct people. No cross-realm matching or employee-to-customer link table is required. Independent maker-checker approval remains mandatory.
