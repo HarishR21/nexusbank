@@ -39,7 +39,7 @@ One Nginx container serves both portals. It forwards requests under `/api/` to S
 
 ## Build independent service images
 
-The [backend Dockerfile](../backend/Dockerfile) accepts a Maven module name as the SERVICE build argument. It defaults to Core Banking for existing Compose and Jenkins builds. The five applications share a BuildKit Maven cache. The initial build downloads dependencies. The final image contains the selected executable and Java runtime.
+The [backend Dockerfile](../backend/Dockerfile) accepts a Maven module name as the SERVICE build argument. Local Compose defaults to Core Banking. The five applications share a BuildKit Maven cache. The initial build downloads dependencies. Jenkins selects the `verified` target with an explicit `SERVICE` after Maven verification. This copies the tested JAR from the module target directory and skips the Maven builder stage. Both paths share the same Java runtime layers.
 
 From `infrastructure/`, build one image or run the [five-image smoke test](../infrastructure/test-backend-images.ps1).
 
