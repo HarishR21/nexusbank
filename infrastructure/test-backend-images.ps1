@@ -26,18 +26,21 @@ if (!$SkipBuild) {
     }
 }
 
-$project = 'nb-smoke-' + [guid]::NewGuid().ToString('N')
-$compose = @('compose', '-p', $project, '-f', (Join-Path $PSScriptRoot 'compose.test.yml'))
-$previousPassword = $env:DB_PASSWORD
-try {
-    $env:DB_PASSWORD = [guid]::NewGuid().ToString('N')
-    Invoke-ImageCheckDocker @compose up -d --wait --wait-timeout 90
+& "$PSScriptRoot/with-test-database.ps1" {
+    param($project)
+    $owners = @{
+        'core-banking-service' = 'CORE'
+        'customer-service' = 'CUSTOMER'
+        'notification-service' = 'NOTIFICATION'
+        'payment-simulator' = 'PAYMENT'
+    }
     foreach ($service in $services.Keys) {
         $port = $services[$service]
         $options = @('run', '--pull=never', '--rm', '-d', '-p', "127.0.0.1::$port", '-e', 'SPRING_PROFILES_ACTIVE=prod')
-        if ($service -eq 'core-banking-service') {
-            $options += @('--network', "${project}_default", '-e', 'DB_PASSWORD',
-                '-e', 'DB_USERNAME=nexusbank', '-e', 'DB_URL=jdbc:postgresql://postgres:5432/nexusbank_test')
+        if ($owners.ContainsKey($service)) {
+            $owner = $owners[$service]
+            $options += @('--network', "${project}_default", '-e', 'DB_ENDPOINT=postgres:5432',
+                '-e', "${owner}_USER_PASSWORD", '-e', "${owner}_MIGRATOR_PASSWORD")
         }
         $container = Invoke-ImageCheckDocker @options "nexusbank/${service}:$Tag"
         try {
@@ -58,7 +61,4 @@ try {
             Invoke-ImageCheckDocker stop $container | Out-Null
         }
     }
-} finally {
-    try { Invoke-ImageCheckDocker @compose down -v }
-    finally { $env:DB_PASSWORD = $previousPassword }
 }

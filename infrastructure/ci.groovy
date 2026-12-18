@@ -27,30 +27,9 @@ def inBatches(String action, Closure work) {
 }
 
 def backendTests() {
-    env.TEST_PROJECT = 'nb-test-' + powershell(
-        returnStdout: true, script: '[guid]::NewGuid().ToString()'
-    ).trim()
     try {
-        powershell '''
-            $ErrorActionPreference = 'Stop'
-            $env:DB_PASSWORD = [guid]::NewGuid().ToString()
-            $env:DB_USERNAME = 'nexusbank'
-            $env:SPRING_PROFILES_ACTIVE = 'test'
-            # PostgreSQL may reject the Windows JVM's legacy Asia/Calcutta alias.
-            $env:JAVA_TOOL_OPTIONS = "$env:JAVA_TOOL_OPTIONS -Duser.timezone=UTC".Trim()
-            $compose = @('compose','-p',$env:TEST_PROJECT,'-f','infrastructure/compose.test.yml')
-            docker @compose up -d --wait --wait-timeout 90
-            if ($LASTEXITCODE) { throw 'Test database failed to start' }
-            $endpoint = docker @compose port postgres 5432
-            if ($LASTEXITCODE -or !$endpoint) { throw 'Missing test database port' }
-            $env:DB_URL = "jdbc:postgresql://$endpoint/nexusbank_test"
-            Set-Location backend
-            # Use the same persistent agent repository mounted by scanDependencies.
-            & ./mvnw.cmd -B "-Dmaven.repo.local=$env:USERPROFILE/.m2/repository" clean verify
-            exit $LASTEXITCODE
-        '''
+        powershell '& ./infrastructure/verify-backend.ps1'
     } finally {
-        bat 'set "DB_PASSWORD=unused" && docker compose -p %TEST_PROJECT% -f infrastructure/compose.test.yml down -v'
         junit 'backend/**/target/surefire-reports/TEST-*.xml'
         archiveArtifacts artifacts: 'backend/**/target/site/jacoco/**', allowEmptyArchive: true
     }
