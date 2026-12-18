@@ -4,6 +4,10 @@ NexusBank is a multi-branch retail banking simulation built around two Angular p
 
 **Project status** — The application skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. Banking workflows await implementation.
 
+## Implementation plan
+
+Start with the [Phase 0 engineering backlog](docs/05-delivery/implementation-roadmap.md#phase-0-engineering-foundation). The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
+
 ## Planned banking workflows
 
 | Area | Responsibilities |
@@ -12,7 +16,7 @@ NexusBank is a multi-branch retail banking simulation built around two Angular p
 | Employee Portal | Verify applications, approve requests, manage branch cash, investigate fraud and review audit findings |
 | Core banking | Maintain a double-entry ledger, reserve funds, settle transfers, accrue interest and reconcile balances |
 
-For example, when a simulated external payment times out, the bank keeps the funds on hold until it confirms the outcome. A late confirmation must settle the transfer exactly once, even if the processor sends it twice. See the [transfer acceptance scenarios](docs/04-modules/09-transfers/README.md).
+For example, when a simulated external payment times out, the bank keeps the funds on hold until it confirms the outcome. A late success posts the customer debit once, even if the processor sends it twice. A separate settlement confirmation clears the payable. See the [transfer acceptance scenarios](docs/04-modules/09-transfers/README.md).
 
 ## Repository and stack
 

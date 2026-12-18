@@ -27,6 +27,7 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Review audit history, immutable records, indexes and constraints | [ADR 0008 — Database integrity](03-architecture/decisions/0008-auditing-indexing-integrity.md) |
 | Plan schema upgrades, first startup and synthetic data generation | [ADR 0009 — Migrations and initialization](03-architecture/decisions/0009-migrations-and-initialization.md) |
 | Find deferred work and reasons to reconsider it | [Future scope](01-product/future-scope.md) |
+| Start implementation and plan releases | [Delivery index](05-delivery/README.md) · [Phase 0 backlog](05-delivery/implementation-roadmap.md#phase-0-engineering-foundation) · [Release milestones](05-delivery/release-milestones.md) |
 
 ## Running the existing project
 
@@ -36,4 +37,4 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 
 The original discussion is kept locally in `docs/Product & Planning/Business-and-func-req.md`. This baseline incorporates the subsequent 13 approvals. Later agreements take precedence, including one operating policy across deployments, two active Operations Managers, optional customer TOTP and a generic external simulator.
 
-Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Implementation sequencing is the remaining planning discussion. Run the technology checks incrementally before building dependent features. Track postponed decisions in the [future-scope register](01-product/future-scope.md).
+Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Follow the [implementation roadmap](05-delivery/implementation-roadmap.md) and run the technology checks incrementally before building dependent features. Track postponed decisions in the [future-scope register](01-product/future-scope.md).

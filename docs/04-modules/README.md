@@ -25,6 +25,8 @@ Use this index to find the owning service, its business rules, design and verifi
 
 ## Maintaining a module
 
+Use the [implementation roadmap](../05-delivery/implementation-roadmap.md) to find the delivery phase. For example, the teller module is folder 07, implements FR-LED-02 and FR-LED-03 and first appears in release v0.5.0.
+
 Start with its README. Keep lifecycle rules and any combined requirement group in one place. For example, the ledger README holds all LED clauses and the teller README links to its two clauses. Reporting and audit share RPT. The simulator implements TRF-03. Customer management spans onboarding, profile and identity requirements.
 
 Keep module-specific design, data and interfaces beside the README. Use [shared contracts](shared-contracts/README.md) when one contract covers multiple modules. Change both consumers together and preserve FR and AC identifiers in the traceability matrix.
