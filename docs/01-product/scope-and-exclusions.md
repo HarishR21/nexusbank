@@ -14,4 +14,4 @@ Operate at any hour. Existing development and production pipelines remain distin
 
 ## Future scope
 
-Defer backups, restore scripts, recovery drills, cloud backup services and disaster recovery planning. The current scope retains persistent storage, versioned schema changes, reproducible synthetic data and handling of interrupted business operations.
+The [future-scope register](future-scope.md) tracks deferred database, hosting and operational work alongside conditional technology choices. The current scope retains persistent storage, versioned schema changes, reproducible synthetic data and handling of interrupted business operations.

@@ -1,0 +1,38 @@
+# Future scope
+
+This register tracks work postponed during planning. The review conditions are suggestions for deciding when to revisit an item. They do not authorize implementation or set delivery dates. Keep deliberate [product exclusions](scope-and-exclusions.md) separate from this list.
+
+## Database and persistence
+
+| ID | Deferred item | When to revisit |
+|---|---|---|
+| FS-01 | Table partitioning for journal lines, transaction history, audit records and notification history | Query plans or maintenance measurements show a problem on realistic data. Compare with the indexed, unpartitioned baseline first. |
+| FS-02 | Specialized indexes including GIN for JSONB, BRIN for physically ordered history and expression indexes for normalized searches | A measured query pattern warrants the storage and write cost. Standard, composite and partial B-tree indexes remain in scope. |
+| FS-03 | Additional query frameworks such as QueryDSL, jOOQ or MyBatis | A concrete query remains hard to maintain with JPA Specifications, projections or Spring JdbcClient. |
+| FS-04 | Separate persistence models for selected aggregates | JPA mapping constraints interfere with domain behaviour. Keep the initial combined entity model elsewhere. |
+
+See [database integrity decisions](../03-architecture/decisions/0008-auditing-indexing-integrity.md) and [repository design](../03-architecture/decisions/0007-jpa-and-repositories.md).
+
+## Hosting and operations
+
+| ID | Deferred item | When to revisit |
+|---|---|---|
+| FS-05 | Backup and restore procedures, PowerShell scripts, recovery drills, cloud backups and disaster recovery planning | Persistent data becomes difficult to regenerate or the hosting model changes. Cover service databases, Keycloak, documents and protected key recovery together. |
+| FS-06 | Cloud hosting on OCI, AWS or GCP | Measurements show the local 8 GB host cannot meet development or demonstration needs. Check cost, trial expiry and portability. |
+| FS-07 | High availability, replicas, failover and Kubernetes | Continuous hosting or a dedicated scaling exercise justifies additional infrastructure. Evaluate session sharing and scheduled-job coordination first. |
+| FS-08 | Eureka and Spring Cloud Config Server | Multiple hosts or a learning exercise justify replacing Compose DNS or supplementing Spring profiles and environment variables. |
+| FS-09 | Centralized logging with Loki and external infrastructure alerting | Local logs and traces become insufficient or unattended operations become necessary. Banking notifications and approval escalations stay in scope. |
+| FS-10 | Dedicated fault injection with Toxiproxy and broader resilience tooling | Container stop/start tests and simulator controls cannot reproduce a failure. Selective Resilience4j use at external boundaries remains in scope. |
+
+## Conditional architecture and tooling options
+
+These options remain candidates. Their evaluation can end with keeping the existing approach.
+
+| ID | Candidate | Reason to evaluate |
+|---|---|---|
+| FS-11 | Extract Risk or Reporting from Core Banking | Measured resource contention or independent release needs justify another service. |
+| FS-12 | Debezium for change data capture | Scheduled outbox publication misses measured delivery requirements or a CDC learning exercise is planned. |
+| FS-13 | ClamAV for attachment scanning | Review during document-storage design. File type, signature, size and access checks remain mandatory. |
+| FS-14 | Blocking coverage thresholds | Test suites stabilize and the coverage scope for each area is clear. Keep reporting coverage meanwhile. |
+
+Optional monitoring, tracing, load testing and static analysis remain in the [current plan](../02-requirements/non-functional-requirements.md). Running these tools on demand does not defer them.

@@ -11,12 +11,12 @@ The project should exercise independent deployment, service contracts, asynchron
 | Application | Owns |
 |---|---|
 | API Gateway / BFF | Portal routing, browser sessions, Keycloak integration and request limits. Downstream services enforce business authorization. |
-| Customer Service | Applications, KYC, customer profiles, lifecycle, digital identity links and onboarding completion |
+| Customer Service | Applications, KYC, customer profiles, lifecycle, digital identity links, onboarding completion and service request tickets |
 | Core Banking | Organization, staff, approvals, accounts, ledger, cash, transfers, risk, disputes, reconciliation, interest, fees and reporting |
 | Notification Service | Business notifications, preferences, announcements, email delivery and SSE |
 | Payment Simulator | External payment outcomes, status queries and callbacks |
 
-Both Angular portals use the gateway. Keycloak, PostgreSQL, Redis and Kafka are supporting infrastructure. Services may share a PostgreSQL instance while owning separate databases and credentials. Use contracts or events for cross-service data, including customer information needed for reporting.
+Both Angular portals use the gateway. Keycloak, PostgreSQL, Redis and Kafka are supporting infrastructure. [ADR 0005](0005-database-ownership.md) defines separate service databases and credentials on one PostgreSQL instance per environment. Use contracts or events for cross-service data, including customer information needed for reporting.
 
 ## Why risk stays in Core
 

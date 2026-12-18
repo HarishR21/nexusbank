@@ -72,5 +72,7 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 ## Explore the requirements
 
 - [Product vision](docs/01-product/product-vision.md) and [scope](docs/01-product/scope-and-exclusions.md)
+- [Future scope and review conditions](docs/01-product/future-scope.md)
+- [Database ownership](docs/03-architecture/decisions/0005-database-ownership.md), [integrity checks](docs/03-architecture/decisions/0008-auditing-indexing-integrity.md) and [migration plan](docs/03-architecture/decisions/0009-migrations-and-initialization.md)
 - [Business rules](docs/02-requirements/business-rules.md) and [authorization matrix](docs/02-requirements/authorization-matrix.md)
 - [Requirements and acceptance scenarios](docs/02-requirements/requirements-traceability.md)

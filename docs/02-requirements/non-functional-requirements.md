@@ -139,7 +139,9 @@ Cover CPU, memory, uptime, JVM threads and garbage collection, API volume, laten
 
 ## 14.7 Schema migrations and synthetic data
 
-Backup and restore work is [deferred](../01-product/scope-and-exclusions.md#future-scope). The following requirements apply to development and testing.
+Backup and restore work is [deferred under FS-05](../01-product/future-scope.md#hosting-and-operations). The following requirements apply to development and testing.
+
+[ADR 0009](../03-architecture/decisions/0009-migrations-and-initialization.md) defines migration ownership, framework schemas, repeatable startup, CI checks and the three synthetic workload sizes.
 
 | ID | Decision | Acceptance check |
 |---|---|---|

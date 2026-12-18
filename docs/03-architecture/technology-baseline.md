@@ -18,6 +18,9 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Capability | Selection and boundary |
 |---|---|
 | [Backend structure](decisions/0003-backend-structure.md) | Maven multi-module monorepo, independent application images, feature packages with Spring layers and selective domain modelling |
+| [Database ownership](decisions/0005-database-ownership.md) | One PostgreSQL instance per environment, separate databases and roles for stateful services, domain schemas and versioned local projections |
+| [Persistence conventions](decisions/0006-database-conventions.md) | Java-generated UUID v7 keys, separate business numbers, BigDecimal amounts, UTC instants, Spring Data auditing and JPA versioning for mutable records |
+| [Data access](decisions/0007-jpa-and-repositories.md) | Spring Data JPA, Specifications, projections, explicit fetch plans and Spring JdbcClient for SQL-intensive reports. Offset and cursor pagination by workload. |
 | [Domain design](decisions/0004-domain-modelling.md) | Behaviour-rich JPA entities, Java record value objects, aggregates, policies and selective CQRS. Spring Modulith events within Core and transactional outbox events across services. Event sourcing is excluded. |
 | Routing and clients | Spring Cloud Gateway / BFF, Spring HTTP Service Interfaces backed by RestClient, OAuth2 client credentials for machine calls, selective Resilience4j use |
 | Contracts | OpenAPI and Swagger for HTTP, AsyncAPI for Kafka |
@@ -30,12 +33,13 @@ These are design choices. Exact dependencies, compatibility and deployment costs
 | Application security | Spring method security, Jakarta Bean Validation, Java AES-GCM for simulated identity fields and Bucket4j with Redis for [application rate limits](../02-requirements/non-functional-requirements.md#configurable-simulation-limits) |
 | Performance testing | Grafana k6 for manual load, peak and concurrency tests |
 | [Portal UI](../02-requirements/non-functional-requirements.md#148-frontend-performance-responsiveness-and-accessibility) | PrimeNG, Tailwind CSS, SCSS, Lucide Angular and Apache ECharts. Use Signals, RxJS, Reactive Forms and Vitest across both portals. |
-| Synthetic data | Java and Datafaker with a PowerShell entry point, separate from Flyway schema migrations. Verify compatibility with Java 25 before implementation. |
+| [Migrations and initialization](decisions/0009-migrations-and-initialization.md) | Flyway SQL histories per service, PostgreSQL Testcontainers upgrade checks, idempotent application bootstrap and a separate Java Datafaker generator invoked through PowerShell. Verify Datafaker compatibility with Java 25. |
 | Messaging | Single Kafka broker initially, Spring for Apache Kafka, transactional outbox and scheduled publisher. Keep OTP delivery independent |
 | Notifications | Spring Mail, configurable SMTP including Mailpit for restricted synthetic mail, Thymeleaf templates, Spring MVC SSE and Angular RxJS |
 | Evidence | S3-compatible storage via AWS SDK for Java. PostgreSQL stores ownership, versions and metadata |
 | Reporting | JasperReports PDFs, Apache Commons CSV and Apache ECharts visualizations |
 | Audit | Explicit transactional business events, selective Hibernate Envers revisions and Keycloak security events |
+| [Database integrity](decisions/0008-auditing-indexing-integrity.md) | Separate runtime and migration roles, partial unique indexes, deferred journal validation, reconciliation and query analysis with EXPLAIN ANALYZE and pg_stat_statements |
 | [Observability](../02-requirements/non-functional-requirements.md#146-logging-monitoring-and-observability) | SLF4J and Logback JSON logs, Actuator and Micrometer metrics. Optional Compose profiles for Prometheus and Grafana monitoring and OpenTelemetry tracing with Jaeger |
 
 ## Engineering and test tooling
@@ -54,6 +58,8 @@ The [quality requirements](../02-requirements/non-functional-requirements.md#149
 | On-demand analysis | SonarQube Community Build for static analysis and Grafana k6 for load testing | Optional local runs, no always-on service required |
 
 ## Validation backlog
+
+See the [future-scope register](../01-product/future-scope.md) for deferred work and conditions for evaluating additional tooling.
 
 - Verify Spring Cloud Gateway and Spring Modulith compatibility with the project build. Exercise portal sessions and SSE routing before choosing the gateway runtime.
 

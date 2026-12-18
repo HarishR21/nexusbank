@@ -17,6 +17,12 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 | Trace REST calls, Kafka events and onboarding recovery | [ADR 0002 — Inter-service communication](03-architecture/decisions/0002-service-communication.md) |
 | Locate planned Maven modules, Java packages and local development guidance | [ADR 0003 — Backend structure](03-architecture/decisions/0003-backend-structure.md) |
 | Decide where business rules, transactions and events belong | [ADR 0004 — Selective domain-driven design](03-architecture/decisions/0004-domain-modelling.md) |
+| Find database owners, domain schemas and cross-service references | [ADR 0005 — Database ownership](03-architecture/decisions/0005-database-ownership.md) |
+| Choose identifiers, SQL names, monetary precision and time types | [ADR 0006 — Database conventions](03-architecture/decisions/0006-database-conventions.md) |
+| Map entities, select fetch plans and paginate queries | [ADR 0007 — JPA and repositories](03-architecture/decisions/0007-jpa-and-repositories.md) |
+| Review audit history, immutable records, indexes and constraints | [ADR 0008 — Database integrity](03-architecture/decisions/0008-auditing-indexing-integrity.md) |
+| Plan schema upgrades, first startup and synthetic data generation | [ADR 0009 — Migrations and initialization](03-architecture/decisions/0009-migrations-and-initialization.md) |
+| Find deferred work and reasons to reconsider it | [Future scope](01-product/future-scope.md) |
 
 ## Running the existing project
 
@@ -26,4 +32,4 @@ Start with the [product vision](01-product/product-vision.md) and [scope](01-pro
 
 The original discussion is kept locally in `docs/Product & Planning/Business-and-func-req.md`. This baseline incorporates the subsequent 13 approvals. Later agreements take precedence, including one operating policy across deployments, two active Operations Managers, optional customer TOTP and a generic external simulator.
 
-Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Detailed architecture, schema, API contracts, UI navigation and implementation sequencing remain for design discussions. [Backup and recovery](01-product/scope-and-exclusions.md#future-scope) are deferred.
+Update the module, shared rules, permissions and traceability together when behavior changes. Keep IDs stable. Record architectural trade-offs separately as decisions are validated. Detailed architecture, schema, API contracts, UI navigation and implementation sequencing remain for design discussions. Track postponed decisions in the [future-scope register](01-product/future-scope.md).

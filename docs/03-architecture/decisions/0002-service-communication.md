@@ -9,10 +9,10 @@ Use REST for operations that require a direct response and Kafka for facts that 
 | Caller | Destination | Contract |
 |---|---|---|
 | Both Angular portals | Spring Cloud Gateway / BFF | Portal session, authentication, routing and request limits |
-| Gateway | Customer Service | Applications, KYC and customer profiles |
+| Gateway | Customer Service | Applications, KYC, customer profiles and service request tickets |
 | Gateway | Core Banking | Staff, approvals, accounts, transfers, investigations and reports |
 | Gateway | Notification Service | Preferences, history and authenticated SSE stream |
-| Customer Service | Core Banking | Validate branch, request first account and retrieve the result by application reference |
+| Customer Service | Core Banking | Validate branch, request first account, retrieve the result by application reference and delegate ticket-related banking operations |
 | Core Banking | Customer Service | Retrieve scoped customer information or eligibility when needed |
 | Core Banking | Payment Simulator | Submit a payment and query its status by stable reference |
 | Payment Simulator | Core Banking | Deliver settlement callbacks that tolerate retries |
