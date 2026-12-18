@@ -2,7 +2,7 @@
 
 NexusBank is a multi-branch retail banking simulation built around two Angular portals and a shared Java backend. The project explores how customer actions, employee approvals and financial records interact across a bank. All identities, funds and external payments are simulated.
 
-**Project status** — The application skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 modules and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. Banking workflows are still in design.
+**Project status** — The application skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. Banking workflows await implementation.
 
 ## Planned banking workflows
 
@@ -12,7 +12,7 @@ NexusBank is a multi-branch retail banking simulation built around two Angular p
 | Employee Portal | Verify applications, approve requests, manage branch cash, investigate fraud and review audit findings |
 | Core banking | Maintain a double-entry ledger, reserve funds, settle transfers, accrue interest and reconcile balances |
 
-For example, when a simulated external payment times out, the bank keeps the funds on hold until it confirms the outcome. A late confirmation must settle the transfer exactly once, even if the processor sends it twice. See the [transfer acceptance scenarios](docs/04-modules/06-trf.md).
+For example, when a simulated external payment times out, the bank keeps the funds on hold until it confirms the outcome. A late confirmation must settle the transfer exactly once, even if the processor sends it twice. See the [transfer acceptance scenarios](docs/04-modules/09-transfers/README.md).
 
 ## Repository and stack
 
@@ -71,7 +71,7 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 
 ## Explore the requirements
 
-- [All 16 module designs](docs/04-modules/README.md), including [reports and statements](docs/04-modules/reporting-design.md) and [audit management](docs/04-modules/audit-design.md)
+- [All 16 module designs](docs/04-modules/README.md), including [reports and statements](docs/04-modules/15-reporting/design.md) and [audit management](docs/04-modules/16-audit/README.md)
 - [REST API standard](docs/03-architecture/rest-api-standard.md) and [Kafka event contracts](docs/03-architecture/kafka-standard.md)
 - [Customer and employee portal navigation](docs/03-architecture/portal-design.md) and [frontend verification plan](docs/03-architecture/frontend-verification.md)
 

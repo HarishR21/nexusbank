@@ -44,11 +44,11 @@ Optional monitoring, tracing, load testing and static analysis remain in the [cu
 
 **FS-15 — Employees who also bank with NexusBank.** Revisit before allowing the same person to act as an employee and a customer. Define verified links between their separate identities, including when an existing customer joins the bank as an employee. Use those links to prevent staff from viewing or processing their own customer records, payments, approvals and disputes through employee privileges. Test both onboarding orders and preserve an audit trail.
 
-The [current identity design](../04-modules/11-iam.md) assumes distinct people. No cross-realm matching or employee-to-customer link table is required. Independent maker-checker approval remains mandatory.
+The [current identity design](../04-modules/01-identity-access/README.md) assumes distinct people. No cross-realm matching or employee-to-customer link table is required. Independent maker-checker approval remains mandatory.
 
 ## Organization and employees
 
-**FS-16 — Employee role changes and promotions.** Revisit when an existing employee needs to move between roles. Evaluate independent OM approval, role history, branch eligibility, replacement of affected managers, identity synchronization and session invalidation. The [current design](../04-modules/02-org.md) fixes the role at creation. Transfers change the assigned branch only.
+**FS-16 — Employee role changes and promotions.** Revisit when an existing employee needs to move between roles. Evaluate independent OM approval, role history, branch eligibility, replacement of affected managers, identity synchronization and session invalidation. The [current design](../04-modules/02-organization-employees/README.md) fixes the role at creation. Transfers change the assigned branch only.
 
 ## Customer management
 
@@ -56,31 +56,31 @@ The [current identity design](../04-modules/11-iam.md) assumes distinct people. 
 
 ## Fraud detection and disputes
 
-**FS-18 — Advanced fraud analysis.** Defer machine learning, behavioral analytics, device fingerprinting, geolocation detection, fraud relationship graphs and advanced anti-money laundering screening. Revisit when representative simulated data and specific investigation scenarios justify the additional processing. The [current design](../04-modules/risk-design.md) uses versioned weighted rules and an existing device recognition signal.
+**FS-18 — Advanced fraud analysis.** Defer machine learning, behavioral analytics, device fingerprinting, geolocation detection, fraud relationship graphs and advanced anti-money laundering screening. Revisit when representative simulated data and specific investigation scenarios justify the additional processing. The [current design](../04-modules/11-risk-disputes/design.md) uses versioned weighted rules and an existing device recognition signal.
 
 ## Finance and batch processing
 
-**FS-19 — Batch scaling.** Defer parallel steps, partitioning and distributed batch execution until measured workloads exceed the [single-worker design](../04-modules/finance-operations.md).
+**FS-19 — Batch scaling.** Defer parallel steps, partitioning and distributed batch execution until measured workloads exceed the [single-worker design](../04-modules/12-finance/operations.md).
 
-**FS-20 — Additional product terms.** Defer tiered rates, compound interest products, tax deduction on interest, minimum balance penalties and dynamic fee pricing. Keep the [initial product rules](../04-modules/finance-design.md) straightforward.
+**FS-20 — Additional product terms.** Defer tiered rates, compound interest products, tax deduction on interest, minimum balance penalties and dynamic fee pricing. Keep the [initial product rules](../04-modules/12-finance/design.md) straightforward.
 
 **FS-21 — Automated discrepancy correction.** Retain independent approval for every financial correction. Revisit automation only for well-defined discrepancy classes with auditable safeguards.
 
 ## Customer service and notifications
 
-**FS-22 — Customer support expansion.** Defer live chat, typing indicators, online presence, an AI chatbot, a knowledge base and advanced assignment algorithms. Start with [threaded tickets and queue routing](../04-modules/ticket-design.md).
+**FS-22 — Customer support expansion.** Defer live chat, typing indicators, online presence, an AI chatbot, a knowledge base and advanced assignment algorithms. Start with [threaded tickets and queue routing](../04-modules/13-service-requests/design.md).
 
-**FS-23 — Additional communication channels.** Defer real SMS gateways, WhatsApp, mobile push and browser push. Keep simulated mobile verification separate from [ordinary notifications](../04-modules/notification-design.md).
+**FS-23 — Additional communication channels.** Defer real SMS gateways, WhatsApp, mobile push and browser push. Keep simulated mobile verification separate from [ordinary notifications](../04-modules/14-notifications/design.md).
 
 **FS-24 — Communication management.** Defer dynamic template editing, marketing campaigns and multilingual notifications. Operations Managers can publish targeted announcements using the existing templates.
 
 ## Reporting and audit
 
-**FS-25 — Reporting expansion.** Defer a custom report builder, interactive BI platform, separate reporting warehouse, predictive analytics, Excel exports and regulatory reporting integrations. Start with the [predefined catalogue](../04-modules/reporting-design.md).
+**FS-25 — Reporting expansion.** Defer a custom report builder, interactive BI platform, separate reporting warehouse, predictive analytics, Excel exports and regulatory reporting integrations. Start with the [predefined catalogue](../04-modules/15-reporting/design.md).
 
 **FS-26 — Statement protection.** Defer digitally signed and password-protected PDFs. Keep monthly statements private and recheck authorization on download.
 
-**FS-27 — Audit enhancements.** Defer cryptographic hash chains, external immutable storage and automated anomaly detection. Retain the [append-only audit controls](../04-modules/audit-design.md).
+**FS-27 — Audit enhancements.** Defer cryptographic hash chains, external immutable storage and automated anomaly detection. Retain the [append-only audit controls](../04-modules/16-audit/README.md).
 
 ## Service contracts and messaging
 

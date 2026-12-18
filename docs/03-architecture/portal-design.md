@@ -8,13 +8,13 @@ Use deep navy and teal, clear typography, rounded summaries and mobile-first lay
 
 | Area | Screens and tasks |
 |---|---|
-| Entry and onboarding | [Hosted login, registration, MFA and recovery](../04-modules/identity-contracts.md), applicant dashboard, [application, KYC, tracking and corrections](../04-modules/onboarding-contracts.md) |
-| Home | [Balances, recent activity, trends, pending items and account filters](../04-modules/reporting-design.md) |
-| Accounts | Account list, details, opening requests, restrictions and [eligible account actions](../04-modules/account-ledger-contracts.md) |
-| Activity and statements | Transaction search and filters, receipt, [monthly statements and custom periods](../04-modules/reporting-audit-contracts.md) |
-| Pay | [Own, internal, external and scheduled payments](../04-modules/payment-contracts.md), beneficiary registration, verification, cooling, rename and removal |
-| Support | [Create and track requests, reply, upload and rate](../04-modules/service-notification-contracts.md), [raise a dispute and submit evidence](../04-modules/risk-contracts.md) |
-| Profile and security | [Personal details, documents and nominees](../04-modules/customer-contracts.md), password, MFA, session list, login history and protective actions |
+| Entry and onboarding | [Hosted login, registration, MFA and recovery](../04-modules/01-identity-access/contracts.md), applicant dashboard, [application, KYC, tracking and corrections](../04-modules/03-onboarding-kyc/contracts.md) |
+| Home | [Balances, recent activity, trends, pending items and account filters](../04-modules/15-reporting/design.md) |
+| Accounts | Account list, details, opening requests, restrictions and [eligible account actions](../04-modules/shared-contracts/account-ledger.md) |
+| Activity and statements | Transaction search and filters, receipt, [monthly statements and custom periods](../04-modules/shared-contracts/reporting-audit.md) |
+| Pay | [Own, internal, external and scheduled payments](../04-modules/shared-contracts/payment.md), beneficiary registration, verification, cooling, rename and removal |
+| Support | [Create and track requests, reply, upload and rate](../04-modules/shared-contracts/service-notification.md), [raise a dispute and submit evidence](../04-modules/11-risk-disputes/contracts.md) |
+| Profile and security | [Personal details, documents and nominees](../04-modules/04-customer-management/contracts.md), password, MFA, session list, login history and protective actions |
 | Notifications | Inbox, unread filter, preferences and authorized deep links |
 
 **Transfer journey.** Choose the debit account and destination, enter amount and purpose, then review verified recipient, masked accounts, principal, fee and total. Show required verification and approval steps. Distinguish pending, completed, failed and uncertain outcomes with text. Offer a receipt only for a completed transaction. Conceal balances consistently in cards and accessible labels when visibility is off.
@@ -25,20 +25,20 @@ Use slate and blue, compact tables, a collapsible sidebar, breadcrumbs, advanced
 
 | Navigation group | Workspaces |
 |---|---|
-| Home and organization | [Role dashboard](../04-modules/reporting-design.md), [branches, employees and transfers](../04-modules/organization-contracts.md) |
-| Customer operations | [Onboarding and KYC queues](../04-modules/onboarding-contracts.md), [customer management](../04-modules/customer-contracts.md), account servicing and digital access |
-| Banking | [Teller sessions, cash, vault and approvals](../04-modules/teller-approval-contracts.md), [assisted transfers](../04-modules/payment-contracts.md) and account activity |
-| Risk and disputes | [Alerts, held transactions, investigations, protective freezes, disputes and policy preview](../04-modules/risk-contracts.md) |
-| Finance | [Interest, charges, reconciliation and job management](../04-modules/finance-operations.md) |
-| Service and communications | [Ticket queues, SLA, notifications, announcements and failed deliveries](../04-modules/service-notification-contracts.md) |
-| Reporting and oversight | [Reports, statements, audit search, findings and remediation](../04-modules/reporting-audit-contracts.md) |
-| Administration | Authorized system configuration, [payment simulator controls](../04-modules/payment-contracts.md) and personal security settings |
+| Home and organization | [Role dashboard](../04-modules/15-reporting/design.md), [branches, employees and transfers](../04-modules/02-organization-employees/contracts.md) |
+| Customer operations | [Onboarding and KYC queues](../04-modules/03-onboarding-kyc/contracts.md), [customer management](../04-modules/04-customer-management/contracts.md), account servicing and digital access |
+| Banking | [Teller sessions, cash, vault and approvals](../04-modules/shared-contracts/teller-approval.md), [assisted transfers](../04-modules/shared-contracts/payment.md) and account activity |
+| Risk and disputes | [Alerts, held transactions, investigations, protective freezes, disputes and policy preview](../04-modules/11-risk-disputes/contracts.md) |
+| Finance | [Interest, charges, reconciliation and job management](../04-modules/12-finance/operations.md) |
+| Service and communications | [Ticket queues, SLA, notifications, announcements and failed deliveries](../04-modules/shared-contracts/service-notification.md) |
+| Reporting and oversight | [Reports, statements, audit search, findings and remediation](../04-modules/shared-contracts/reporting-audit.md) |
+| Administration | Authorized system configuration, [payment simulator controls](../04-modules/shared-contracts/payment.md) and personal security settings |
 
 **Proposed phone scope.** Support login and MFA, session management, notification inbox, dashboard summaries, approval queue inspection, ticket replies and finding status. Prioritize full teller operations, complex approval decisions, configuration and export management on tablet and desktop. Confirm the final phone journeys during screen design.
 
 ## Shared component catalogue
 
-Build on PrimeNG, Tailwind CSS layout utilities, SCSS and CSS variables. Use Lucide Angular icons, Apache ECharts and the [read-only bpmn-js viewer](../04-modules/teller-approval-contracts.md#workflow-viewer). Keep heavy widgets in lazy features.
+Build on PrimeNG, Tailwind CSS layout utilities, SCSS and CSS variables. Use Lucide Angular icons, Apache ECharts and the [read-only bpmn-js viewer](../04-modules/shared-contracts/teller-approval.md#workflow-viewer). Keep heavy widgets in lazy features.
 
 | Group | Components |
 |---|---|

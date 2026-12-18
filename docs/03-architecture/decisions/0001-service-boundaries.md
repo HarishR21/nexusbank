@@ -26,6 +26,6 @@ This removes a network dependency from the payment path and one JVM from local d
 
 ## Distributed onboarding
 
-Customer Service owns the outcome of [FR-ONB-03](../../04-modules/03-onb.md#fr-onb-03). After approval, keep onboarding pending until Core confirms first-account creation. Use a stable application reference to correlate retries. If confirmation is lost, recover the existing result before completing onboarding. One approved application must produce one customer and one first account. Neither service writes directly to the other's database.
+Customer Service owns the outcome of [FR-ONB-03](../../04-modules/03-onboarding-kyc/README.md#fr-onb-03). After approval, keep onboarding pending until Core confirms first-account creation. Use a stable application reference to correlate retries. If confirmation is lost, recover the existing result before completing onboarding. One approved application must produce one customer and one first account. Neither service writes directly to the other's database.
 
 [ADR 0002](0002-service-communication.md) defines the onboarding saga, communication contracts and recovery behavior. Notification delivery must not gate onboarding completion. Keep time-sensitive authentication codes independent of the ordinary notification queue.

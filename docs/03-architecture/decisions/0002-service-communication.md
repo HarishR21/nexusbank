@@ -17,7 +17,7 @@ Use REST for operations that require a direct response and Kafka for facts that 
 | Customer Service | Core Banking | Validate branch, request first account, retrieve the result by application reference and delegate ticket-related banking operations |
 | Core Banking | Customer Service | Retrieve scoped customer information or eligibility when needed |
 | Core Banking | Payment Simulator | Verify fictional destinations, submit payments, query payment and settlement by reference and relay authorized simulation controls |
-| Payment Simulator | Core Banking | Deliver separate payment and settlement callbacks that tolerate retries. See [payment contracts](../../04-modules/payment-contracts.md). |
+| Payment Simulator | Core Banking | Deliver separate payment and settlement callbacks that tolerate retries. See [payment contracts](../../04-modules/shared-contracts/payment.md). |
 
 Use Spring HTTP Service Interfaces backed by RestClient for synchronous service clients. Document routes, authorization, errors, idempotency and callbacks in OpenAPI with Swagger tooling. Document SSE as a streaming HTTP response. Use AsyncAPI for Kafka channels, payloads and producers.
 
@@ -27,7 +27,7 @@ Use Spring HTTP Service Interfaces backed by RestClient for synchronous service 
 |---|---|---|
 | Customer Service | `customer.created`, `customer.profile.updated` | Core Banking updates its local customer view. Neither event initiates account creation. |
 | Customer Service | `customer.onboarding.completed` | Notification Service sends the welcome message after first-account confirmation. |
-| Customer Service | `ticket.updated`, `ticket.escalated` | Notification Service signals permitted timeline changes and routes escalation reminders. See [proposed event contracts](../../04-modules/service-notification-contracts.md). |
+| Customer Service | `ticket.updated`, `ticket.escalated` | Notification Service signals permitted timeline changes and routes escalation reminders. See [proposed event contracts](../../04-modules/shared-contracts/service-notification.md). |
 | Core Banking | `account.created` | Notification Service handles account opening. Correlate first accounts with onboarding so the customer receives one welcome message. |
 | Core Banking | `transaction.completed`, `transaction.failed` | Notification Service communicates confirmed outcomes. A timeout alone is not a failure. |
 | Core Banking | `fraud.alert.created`, `approval.requested`, `statement.generated` | Notification Service routes alerts, tasks and availability notices to authorized recipients. |
@@ -64,5 +64,5 @@ Customer Service coordinates this flow. Core accepts the approved onboarding con
 
 - Use Docker Compose DNS, Spring profiles and environment variables. Defer Eureka and Spring Cloud Config Server. Use a single PostgreSQL instance with separate service databases and credentials locally.
 - Use Keycloak OAuth2 client credentials for machine operations. For delegated requests retain the user context and enforce business permissions in the receiving service.
-- Apply Resilience4j selectively at external boundaries. After an uncertain payment submission, preserve the hold and reconcile before any further submission. See the [transfer rules](../../04-modules/06-trf.md).
+- Apply Resilience4j selectively at external boundaries. After an uncertain payment submission, preserve the hold and reconcile before any further submission. See the [transfer rules](../../04-modules/09-transfers/README.md).
 - Propagate OpenTelemetry correlation across HTTP and Kafka. Verify one customer, one first account and one welcome message per intended channel after a lost REST response, repeated approval and out-of-order event delivery.

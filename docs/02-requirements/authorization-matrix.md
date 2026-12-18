@@ -68,4 +68,4 @@ Permissions are fixed and additive only where expressly granted. The Operations 
 
 Auditors may inspect financial entries, decisions and authorized investigations. Their write access is confined to findings and review. They cannot authorize banking requests, change policy, mutate records or post corrections.
 
-The Banking Officer prepares fee-waiver requests for Operations Manager approval. See [authorization enforcement](../04-modules/11-iam.md#authorization-enforcement) for the checks applied to these permissions.
+The Banking Officer prepares fee-waiver requests for Operations Manager approval. See [authorization enforcement](../04-modules/01-identity-access/README.md#authorization-enforcement) for the checks applied to these permissions.

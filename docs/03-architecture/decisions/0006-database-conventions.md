@@ -45,6 +45,6 @@ For mutable entities, use a JPA `@MappedSuperclass` with Spring Data auditing. M
 ## Checks for implementation
 
 - Verify UUID version, concurrent number allocation, leading-zero preservation and replay of creation requests.
-- Reject a payment of ₹10.001 before insertion. Reproduce the [interest example](../../04-modules/09-fin.md#fr-fin-01) with the selected storage precision.
+- Reject a payment of ₹10.001 before insertion. Reproduce the [interest example](../../04-modules/12-finance/README.md#fr-fin-01) with the selected storage precision.
 - Verify that an instant at 18:30 UTC starts the next business date in Asia/Kolkata. Preserve an explicitly assigned posting date on delayed processing.
 - Confirm that unsupported fixed statuses fail at the database boundary and concurrent edits cannot both update the same version.

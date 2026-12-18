@@ -23,7 +23,7 @@ The table lists runtime roles. Use separate migration credentials for applicatio
 
 ## Service requests
 
-Customer Service owns the [ticket lifecycle](../../04-modules/10-srv.md#fr-srv-02), assignment, messages, internal notes, attachment references, deadlines and feedback. The service responsible for the requested operation owns its decision and execution. For example, a fee waiver ticket links to Core Banking's approval and ledger action. Customer Service tracks the result by reference. It cannot waive a fee directly or mark an irreversible operation cancelled.
+Customer Service owns the [ticket lifecycle](../../04-modules/13-service-requests/README.md#fr-srv-02), assignment, messages, internal notes, attachment references, deadlines and feedback. The service responsible for the requested operation owns its decision and execution. For example, a fee waiver ticket links to Core Banking's approval and ledger action. Customer Service tracks the result by reference. It cannot waive a fee directly or mark an irreversible operation cancelled.
 
 ## Verification before rollout
 

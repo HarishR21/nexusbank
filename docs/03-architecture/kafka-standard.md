@@ -19,7 +19,7 @@ Use logical names `nexusbank.<domain>.v1`. Isolate development and production to
 | nexusbank.reporting.v1 | statement.generated, report.ready | Core Banking signals authorized retrieval |
 | nexusbank.audit.v1 | audit.finding.assigned, audit.finding.overdue | Core Banking routes remediation tasks |
 
-**Proposed additional mappings.** Use `nexusbank.organization.v1` for Core branch and employee changes, and `nexusbank.identity.v1` for identity owner events such as `identity.credential.changed`. Retain the [identity](../04-modules/identity-contracts.md), [organization](../04-modules/organization-contracts.md) and [onboarding](../04-modules/onboarding-contracts.md) event names. Include teller session events in finance. Keep confidential evidence out of notifications.
+**Proposed additional mappings.** Use `nexusbank.organization.v1` for Core branch and employee changes, and `nexusbank.identity.v1` for identity owner events such as `identity.credential.changed`. Retain the [identity](../04-modules/01-identity-access/contracts.md), [organization](../04-modules/02-organization-employees/contracts.md) and [onboarding](../04-modules/03-onboarding-kyc/contracts.md) event names. Include teller session events in finance. Keep confidential evidence out of notifications.
 
 ## Contract and ordering
 
@@ -50,7 +50,7 @@ Single-broker operation has no replica failover. Topic retention bounds replay e
 2. Publish pending records and mark published only after broker acknowledgement. A crash between acknowledgement and marking may publish the same event again. Retry the original ID. Keep network calls outside financial locks.
 3. In one local consumer transaction, claim a unique subscription and event ID, apply the change and persist any follow-up delivery work. Commit the Kafka offset only after local commit. A duplicate with a committed receipt needs no further effect. Never mark failed work processed.
 4. Preserve deduplication evidence through the full replay window including dead-letter and manual recovery. Keep permanent business uniqueness constraints for financial effects. The 24-hour REST key cleanup does not govern consumer receipts.
-5. For external delivery, persist work before attempting it. Apply [notification delivery retries](../04-modules/notification-design.md) separately. Kafka retries must not resend a completed email or reverse a posting.
+5. For external delivery, persist work before attempting it. Apply [notification delivery retries](../04-modules/14-notifications/design.md) separately. Kafka retries must not resend a completed email or reverse a posting.
 
 ## Failure and replay
 

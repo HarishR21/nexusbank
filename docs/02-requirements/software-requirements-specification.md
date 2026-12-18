@@ -6,19 +6,19 @@ This specification covers the Customer Portal, Employee Portal, shared banking b
 
 | Discussion | Specification | Requirements |
 |---|---|---:|
-| 01 | [Banking simulation](../04-modules/01-scp.md) | 2 |
-| 02 | [Organization and employees](../04-modules/02-org.md) | 3 |
-| 03 | [Onboarding and KYC](../04-modules/03-onb.md) | 3 |
-| 04 | [Accounts and balances](../04-modules/04-acc.md) | 4 |
-| 05 | [Ledger and cash](../04-modules/05-led.md) | 4 |
-| 06 | [Transfers and beneficiaries](../04-modules/06-trf.md) | 5 |
-| 07 | [Approvals](../04-modules/07-apr.md) | 3 |
-| 08 | [Fraud and disputes](../04-modules/08-rsk.md) | 4 |
-| 09 | [Interest, charges and reconciliation](../04-modules/09-fin.md) | 4 |
-| 10 | [Customer service](../04-modules/10-srv.md) | 4 |
-| 11 | [Identity and access](../04-modules/11-iam.md) | 4 |
-| 12 | [Notifications and communication](../04-modules/12-ntf.md) | 3 |
-| 13 | [Reporting, statements and audit](../04-modules/13-rpt.md) | 5 |
+| 01 | [Banking simulation](simulation-scope.md) | 2 |
+| 02 | [Organization and employees](../04-modules/02-organization-employees/README.md) | 3 |
+| 03 | [Onboarding and KYC](../04-modules/03-onboarding-kyc/README.md) | 3 |
+| 04 | [Accounts and balances](../04-modules/05-accounts/README.md) | 4 |
+| 05 | [Ledger and cash](../04-modules/06-ledger-treasury/README.md) | 4 |
+| 06 | [Transfers and beneficiaries](../04-modules/09-transfers/README.md) | 5 |
+| 07 | [Approvals](../04-modules/08-approvals/README.md) | 3 |
+| 08 | [Fraud and disputes](../04-modules/11-risk-disputes/README.md) | 4 |
+| 09 | [Interest, charges and reconciliation](../04-modules/12-finance/README.md) | 4 |
+| 10 | [Customer service](../04-modules/13-service-requests/README.md) | 4 |
+| 11 | [Identity and access](../04-modules/01-identity-access/README.md) | 4 |
+| 12 | [Notifications and communication](../04-modules/14-notifications/README.md) | 3 |
+| 13 | [Reporting, statements and audit](../04-modules/15-reporting/README.md) | 5 |
 
 ## Opening a banking relationship
 
@@ -90,4 +90,4 @@ Send customer in-app and email updates for application decisions and corrections
 
 ## Design items to resolve
 
-Set risk sampling windows, remaining expiry values and escalation intervals, and the large-report cutoff before implementing the related policies. See [cash thresholds](business-rules.md#teller-cash-limits), [identity verification policies](../04-modules/11-iam.md#verification-policies) and the [authorization matrix](authorization-matrix.md). The [non-functional requirements](non-functional-requirements.md) define performance targets, accessibility, on-demand operation and testing. The [technology baseline](../03-architecture/technology-baseline.md) tracks planned integration work.
+Set risk sampling windows, remaining expiry values and escalation intervals, and the large-report cutoff before implementing the related policies. See [cash thresholds](business-rules.md#teller-cash-limits), [identity verification policies](../04-modules/01-identity-access/README.md#verification-policies) and the [authorization matrix](authorization-matrix.md). The [non-functional requirements](non-functional-requirements.md) define performance targets, accessibility, on-demand operation and testing. The [technology baseline](../03-architecture/technology-baseline.md) tracks planned integration work.

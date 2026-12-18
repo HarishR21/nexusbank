@@ -4,7 +4,7 @@ Discussion 31 · Accepted for design across the [service boundaries](decisions/0
 
 ## HTTP boundary
 
-Use the portal BFF prefix `/api/v1` and private service prefix `/internal/v1`. Keep private interfaces off portal routes. Use plural kebab-case resources, HTTP methods for ordinary operations and explicit commands for domain actions. Keep the [support route](../04-modules/service-notification-contracts.md) at `/api/v1/tickets`.
+Use the portal BFF prefix `/api/v1` and private service prefix `/internal/v1`. Keep private interfaces off portal routes. Use plural kebab-case resources, HTTP methods for ordinary operations and explicit commands for domain actions. Keep the [support route](../04-modules/shared-contracts/service-notification.md) at `/api/v1/tickets`.
 
 | Operation | Example | Success |
 |---|---|---|
@@ -14,7 +14,7 @@ Use the portal BFF prefix `/api/v1` and private service prefix `/internal/v1`. K
 | Command | POST /api/v1/transfers/{id}/cancel | 200 with current state or 409 if already dispatched |
 | Callback | POST /internal/v1/callbacks/payments | 204 after durable receipt, including verified duplicates |
 
-Use portal sessions and CSRF controls for browser mutations. Use Keycloak OAuth2 client credentials on machine calls. Preserve delegated user context and check scope in the receiving service. Apply additional [payment integrity checks](../04-modules/payment-contracts.md). Propagate a correlation ID and OpenTelemetry context across HTTP and [Kafka](kafka-standard.md).
+Use portal sessions and CSRF controls for browser mutations. Use Keycloak OAuth2 client credentials on machine calls. Preserve delegated user context and check scope in the receiving service. Apply additional [payment integrity checks](../04-modules/shared-contracts/payment.md). Propagate a correlation ID and OpenTelemetry context across HTTP and [Kafka](kafka-standard.md).
 
 Use Spring HTTP Service Interfaces backed by RestClient for synchronous operations. Keep remote calls outside local transactions and ledger locks. Coordinate cross-service changes through sagas with persisted references, inquiry and explicit recovery. Apply Resilience4j selectively. Never blindly retry an uncertain payment submission.
 
@@ -75,7 +75,7 @@ Require `Idempotency-Key` on financial instructions, account creation, onboardin
 2. Atomically claim the key before effects. Store the fingerprint, operation reference, status, result reference and expiry. A concurrent identical request reads the existing outcome or receives 202 and the pending reference. Conflicting content returns 409.
 3. Commit the business change, result reference and outbox event together. Recover multi-step work by reference. On replay, check authorization again and return the existing result or current status without repeating side effects.
 4. Keep ordinary completed keys for 24 hours initially. Never expire unresolved work. Preserve financial operation identities and unique posting purposes permanently, including the mapping needed to recognize late financial retries after response cleanup. A correlation ID is for tracing only.
-5. Use JPA `@Version` for mutable resources and targeted locks for shared balances, holds and limits. Recheck eligibility under lock. Follow the [ledger rules](../04-modules/ledger-treasury-design.md).
+5. Use JPA `@Version` for mutable resources and targeted locks for shared balances, holds and limits. Recheck eligibility under lock. Follow the [ledger rules](../04-modules/06-ledger-treasury/design.md).
 
 ## Contract checks
 

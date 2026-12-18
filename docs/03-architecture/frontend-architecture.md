@@ -92,12 +92,12 @@ For a transfer, create the idempotency key once when the user confirms the exact
 
 ## Session and navigation
 
-Use [hosted Keycloak flows and BFF sessions](../04-modules/identity-contracts.md) in the correct portal realm. The BFF manages tokens and the secure HTTP-only session cookie. Never place access or refresh tokens in Angular storage. After authentication, load `GET /api/v1/me` and resolve the permitted next screen.
+Use [hosted Keycloak flows and BFF sessions](../04-modules/01-identity-access/contracts.md) in the correct portal realm. The BFF manages tokens and the secure HTTP-only session cookie. Never place access or refresh tokens in Angular storage. After authentication, load `GET /api/v1/me` and resolve the permitted next screen.
 
 Functional guards, navigation filters and permission directives use current permitted actions. The backend rechecks every operation and resource. Warn before session expiry using server timing. On logout call `POST /auth/logout`, close streams, clear state and signal other tabs of the same portal to reset. Handle revocation and expired sessions centrally without replaying commands after sign-in.
 
 ## Live updates
 
-Open one authenticated [SSE stream](../04-modules/service-notification-contracts.md) per active signed-in portal tab. Share it through shared-core. Route change hints to the notification store, approval queue, dashboard and active ticket view. Refresh only affected authorized REST data. Coalesce repeated hints.
+Open one authenticated [SSE stream](../04-modules/shared-contracts/service-notification.md) per active signed-in portal tab. Share it through shared-core. Route change hints to the notification store, approval queue, dashboard and active ticket view. Refresh only affected authorized REST data. Coalesce repeated hints.
 
 On transient disconnect use bounded reconnect delays. On reconnect fetch missed inbox entries and unread counts, then refresh active queues and records. Stop reconnecting after logout or revoked access. Use the same identity checks for late events as for HTTP responses.

@@ -1,24 +1,30 @@
-# Detailed design sequence
+# Functional modules
 
-The [functional specification](../02-requirements/software-requirements-specification.md) groups requirements into 13 discussions. The 16 design topics below split some of those groups by responsibility. Existing requirement IDs stay stable. The sequence guides design discussions and does not require services to be built in this order.
+Use this index to find the owning service, its business rules, design and verification scenarios. The [software requirements specification](../02-requirements/software-requirements-specification.md) retains 13 discovery groups and 48 requirement IDs. The 16 folders below follow the design sequence. Folder numbers are navigation aids, independent of requirement IDs and release order.
 
-| Order | Design topic | Starting requirements |
-|---|---|---|
-| 01 | Identity and access management | [IAM](11-iam.md), [authorization matrix](../02-requirements/authorization-matrix.md), [data model](identity-data-model.md), [interfaces and tests](identity-contracts.md) |
-| 02 | Organization and employee management | [ORG](02-org.md), [data model](organization-data-model.md), [interfaces and tests](organization-contracts.md) |
-| 03 | Customer onboarding and KYC | [ONB](03-onb.md), [data model](onboarding-data-model.md), [interfaces and tests](onboarding-contracts.md) |
-| 04 | Customer management | [Lifecycle and permissions](customer-management.md), [data model](customer-data-model.md), [interfaces and tests](customer-contracts.md) |
-| 05 | Account management | [ACC](04-acc.md), [account design](account-design.md), [interfaces and tests](account-ledger-contracts.md) |
-| 06 | Financial ledger and treasury | [LED](05-led.md), [ledger and treasury design](ledger-treasury-design.md), [interfaces and tests](account-ledger-contracts.md) |
-| 07 | Teller and cash management | [LED](05-led.md), [session and data design](teller-design.md), [interfaces and tests](teller-approval-contracts.md) |
-| 08 | Approval management | [APR](07-apr.md), [workflow and data design](approval-design.md), [interfaces and tests](teller-approval-contracts.md) |
-| 09 | Beneficiaries and transfers | [TRF](06-trf.md), [transfer design](transfer-design.md), [interfaces and tests](payment-contracts.md) |
-| 10 | Payment simulator | [Simulator design](payment-simulator.md), [interfaces and tests](payment-contracts.md), [service communication](../03-architecture/decisions/0002-service-communication.md) |
-| 11 | Fraud detection and disputes | [RSK](08-rsk.md), [risk and dispute design](risk-design.md), [interfaces and tests](risk-contracts.md) |
-| 12 | Interest, charges and reconciliation | [FIN](09-fin.md), [financial processing and data](finance-design.md), [jobs, interfaces and tests](finance-operations.md) |
-| 13 | Customer service requests | [SRV](10-srv.md), [ticket design](ticket-design.md), [interfaces and tests](service-notification-contracts.md) |
-| 14 | Notifications | [NTF](12-ntf.md), [notification design](notification-design.md), [interfaces and tests](service-notification-contracts.md) |
-| 15 | Reporting and statements | [RPT](13-rpt.md), [reports and statements](reporting-design.md), [interfaces and tests](reporting-audit-contracts.md) |
-| 16 | Audit management | [RPT](13-rpt.md), [audit design](audit-design.md), [interfaces and tests](reporting-audit-contracts.md), [integrity](../03-architecture/decisions/0008-auditing-indexing-integrity.md) |
+[Simulation scope (SCP)](../02-requirements/simulation-scope.md) | [Traceability](../02-requirements/requirements-traceability.md) | [Business rules](../02-requirements/business-rules.md) | [Permissions](../02-requirements/authorization-matrix.md) | [Service boundaries](../03-architecture/decisions/0001-service-boundaries.md)
 
-For each topic, connect the requirements to the owning service, permissions, business rules, workflows and state transitions. Document entities, columns, relationships and ER diagrams alongside API and event contracts, portal screens and verification scenarios. Mark proposed decisions separately from accepted ones.
+| Module | Service | Requirement group or subset | Design and verification |
+|---|---|---|---|
+| [01 Identity and access](01-identity-access/README.md) | Gateway and identity owners | IAM | [Data model](01-identity-access/data-model.md), [contracts and tests](01-identity-access/contracts.md) |
+| [02 Organization and employees](02-organization-employees/README.md) | Core Banking | ORG | [Data model](02-organization-employees/data-model.md), [contracts and tests](02-organization-employees/contracts.md) |
+| [03 Onboarding and KYC](03-onboarding-kyc/README.md) | Customer Service | ONB | [Data model](03-onboarding-kyc/data-model.md), [contracts and tests](03-onboarding-kyc/contracts.md) |
+| [04 Customer management](04-customer-management/README.md) | Customer Service | ONB, SRV, IAM | [Data model](04-customer-management/data-model.md), [contracts and tests](04-customer-management/contracts.md) |
+| [05 Account management](05-accounts/README.md) | Core Banking | ACC | [Design](05-accounts/design.md), [contracts and tests](shared-contracts/account-ledger.md) |
+| [06 Ledger and treasury](06-ledger-treasury/README.md) | Core Banking | LED-01, LED-04 | [Design](06-ledger-treasury/design.md), [contracts and tests](shared-contracts/account-ledger.md) |
+| [07 Teller and cash management](07-teller-cash/README.md) | Core Banking | LED-02, LED-03 | [contracts and tests](shared-contracts/teller-approval.md) |
+| [08 Approval management](08-approvals/README.md) | Core Banking | APR | [Design](08-approvals/design.md), [contracts and tests](shared-contracts/teller-approval.md) |
+| [09 Beneficiaries and transfers](09-transfers/README.md) | Core Banking | TRF | [Design](09-transfers/design.md), [contracts and tests](shared-contracts/payment.md) |
+| [10 Payment simulator](10-payment-simulator/README.md) | Payment Simulator | TRF-03 | [contracts and tests](shared-contracts/payment.md) |
+| [11 Fraud detection and disputes](11-risk-disputes/README.md) | Core Banking | RSK | [Design](11-risk-disputes/design.md), [contracts and tests](11-risk-disputes/contracts.md) |
+| [12 Interest, charges and reconciliation](12-finance/README.md) | Core Banking | FIN | [Design](12-finance/design.md), [operations and tests](12-finance/operations.md) |
+| [13 Customer service requests](13-service-requests/README.md) | Customer Service | SRV | [Design](13-service-requests/design.md), [contracts and tests](shared-contracts/service-notification.md) |
+| [14 Notifications](14-notifications/README.md) | Notification Service | NTF | [Design](14-notifications/design.md), [contracts and tests](shared-contracts/service-notification.md) |
+| [15 Reporting and statements](15-reporting/README.md) | Core Banking | RPT-01 to 03 | [Design](15-reporting/design.md), [contracts and tests](shared-contracts/reporting-audit.md) |
+| [16 Audit management](16-audit/README.md) | Core Banking | RPT-04, RPT-05 | [contracts and tests](shared-contracts/reporting-audit.md) |
+
+## Maintaining a module
+
+Start with its README. Keep lifecycle rules and any combined requirement group in one place. For example, the ledger README holds all LED clauses and the teller README links to its two clauses. Reporting and audit share RPT. The simulator implements TRF-03. Customer management spans onboarding, profile and identity requirements.
+
+Keep module-specific design, data and interfaces beside the README. Use [shared contracts](shared-contracts/README.md) when one contract covers multiple modules. Change both consumers together and preserve FR and AC identifiers in the traceability matrix.

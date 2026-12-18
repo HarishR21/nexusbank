@@ -67,7 +67,7 @@ Use the existing simulator and local containers for these exercises. Defer dedic
 
 ## 14.4 Data consistency and concurrency
 
-Apply these decisions to [cash and ledger operations](../04-modules/05-led.md), [payments](../04-modules/06-trf.md) and [approvals](../04-modules/07-apr.md). PostgreSQL owns financial state across restarts and concurrent sessions.
+Apply these decisions to [cash and ledger operations](../04-modules/06-ledger-treasury/README.md), [payments](../04-modules/09-transfers/README.md) and [approvals](../04-modules/08-approvals/README.md). PostgreSQL owns financial state across restarts and concurrent sessions.
 
 | ID | Decision | Required behavior |
 |---|---|---|
@@ -93,7 +93,7 @@ Apply these decisions to [cash and ledger operations](../04-modules/05-led.md), 
 
 ## 14.5 Application security
 
-These requirements extend the [identity workflows](../04-modules/11-iam.md) and [authorization matrix](authorization-matrix.md). They describe planned controls for synthetic data.
+These requirements extend the [identity workflows](../04-modules/01-identity-access/README.md) and [authorization matrix](authorization-matrix.md). They describe planned controls for synthetic data.
 
 | ID | Control | Acceptance check |
 |---|---|---|

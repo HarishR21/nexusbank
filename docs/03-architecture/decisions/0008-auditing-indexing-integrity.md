@@ -8,7 +8,7 @@
 |---|---|---|
 | Spring Data auditing | Who created or last changed this row, and when? | Mutable entities using the [common metadata](0006-database-conventions.md#entity-metadata) |
 | Hibernate Envers | Which values changed between revisions? | Customer profiles, employees, branches, account configuration, rates, charges, limits, fraud rules and beneficiaries |
-| Business audit module | Why did this action happen, who authorized it and what was the result? | [Auditable actions](../../04-modules/13-rpt.md#fr-rpt-04), including sensitive reads, exports, approvals, overrides and financial corrections |
+| Business audit module | Why did this action happen, who authorized it and what was the result? | [Auditable actions](../../04-modules/15-reporting/README.md#fr-rpt-04), including sensitive reads, exports, approvals, overrides and financial corrections |
 
 Keep frequently changing balance fields, ledger entries, delivery attempts, outbox rows and OTPs out of Envers. Audit only selected configuration fields if an entity also carries balances. Exclude secrets and protect sensitive values in revisions as well as current records.
 
@@ -25,7 +25,7 @@ Grant insert and authorized read access to append-only audit and posted ledger r
 1. Validate positive transaction amounts, sufficient available funds and balanced journals in the domain before posting.
 2. Enforce required values, unique business numbers, scoped idempotency keys, valid statuses and local references with database constraints. Require nonnegative customer balances and holds, with held funds no greater than the ledger balance.
 3. Use a deferred constraint trigger to validate the final state of each affected posted journal before commit. Include the transition to posted so an empty journal cannot bypass the check. Require debit and credit lines with equal positive totals. Coordinate writes to the same journal under a consistent lock. Fail the whole transaction on imbalance.
-4. Reconcile independently after posting. Route discrepancies to investigation and approved correction. See the [financial requirements](../../04-modules/09-fin.md).
+4. Reconcile independently after posting. Route discrepancies to investigation and approved correction. See the [financial requirements](../../04-modules/12-finance/README.md).
 
 ## Index selection
 

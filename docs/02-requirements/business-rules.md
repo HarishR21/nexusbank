@@ -20,7 +20,7 @@ The module rules below are shared constraints. Monetary amounts and configurable
 
 ## Accounts and cash
 
-[Customer status](../04-modules/customer-management.md) (Active, Restricted, Blocked, Closed), login state and each account's status are independent. Apply all active restrictions. Keep authorized history available for every account state. Closing the last account preserves the customer relationship. Relationship closure is a separate approved action.
+[Customer status](../04-modules/04-customer-management/README.md) (Active, Restricted, Blocked, Closed), login state and each account's status are independent. Apply all active restrictions. Keep authorized history available for every account state. Closing the last account preserves the customer relationship. Relationship closure is a separate approved action.
 
 | Account state | Incoming transfers and deposits | Outgoing transfers and withdrawals |
 |---|---|---|
@@ -34,7 +34,7 @@ This table covers customer operations. System corrections, interest and reversal
 
 ### Teller cash limits
 
-These configurable INR defaults apply to simulated cash operations. Apply changes through the independent financial policy approval process. See [teller workflows](../04-modules/teller-design.md).
+These configurable INR defaults apply to simulated cash operations. Apply changes through the independent financial policy approval process. See [teller workflows](../04-modules/07-teller-cash/README.md).
 
 | Parameter | Default |
 |---|---:|
@@ -65,7 +65,7 @@ Require both the individual transaction limit and the projected drawer balance t
 
 Include the Savings opening date and continue accrual during dormancy and freezes. Defer credit under a full freeze. Use the rate effective on each business date, keep 12 decimal places and round the aggregate credit to paise. Settle outstanding accrual before closure.
 
-Assess Current maintenance for completed calendar months only. Exempt the opening month. Collect whole outstanding fees oldest first without overdrawing or consuming holds. Retry daily, require approval for waivers and refunds, and block closure while charges remain due. Cash deposits and withdrawals are free. See [financial processing](../04-modules/finance-design.md).
+Assess Current maintenance for completed calendar months only. Exempt the opening month. Collect whole outstanding fees oldest first without overdrawing or consuming holds. Retry daily, require approval for waivers and refunds, and block closure while charges remain due. Cash deposits and withdrawals are free. See [financial processing](../04-modules/12-finance/design.md).
 
 ## Risk defaults
 
@@ -83,7 +83,7 @@ Sum enabled contributions once per triggered rule and cap at 100. Retain the app
 | Cash | At least three cash movements of ₹50,000 or more each within 24 hours | 30 |
 | Pattern | Above three times the mean of at least five comparable successful transactions in the previous 30 days | 20 |
 
-Scores 0–29 proceed, 30–59 require additional verification where applicable, 60–79 hold for review and 80–100 block with critical alert. Unresolved pre-submission risk reviews expire after 24 hours. Never release an uncertain external payment on expiry. See [risk decisions and disputes](../04-modules/risk-design.md).
+Scores 0–29 proceed, 30–59 require additional verification where applicable, 60–79 hold for review and 80–100 block with critical alert. Unresolved pre-submission risk reviews expire after 24 hours. Never release an uncertain external payment on expiry. See [risk decisions and disputes](../04-modules/11-risk-disputes/design.md).
 
 ## Work queues and timing
 
@@ -93,14 +93,14 @@ Scores 0–29 proceed, 30–59 require additional verification where applicable,
 | Approval reminders | Notify at creation, remind at 50%, escalate to OM at 80%, expire at 100% |
 | Service resolution | Critical 4 hours, high 24 hours, medium 3 days, low 5 days. Category sets priority. Record reasons for changes |
 | Service escalation | Continuous elapsed time excluding waits for customer information. Remind at 75%, escalate overdue branch tickets to BM and after another 24 active hours to OM. Overdue central risk work goes directly to OM. |
-| Service closure | Close on acceptance or seven days after resolution. Allow reopening within seven days of resolution, then require a linked new ticket. Preserve [dispute-specific reopening](../04-modules/ticket-design.md). |
+| Service closure | Close on acceptance or seven days after resolution. Allow reopening within seven days of resolution, then require a linked new ticket. Preserve [dispute-specific reopening](../04-modules/13-service-requests/design.md). |
 | Audit findings | Critical 24 hours, high 3 days, medium 7 days, low 14 days. Escalate overdue to OM |
 | Ordinary message retries | Three additional attempts with delays of 1, 5 and 15 minutes. Separate time-sensitive OTP delivery |
 | Attachments | Up to five PDF, JPG, JPEG or PNG files per submission, 5 MB each. Validate content and signature, restrict retrieval and preserve versions |
 
 ## Reporting and retention
 
-Use synchronous exports up to 1,000 rows and background processing through 50,000 rows. Reject larger requests without truncation. Retain temporary exports for seven days. Limit custom statements to 12 months per request. Preserve monthly statements, posted financial records and business audit history indefinitely. Validate configurable export limits on the local host. See [reporting rules](../04-modules/reporting-design.md).
+Use synchronous exports up to 1,000 rows and background processing through 50,000 rows. Reject larger requests without truncation. Retain temporary exports for seven days. Limit custom statements to 12 months per request. Preserve monthly statements, posted financial records and business audit history indefinitely. Validate configurable export limits on the local host. See [reporting rules](../04-modules/15-reporting/design.md).
 
 ## Identity defaults
 
@@ -108,6 +108,6 @@ Customer sessions are limited to three and employee sessions to one. Both use 15
 
 ## Processing calendar
 
-Follow the [job schedule and recovery sequence](../04-modules/finance-operations.md). Recover missing financial dates in order. Skip missed customer transfer occurrences and notify the customer without collecting arrears. Preserve already dispatched payments for reconciliation.
+Follow the [job schedule and recovery sequence](../04-modules/12-finance/operations.md). Recover missing financial dates in order. Skip missed customer transfer occurrences and notify the customer without collecting arrears. Preserve already dispatched payments for reconciliation.
 
 Use Asia/Kolkata for business dates and UTC for audit timestamps. Transfers run every minute, external reconciliation every five minutes and analytical summaries every 30 minutes. Reconcile teller cash each session. Perform daily vault, balance and ledger checks, dormancy detection, fee retries and previous-day interest accrual after midnight. On the first day of the month complete prior-period accrual before credit, process maintenance charges and generate statements after financial processing. Refresh operational queues via SSE, cash and balances after changes and financial reports on demand or schedule.
