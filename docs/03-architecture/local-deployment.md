@@ -4,7 +4,7 @@ Discussion 33 · Accepted target for the Ryzen 5 5500U host with six cores, 8 GB
 
 ## Current and target topology
 
-The [development Compose file](../../infrastructure/compose.yml) and [deployment Compose file](../../infrastructure/compose.prod.yml) define frontend, backend and PostgreSQL. The [current Nginx configuration](../../frontend/nginx.conf) proxies /api/ to Core Banking at `backend:8081`. Local Compose maps host port 8080 to that container port. Jenkins defaults to the full profile with all five applications. All five application images can be [built and tested separately](../docker-setup.md#build-independent-service-images). The diagram and profiles describe the planned deployment after gateway integration.
+The [development Compose file](../../infrastructure/compose.yml) and [deployment Compose file](../../infrastructure/compose.prod.yml) define frontend, backend and PostgreSQL. The [current Nginx configuration](../../frontend/nginx.conf) proxies /api/ to Core Banking at `backend:8081`. Local Compose maps host port 8080 to that container port. Jenkins defaults to the full profile with all five applications. All five application images can be [built and tested separately](../docker-setup.md#build-independent-service-images). The diagram and planned profile table describe the target after gateway integration.
 
 ```mermaid
 flowchart TD
@@ -36,6 +36,10 @@ flowchart TD
 
 Route portal assets, API calls, authenticated SSE, browser login redirects and callbacks through the appropriate host. Allow only required browser-facing identity routes. Keep service callbacks, administrative interfaces, broker, database, Redis, storage, captured mail and management metrics private. Verify both portal origins and Keycloak redirect destinations through the tunnel. Jenkins remains owner-managed under the [existing deployment arrangement](../jenkins.md).
 
+## Current local startup
+
+The [PowerShell helper](../docker-setup.md#selective-startup) selects explicit container targets. PostgreSQL and provisioning are prerequisites for the four stateful applications. The Gateway currently runs independently. Local Compose keeps the existing portal and Core default and adds banking, payments, communications and full profiles. Gateway maps to 8085 on the host, leaving 8080 for Core. The [IDE override](../../infrastructure/compose.ide.yml) publishes PostgreSQL on a random loopback port for a host JVM. Jenkins uses separate projects, settings and deployment modes.
+
 ## Planned Compose profiles
 
 | Profile | Services | Use |
@@ -50,7 +54,7 @@ Route portal assets, API calls, authenticated SSE, browser login redirects and c
 | monitoring | Prometheus and Grafana | Optional metrics dashboards |
 | tracing | Jaeger | Optional OpenTelemetry trace collection |
 
-Plan PowerShell launch helpers to select the environment, resolve prerequisites and show selected services. Support explicit service selection for narrower runs. Use Compose DNS for containers and configured host endpoints for an application running in the IDE. Avoid starting a duplicate container for that application. Wait for required dependencies to be ready before accepting work.
+Extend the local helper as the remaining dependencies become available. Support explicit service selection for narrower runs. Use Compose DNS for containers and configured host endpoints for an application running in the IDE. Avoid starting a duplicate container for that application. Wait for required dependencies to be ready before accepting work.
 
 - For repository and migration work start PostgreSQL alone. Add Redis or Kafka for their integration tests.
 - For an authenticated browser journey combine infra, identity, banking and frontend. Add communications for email verification and live updates, storage for documents and payments for external transfers. Use real dependencies for end-to-end checks.

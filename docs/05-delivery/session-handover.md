@@ -1,14 +1,15 @@
 # Session handover
 
-**19 December 2026 · E00 Engineering foundation · US00-05 implemented locally**
+**19 December 2026 · E00 Engineering foundation · US00-06 selective local startup**
 
 Start with [AGENTS.md](../../AGENTS.md), the [project overview](../../README.md) and [implementation status](implementation-status.md). Check the current branch and recent commits before relying on this snapshot.
 
 ## Where work stopped
 
-- The checkout was `feature/us00-05-api-errors` based on `development` at `2694f73` (PR #6, handover documentation). PR #5 at `ac4fc5b` remains the last confirmed implementation merge. Preserve the unrelated local `.gitignore` change if still present.
+- The checkout was `feature/us00-06-selective-startup`, created from `feature/us00-05-api-errors` at `aed1840`. Both stories are on this branch. The last recorded `development` tip was `2694f73` (PR #6, handover documentation). PR #5 at `ac4fc5b` remains the last confirmed implementation merge. Preserve the unrelated local `.gitignore` change if still present.
+- US00-06 is story #22. Tasks #23, #24 and #25 cover Compose profiles, the [local helper](../../infrastructure/local.ps1) and [routing and persistence checks](../../infrastructure/tests/localTest.ps1). See the [usage guide](../docker-setup.md#selective-startup).
 - US00-05 is Taiga story #18. Tasks #19, #20 and #21 cover API errors and correlation, logs and metrics, and automated checks respectively. The [backend guide](../backend-setup.md#diagnostics-and-build-checks) explains the shared library and separate MVC and WebFlux paths.
-- The 10 passing Java tests used Spring Boot 4.2.0. Commit `9e80d90` upgraded the parent to 4.2.1. The developer chose to verify that patch in Jenkins. Confirm the tested revision, merge, deployment and Taiga status separately. A successful branch job can replace the shared development environment.
+- The 10 passing Java tests used Spring Boot 4.2.0. Commit `9e80d90` upgraded the parent to 4.2.1. The developer chose Jenkins for full patch verification. US00-06 separately exercised Core on 4.2.1. Confirm the tested revision, merge, deployment and Taiga status separately. A successful branch job can replace the shared development environment.
 - The [Jenkins guide](../jenkins.md#choosing-a-deployment-mode) covers full and minimal modes. The gateway starts in full mode. Nginx still sends API traffic to Core Banking at `backend:8081`. Keycloak has a database reserved. Its server and login flows remain planned.
 - Before a live rollout, confirm the role password setup described in the [environment guide](../jenkins.md#environment-files). The helper was tested on temporary files. Leave private settings and existing volumes alone.
 
@@ -20,9 +21,7 @@ Start with [AGENTS.md](../../AGENTS.md), the [project overview](../../README.md)
 
 ## Next discussion
 
-Check for newer US00-05 evidence first. The proposed next story is [US00-06 Run only required services](taiga-backlog.md#us00-06-run-only-required-services). Review the [local deployment design](../03-architecture/local-deployment.md) against [local Compose](../../infrastructure/compose.yml) and the [Jenkins deployment configuration](../../infrastructure/compose.prod.yml).
-
-Plan local profiles, isolated examples and PowerShell helpers for container and IDE runs. Verify routing and volume persistence across restart with disposable resources. Account for host port 8080 being used by local Core and the standalone Gateway. Obtain actual Taiga references before committing. No US00-06 branch or task IDs were confirmed.
+Check the current branch and merge evidence for both US00-05 and US00-06. Confirm the Jenkins revision and Taiga status with the developer. The proposed next story is [US01-01 Build the portal shells](taiga-backlog.md#us01-01-build-the-portal-shells). Review the [frontend architecture](../03-architecture/frontend-architecture.md), [navigation design](../03-architecture/portal-design.md) and both portal route files. Confirm the development base and actual Taiga references with the developer.
 
 ## Prompt for a new thread
 

@@ -29,7 +29,7 @@ For example, when a simulated external payment times out, the bank keeps the fun
 
 ## Planned technology stack
 
-Each [service skeleton](docs/backend-setup.md) builds independently as a JAR and [Docker image](docs/docker-setup.md#build-independent-service-images). The local Compose setup runs Core Banking as its backend. Jenkins deploys all five Java applications by default. In the [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md), the Gateway will serve both portals, Customer Service will own onboarding, Core Banking will handle financial operations, risk and reporting, Notification Service will deliver updates, and the Payment Simulator will model external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
+Each [service skeleton](docs/backend-setup.md) builds independently as a JAR and [Docker image](docs/docker-setup.md#build-independent-service-images). Local Compose runs Core Banking by default. The [local startup helper](docs/docker-setup.md#selective-startup) can select individual containers or run a Java service on the host for debugging. Jenkins deploys all five Java applications by default. In the [target architecture](docs/03-architecture/decisions/0001-service-boundaries.md), the Gateway will serve both portals, Customer Service will own onboarding, Core Banking will handle financial operations, risk and reporting, Notification Service will deliver updates, and the Payment Simulator will model external transfers. See the [communication flows](docs/03-architecture/decisions/0002-service-communication.md) and [Maven structure](docs/03-architecture/decisions/0003-backend-structure.md).
 
 The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) follows an internal transfer from balance checks through a balanced ledger posting. It shows which changes must commit together and how the notification service learns about the transfer afterward.
 
@@ -72,7 +72,9 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to view the starter applications. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
+For a smaller session, start from a stopped local stack and run `.\local.ps1 -Profile payments` from `infrastructure/` to start only the simulator and its database prerequisites. Use `.\local.ps1 -Down` to keep its volume when finished.
+
+For the default stack, open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to view the starter applications. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
 
 See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [frontend](docs/frontend-setup.md) and [backend](docs/backend-setup.md) guides for development outside Docker. The [Jenkins guide](docs/jenkins.md) covers testing, publishing and branch-based deployment.
 
