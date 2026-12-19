@@ -1,25 +1,28 @@
 # Session handover
 
-**19 December 2026 · E00 Engineering foundation · Next up US00-05**
+**19 December 2026 · E00 Engineering foundation · US00-05 implemented locally**
 
 Start with [AGENTS.md](../../AGENTS.md), the [project overview](../../README.md) and [implementation status](implementation-status.md). Check the current branch and recent commits before relying on this snapshot.
 
 ## Where work stopped
 
-- The checkout was `development`, aligned with the local `origin/development` reference at `ac4fc5b`. PR #5 merged US00-04, including deployment mode changes. The last feature commit was `2e13d74`. There was an unrelated local edit to `.gitignore`. Preserve it if still present.
-- Local verification passed. No live Jenkins result or Taiga closure for the merge was confirmed. Check the actual revision before reporting what is deployed. Several branch jobs share the same development environment.
+- The checkout was `feature/us00-05-api-errors` based on `development` at `2694f73` (PR #6, handover documentation). PR #5 at `ac4fc5b` remains the last confirmed implementation merge. Preserve the unrelated local `.gitignore` change if still present.
+- US00-05 is Taiga story #18. Tasks #19, #20 and #21 cover API errors and correlation, logs and metrics, and automated checks respectively. The [backend guide](../backend-setup.md#diagnostics-and-build-checks) explains the shared library and separate MVC and WebFlux paths.
+- The 10 passing Java tests used Spring Boot 4.2.0. Commit `9e80d90` upgraded the parent to 4.2.1. The developer chose to verify that patch in Jenkins. Confirm the tested revision, merge, deployment and Taiga status separately. A successful branch job can replace the shared development environment.
 - The [Jenkins guide](../jenkins.md#choosing-a-deployment-mode) covers full and minimal modes. The gateway starts in full mode. Nginx still sends API traffic to Core Banking at `backend:8081`. Keycloak has a database reserved. Its server and login flows remain planned.
 - Before a live rollout, confirm the role password setup described in the [environment guide](../jenkins.md#environment-files). The helper was tested on temporary files. Leave private settings and existing volumes alone.
 
+## Practical notes
+
+- During authorized testing, use the [Windows Docker checks](../docker-setup.md#check-docker-access). The host CLI reached Docker Engine 29.10.1 and Compose v5.8.1 even though the restricted shell could not find Docker. Versions may change between sessions.
+- The backend has five executable services and one shared library. If VS Code reports a missing common-web artifact, follow the [Maven and IDE steps](../backend-setup.md#run-one-service). The developer confirmed the warning cleared. Keep the library out of the six-image release.
+- Use the [local check guide](testing-strategy.md#local-backend-checks) for test selection. Commit each focused change as it becomes ready on the agreed branch. The developer manages branch operations and pushes by default.
+
 ## Next discussion
 
-Read [US00-05 Standardize API errors and diagnostics](taiga-backlog.md#us00-05-standardize-api-errors-and-diagnostics), the [REST failure contract](../03-architecture/rest-api-standard.md#failures), [non-functional requirements](../02-requirements/non-functional-requirements.md) and [backend structure](../03-architecture/decisions/0003-backend-structure.md).
+Check for newer US00-05 evidence first. The proposed next story is [US00-06 Run only required services](taiga-backlog.md#us00-06-run-only-required-services). Review the [local deployment design](../03-architecture/local-deployment.md) against [local Compose](../../infrastructure/compose.yml) and the [Jenkins deployment configuration](../../infrastructure/compose.prod.yml).
 
-1. Inspect the current error handlers, logging configuration, Actuator exposure and build checks. Compare the reactive gateway with the four Spring MVC applications.
-2. Propose how to return RFC 9457 Problem Details, propagate correlation IDs and redact sensitive data across both web stacks. Explain which tests will demonstrate consistent errors and safe logs.
-3. Cover the remaining story tasks for health metrics, formatting and architecture checks. Confirm scope with the developer and obtain actual Taiga references for the story and its three tasks before committing.
-
-No US00-05 branch or task IDs were confirmed at handover. US00-06 follows and covers local selective startup. Reassess both against the latest checkout.
+Plan local profiles, isolated examples and PowerShell helpers for container and IDE runs. Verify routing and volume persistence across restart with disposable resources. Account for host port 8080 being used by local Core and the standalone Gateway. Obtain actual Taiga references before committing. No US00-06 branch or task IDs were confirmed.
 
 ## Prompt for a new thread
 

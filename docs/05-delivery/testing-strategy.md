@@ -11,6 +11,24 @@ Follow the [quality targets and execution plan](../02-requirements/non-functiona
 | On demand | Playwright, axe-core, keyboard checks and separate user contexts | [Browser journeys](../03-architecture/frontend-verification.md), including maker-checker and cross-customer denial |
 | On demand and before the portfolio release | k6, optional metrics and traces, controlled dependency stops | [Capacity and recovery results](../03-architecture/technology-validation.md) including peak resource use |
 
+## Local backend checks
+
+Run the relevant command from the repository root in PowerShell after implementation is authorized. On the 8 GB host, run the heavier checks sequentially.
+
+| Purpose | Command | Scope |
+|---|---|---|
+| Check shared diagnostics and the reactive gateway | `.\backend\mvnw.cmd -f backend/pom.xml -pl libraries/common-web,api-gateway -am verify` | Builds dependencies and runs the selected tests and quality checks without PostgreSQL |
+| Run the Jenkins backend verification step | `.\infrastructure\verify-backend.ps1` | Uses [Docker Engine](../docker-setup.md#check-docker-access) for disposable PostgreSQL, Maven clean verify, restart, repeat provisioning, permission and migration checks |
+| Check the Docker source build | `docker build --target build --build-arg SERVICE=core-banking-service --output=type=cacheonly backend` | Compiles Core and its dependencies inside Docker without starting the runtime image |
+| Simulate image builds, scans and publishing | `groovy infrastructure/tests/ciTest.groovy` | Requires a compatible Groovy CLI. Uses simulated Jenkins steps |
+| Simulate deployment and rollback | `.\infrastructure\tests\deployTest.ps1` | Uses simulated Docker and HTTP calls |
+
+If the Groovy CLI is missing, the US00-05 simulation also passed with a cached Groovy 2.4.16 JAR. When that JAR is available, set `$jar` to its full path and run `java -cp $jar groovy.ui.GroovyMain infrastructure/tests/ciTest.groovy`.
+
+Use [standalone Maven setup](../backend-setup.md#run-one-service) for individual service launches. Maven offline mode (`-o`) requires cached dependencies, including the selected Spring Boot patch. A successful install with `-DskipTests` only establishes artifact availability.
+
+Check the current command exit status and reactor summary. Match Surefire reports in each module's `target/surefire-reports` to the run before reporting counts. A failure in an early module may leave old reports in later modules. Record the tested revision or working tree changes and any checks left to Jenkins.
+
 ## Regression scenarios
 
 1. Submit an application, correct it, verify it as an officer and approve as a different manager. Lose the first account response and recover one account.
