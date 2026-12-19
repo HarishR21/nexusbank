@@ -1,0 +1,30 @@
+# Implementation status
+
+For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
+
+Last reviewed on 19 December 2026 against `development` at `ac4fc5b`. The current epic is **E00 Engineering foundation**. The next planned story is [US00-05](taiga-backlog.md#us00-05-standardize-api-errors-and-diagnostics).
+
+This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
+
+## E00 Engineering foundation
+
+| Story | Taiga references | Evidence | Remaining work |
+| --- | --- | --- | --- |
+| US00-01 Establish the build baseline | Unconfirmed | Developer reported working Java 25, Maven, Node 24, npm, Docker, Compose and Git, successful local startup and passing backend and frontend pipeline tests. | No separate story merge identified. |
+| US00-02 Introduce the Maven parent | Story #6 | PR #3 merged as `ea15744`. The [parent POM](../../backend/pom.xml) and Core Banking module were introduced in `9c5a21e`. | Parent build exercised again in US00-04. |
+| US00-03 Create service skeletons | Story #10, tasks #11–13 | PR #4 merged as `1f9f4ad`. Five Spring applications, independent images, health checks and six-image Jenkins publishing logic. | Live publication of the latest revision is unverified. |
+| US00-04 Isolate service databases | Story #14, tasks #15–17 | PR #5 merged as `ac4fc5b`. Database roles, four Flyway histories, Keycloak database ownership and Jenkins deployment modes. | Live pipeline and deployment results for the merge are unconfirmed. |
+| US00-05 Standardize API errors and diagnostics | Unconfirmed | Next planned work. Existing Actuator endpoints provide a starting point. | Problem Details, correlation IDs, redacted structured logs, health metrics and automated checks. |
+| US00-06 Run only required services | Unconfirmed | Jenkins supports full and minimal deployments. Local Compose still runs the frontend, Core Banking and PostgreSQL with one-shot provisioning. | Review local profiles, IDE and container launch helpers, routing and persistence after restart. |
+
+E01–E14 remain planned in this snapshot. Existing portal and backend scaffolding does not establish completion of their business workflows.
+
+## Verification recorded during implementation
+
+- **US00-03** — The packaged JAR hashes matched Maven output. All five Java images started individually. A local Trivy check reused eight common layers when scanning a second service. The [Groovy tests](../../infrastructure/tests/ciTest.groovy) exercise pipeline helpers using simulated Jenkins steps.
+- **US00-04** — [Backend verification](../../infrastructure/verify-backend.ps1) passed six Java tests, including a denied Core-to-Customer connection. After restarting disposable PostgreSQL and repeating provisioning, SQL checks covered 45 role/database combinations and four migration histories.
+- **Deployment** — An isolated Docker project ran all six application images plus PostgreSQL. Both portal and service health checks passed. A simulated portal outage triggered recovery to minimal mode. [Deployment tests](../../infrastructure/tests/deployTest.ps1) also cover the previous Core port and repository. The Docker exercise used local images and a repackaged frontend with the updated Nginx configuration. It skipped registry pulls. Production Compose configuration was validated without deploying production.
+
+## Maintaining this record
+
+After each story, update its row with the actual Taiga references, implementation state, merge evidence, checks performed and outstanding issues. Add an epic section when work begins there. Keep local tests, Jenkins results, deployment evidence and Taiga closure distinct. Record the tested revision and environment when available. Refresh the [handover](session-handover.md) when the next thread needs a new starting point.
