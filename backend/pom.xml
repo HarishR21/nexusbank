@@ -15,6 +15,7 @@
 	<name>NexusBank Parent</name>
 
 	<modules>
+		<module>libraries/common-web</module>
 		<module>api-gateway</module>
 		<module>core-banking-service</module>
 		<module>customer-service</module>

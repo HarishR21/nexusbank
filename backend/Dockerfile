@@ -3,6 +3,8 @@ WORKDIR /app
 COPY .mvn .mvn
 COPY --chmod=755 mvnw .
 COPY pom.xml .
+COPY libraries/common-web/pom.xml libraries/common-web/
+COPY libraries/common-web/src libraries/common-web/src
 COPY api-gateway/pom.xml api-gateway/
 COPY core-banking-service/pom.xml core-banking-service/
 COPY customer-service/pom.xml customer-service/

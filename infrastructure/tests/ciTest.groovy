@@ -10,6 +10,7 @@ def batches = []
 def ids = [:]
 def names = ci.applicationNames()
 def modules = new File('backend/pom.xml').text.findAll(/<module>(.*?)<\/module>/) { match, name -> name }
+modules = modules.findAll { !it.startsWith('libraries/') }
 assert names.sort(false) == (modules + ['frontend']).sort(false)
 
 ci.binding.variables.putAll([
