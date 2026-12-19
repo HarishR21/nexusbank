@@ -1,6 +1,22 @@
 spring:
   application:
     name: payment-simulator
+  datasource:
+    url: jdbc:postgresql://${DB_ENDPOINT}/nexusbank_payment
+    username: payment_user
+    password: ${PAYMENT_USER_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    default-schema: migration
+    create-schemas: false
+    validate-on-migrate: true
+    clean-disabled: true
+    user: payment_migrator
+    password: ${PAYMENT_MIGRATOR_PASSWORD}
+    locations: classpath:db/migration
 
 server:
   port: ${SERVER_PORT:8084}

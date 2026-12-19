@@ -50,7 +50,14 @@ foreach ($name in 'dev', 'prod') {
 | `.env.dev` | [.env.dev.example](../infrastructure/.env.dev.example) | Shared development database |
 | `.env.prod` | [.env.prod.example](../infrastructure/.env.prod.example) | Production database |
 
-Set `POSTGRES_DB`, `POSTGRES_USER` and a nonempty `POSTGRES_PASSWORD` in each file. Use different passwords. Keep existing production values if the database is already initialized. Editing a file alone does not change credentials in an existing PostgreSQL volume. Keep actual files out of Git.
+Set `POSTGRES_DB`, `POSTGRES_USER` and a nonempty `POSTGRES_PASSWORD` in each file. Add all nine service role password entries from the matching template before deploying this revision. Use distinct secrets per role and environment. Keep existing production values if the database is already initialized. Editing a file alone does not change credentials in an existing PostgreSQL volume. Keep actual files out of Git.
+
+From the same PowerShell session, populate missing service passwords once per environment. Keep administrator credentials unchanged. The helper skips existing nonempty entries and prints only a count.
+
+```powershell
+.\infrastructure\set-service-passwords.ps1 -Path (Join-Path $config '.env.dev')
+.\infrastructure\set-service-passwords.ps1 -Path (Join-Path $config '.env.prod')
+```
 
 Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can stay. The deployment script supplies the Spring profile and ports. Both jobs use [compose.prod.yml](../infrastructure/compose.prod.yml) with distinct networks and database volumes. Local Docker and the test database use separate Compose files.
 
@@ -59,7 +66,7 @@ Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can s
 | Stage | What Jenkins does | What it achieves |
 | --- | --- | --- |
 | Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties all six images to one revision. |
-| Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs Maven clean verify with the test profile, then removes the test container and volume. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
+| Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs [verification](../infrastructure/verify-backend.ps1) with disposable credentials, restarts PostgreSQL, checks database isolation and removes the test cluster. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
 | Frontend Tests | Runs npm ci and both Angular test suites in parallel with the backend stage. | Checks both portals against the locked dependencies. Jenkins publishes JUnit results and archives Vitest and JaCoCo coverage for review. |
 | Dependency Scan | Trivy checks repository dependencies for known vulnerabilities. | Development reports HIGH and CRITICAL findings. Production blocks on either severity. |
 | Build Images | Builds six images in batches with `docker build --pull`. BuildKit packages each verified Maven JAR. Both portals share one image. | Checks for updates to each base image tag before packaging the tested revision. |
@@ -84,7 +91,23 @@ Both jobs publish the same 12-character revision tag to these Docker Hub reposit
 
 Enable BuildKit on the agent. Each job builds and pushes at most two images concurrently per stage. Set the Jenkins environment variable `NEXUSBANK_IMAGE_PARALLELISM=1` to serialize both stages on a memory-constrained host. Separate jobs can still overlap.
 
-Deployment currently runs the frontend, Core Banking (Compose service `backend`) and PostgreSQL. The other four service images are published for later integration. Keep the previous `harishr21/nexusbank-backend` image available for rollback during the transition.
+## Choosing a deployment mode
+
+Both jobs default to `DEPLOY_MODE=full`. Use **Build with Parameters** and select `minimal` for a lighter run. The choice applies to that build. Both modes still test, scan and publish all six images. Production approval shows the revision and mode.
+
+| Component | Container port | Minimal | Full |
+| --- | --- | --- | --- |
+| PostgreSQL | 5432 | Yes | Yes |
+| Core Banking (backend) | 8081 | Yes | Yes |
+| Frontend | 4200 and 4201 | Yes | Yes |
+| Customer Service | 8082 | | Yes |
+| Notification Service | 8083 | | Yes |
+| Payment Simulator | 8084 | | Yes |
+| API Gateway | 8080 | | Yes |
+
+Only the two frontend ports are published on loopback. Nginx sends `/api/` requests to Core Banking until gateway routing is implemented. Keycloak has a database reserved for later integration.
+
+PostgreSQL starts first. The provisioning container must finish successfully before Core starts. Once Core is healthy, the frontend and Customer Service can start. The full Compose profile then starts Notification, Payment Simulator and Gateway in order. The sequence limits concurrent JVM startup on the 8 GB host. Each Java container has a 448 MiB memory limit and a 192 MiB maximum heap. Review these limits as workloads grow. Switching to minimal removes the four extra application containers and retains the database volume.
 
 Run `groovy infrastructure/tests/ciTest.groovy` from the repository root to check batching, scan reuse and publication with mocked Jenkins steps.
 
@@ -114,8 +137,10 @@ If Flyway reports `invalid value for parameter "TimeZone": "Asia/Calcutta"`, Pos
 
 ## Deployment checks and recovery
 
-The script records the running application image tags before pulling the new pair. An incomplete or mismatched running pair stops deployment for inspection. Compose waits up to 180 seconds for readiness. The script then checks both portal titles over the published HTTP ports and requests Spring Actuator health from inside the frontend container. The expected status is `UP`.
+The script records the running mode, revision, Core repository and port before pulling the selected images. It stops if the running applications form a partial set or use different revisions. Compose checks readiness with a wait timeout of 900 seconds for full and 300 seconds for minimal. Jenkins checks both portal titles and requests Actuator health from each selected Java application through the frontend container. Every response must report `UP`.
 
-If startup or a smoke test fails, the script tries to restore the previous matching pair of images and runs the checks again. **The build remains failed even if recovery succeeds.** Check the console log for the restored revision. A first deployment, same-revision retry or interrupted agent may require manual recovery.
+On failure the script attempts to restore the previous mode and revision, including the legacy Core repository and port when applicable. It repeats the checks and leaves the build failed even if recovery succeeds. Keep the previous images available. A first deployment, interrupted rollout or retry of the same configuration may require manual recovery.
+
+Run `.\infrastructure\tests\deployTest.ps1` from the repository root to exercise both modes, failure handling and rollback with simulated Docker and HTTP responses.
 
 Rollback covers application images only. Keep old images available, use backward-compatible database migrations and maintain backups. Never remove a deployment volume to fix an application rollout.

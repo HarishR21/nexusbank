@@ -15,11 +15,12 @@ Set-Location infrastructure
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set a nonempty local password in `.env` for `POSTGRES_PASSWORD`. Keep the example values for `POSTGRES_DB` and `POSTGRES_USER` or choose your own before the first start. Compose supplies these values to PostgreSQL and the Spring Boot dev profile. Keep `.env` out of Git.
+Set an administrator password in `.env` for a fresh installation. The helper below generates missing role passwords. For an existing volume, retain the original `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` and let the helper add the nine new entries from [.env.example](../infrastructure/.env.example). Keep secrets out of Git. The one-shot `provision` container connects to the same PostgreSQL server on startup, creates missing [service databases](backend-setup.md#database-ownership) and reapplies the configured role passwords. Exit code zero is expected. Core Banking waits for it to finish.
 
 Run all remaining commands from `infrastructure/`.
 
 ```powershell
+.\set-service-passwords.ps1 -Path .env
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
@@ -48,12 +49,12 @@ docker build --build-arg SERVICE=customer-service -t nexusbank/customer-service:
 .\test-backend-images.ps1
 ```
 
-The smoke test builds the images sequentially, starts disposable PostgreSQL and runs each service separately on a random loopback host port. It checks the production profile's health endpoint and cleans up its own containers and test volume. Images remain local. To retest those same images without rebuilding, use `-SkipBuild`. The regular Compose stack still runs Core Banking on port 8080. Individual images use the [standalone ports](backend-setup.md).
+The smoke test builds the images sequentially, starts disposable PostgreSQL and runs each service separately on a random loopback host port. It checks the production profile's health endpoint and cleans up its own containers and test volume. Images remain local. To retest those same images without rebuilding, use `-SkipBuild`. Local Compose maps host port 8080 to Core Banking on container port 8081. [Jenkins deployment modes](jenkins.md#choosing-a-deployment-mode) use a separate Compose file. Individual images use the [standalone ports](backend-setup.md).
 
 To inspect the database from PowerShell, run the following and use `\q` to exit.
 
 ```powershell
-docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d nexusbank_core'
 ```
 
 ## Everyday commands
@@ -77,5 +78,5 @@ docker compose up -d
 ## Troubleshooting
 
 - If a port is busy, stop the local process using 4200, 4201 or 8080 and retry startup.
-- If the backend stays unavailable, inspect `docker compose logs --tail 100 backend postgres`. PostgreSQL initializes credentials only on an empty volume. Changing `.env` alone cannot change an existing database password. Restore the original settings or update the database role and configuration together.
+- If the backend stays unavailable, inspect `docker compose logs --tail 100 backend postgres`. PostgreSQL initializes credentials only on an empty volume. Changing `.env` alone cannot change the existing administrator password. Restore the original settings or update the database role and configuration together.
 - The named volume `postgres_data` survives shutdown. **Running `docker compose down -v` deletes the database volume and its data.** Only use it for a deliberate reset of disposable local data.

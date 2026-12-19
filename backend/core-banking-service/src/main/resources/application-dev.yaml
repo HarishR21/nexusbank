@@ -1,9 +1,4 @@
 spring:
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/nexusbank}
-    username: ${DB_USERNAME:nexusbank}
-    password: ${DB_PASSWORD}
-
   jpa:
     show-sql: true
 
