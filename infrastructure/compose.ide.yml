@@ -1,0 +1,5 @@
+# Only host-run applications need PostgreSQL published outside the Compose network.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1::5432"

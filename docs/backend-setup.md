@@ -54,6 +54,8 @@ Maven verify checks Java imports, trailing whitespace and final newlines with Sp
 
 ## Run one service
 
+For a persistent local development database and a debugger on loopback, use the [IDE helper](docker-setup.md#run-one-service-with-an-ide). It builds the selected service with its library in the Maven reactor. The standalone commands below use the installed library and can instead run with disposable PostgreSQL.
+
 Import the whole backend parent in your IDE. A reactor build with `-am` builds dependencies together. A single-module Maven launch needs the parent and shared JAR installed in the local Maven repository. From the repository root run this once and repeat after changing common-web.
 
 ```powershell

@@ -1,6 +1,6 @@
 # Run NexusBank with Docker Compose
 
-These instructions cover the current three-service stack. See the [local deployment design](03-architecture/local-deployment.md) for proposed profiles and the [validation plan](03-architecture/technology-validation.md) for future integration checks.
+Local development supports both Angular portals and five Spring services. Plain Compose starts the portals, Core Banking and PostgreSQL with one-shot provisioning. For a smaller run see [selective startup](#selective-startup).
 
 ## Check Docker access
 
@@ -39,6 +39,40 @@ docker compose ps
 
 The first build can take several minutes. PostgreSQL should become healthy before the backend starts. Allow Spring Boot a few more seconds to finish startup.
 
+## Selective startup
+
+From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the local `.env` prepared above. The helper uses the default project name `infrastructure` and its existing PostgreSQL volume. It runs Compose operations with a parallelism limit of one and waits for health checks. These examples are separate choices.
+
+| Command | What starts on a stopped stack |
+|---|---|
+| `.\local.ps1 -Profile infra` | PostgreSQL alone |
+| `.\local.ps1 -Profile minimal -Build` | Rebuild Core and both portals, then start them with PostgreSQL and provisioning |
+| `.\local.ps1 -Profile frontend` | Same selection as minimal because Nginx depends on Core |
+| `.\local.ps1 -Profile banking` | Core, Customer Service, Gateway and database prerequisites |
+| `.\local.ps1 -Profile payments,communications` | Payment Simulator, Notification Service and database prerequisites |
+| `.\local.ps1 -Service api-gateway` | Gateway alone, without PostgreSQL |
+| `.\local.ps1 -Service customer-service,backend` | Customer Service, Core and database prerequisites |
+| `.\local.ps1 -Profile full` | All five Java applications, both portals and database prerequisites |
+| `.\local.ps1 -Down` | Remove this local project's containers and network, retaining the volume |
+
+The helper passes explicit service targets. Raw Compose profiles are additive. For example, `docker compose --profile payments up -d` includes the default stack, while `.\local.ps1 -Profile payments` requests only the simulator and its dependencies. Raw Compose supports banking, payments, communications and full. Use `-Build` to rebuild selected applications after source changes.
+
+Starting another selection leaves earlier services running. Use `-Down` before narrowing the selection or switching between host and container workflows. The helper targets the standard local project. If you use a custom Compose project name, keep managing it explicitly with Compose to avoid creating a second volume. Jenkins development and production projects use separate files and volumes.
+
+### Run one service with an IDE
+
+From `infrastructure/` with Java 25 available, run the following in a separate PowerShell session.
+
+```powershell
+.\local.ps1 -IdeService customer-service
+```
+
+The helper starts PostgreSQL on a Docker-assigned loopback port, runs provisioning, sets the selected service's database settings and JVM time zone (UTC) and builds its JAR with Maven and the shared library. It skips tests for startup. The Gateway requires no database. The helper refuses to duplicate a running service container. Use `backend` for Core Banking.
+
+Attach the IDE's Java debugger to `127.0.0.1:5005`. Check `http://127.0.0.1:8082/actuator/health` for Customer Service. Host processes use the [standalone service ports](backend-setup.md), so keep 8080 free for a host Gateway. Stop Java with Ctrl+C and run `.\local.ps1 -Down` to stop PostgreSQL. The host service runs independently of Nginx. Portal traffic still targets containerized Core.
+
+For a custom foreground launcher use `-Run { param($module) ... }`. The callback receives the Maven module name and inherits the temporary settings. The helper restores the original environment after the callback returns. Avoid printing environment variables or resolved Compose configuration.
+
 ## Verify the services
 
 | Address | Expected result |
@@ -47,7 +81,22 @@ The first build can take several minutes. PostgreSQL should become healthy befor
 | [Employee portal](http://127.0.0.1:4201/) | EmployeePortal |
 | [Backend health](http://127.0.0.1:8080/actuator/health) | Status UP |
 
+Optional container ports default to 8085 for Gateway, 8082 for Customer, 8083 for Notification and 8084 for Payment Simulator. Change the `LOCAL_*` loopback ports in the local settings if needed. Internal service ports stay fixed.
+
 One Nginx container serves both portals. It forwards requests under `/api/` to Spring Boot with the path intact. Use relative API URLs in Angular. The backend connects to PostgreSQL at `postgres:5432` on the Compose network.
+
+## Test selective startup
+
+From `infrastructure/`, run the checks separately.
+
+```powershell
+.\tests\localSelectionTest.ps1
+.\tests\localTest.ps1
+```
+
+The first script simulates Docker. The second requires Docker, Java 25 and curl.exe on Windows. It generates an isolated project, credentials and loopback ports, checks both portal titles and verifies that Core returns the same correlation ID through both Nginx listeners. The missing test URL intentionally returns a 404 problem response.
+
+The smoke test creates a synthetic row, recreates the stack with its volume retained and checks the row again after starting Core on the host. It uses the IDE callback with the JAR copied from the test image. The default Maven packaging command and debugger attachment are separate manual checks. Cleanup removes the test project, its volume, locally built test images and temporary JAR.
 
 ## Build independent service images
 
@@ -80,7 +129,7 @@ docker compose logs -f backend
 docker compose up --build -d
 
 # Remove containers and keep the database volume
-docker compose down
+docker compose --profile full down
 
 # Start again using existing images
 docker compose up -d

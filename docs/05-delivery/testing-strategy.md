@@ -20,6 +20,8 @@ Run the relevant command from the repository root in PowerShell after implementa
 | Check shared diagnostics and the reactive gateway | `.\backend\mvnw.cmd -f backend/pom.xml -pl libraries/common-web,api-gateway -am verify` | Builds dependencies and runs the selected tests and quality checks without PostgreSQL |
 | Run the Jenkins backend verification step | `.\infrastructure\verify-backend.ps1` | Uses [Docker Engine](../docker-setup.md#check-docker-access) for disposable PostgreSQL, Maven clean verify, restart, repeat provisioning, permission and migration checks |
 | Check the Docker source build | `docker build --target build --build-arg SERVICE=core-banking-service --output=type=cacheonly backend` | Compiles Core and its dependencies inside Docker without starting the runtime image |
+| Check service selection | `.\infrastructure\tests\localSelectionTest.ps1` | Simulates Compose calls and checks the selected targets, environment restoration on failure and volume-preserving shutdown |
+| Exercise selective startup and restart | `.\infrastructure\tests\localTest.ps1` | Builds Core and both portals in a disposable Compose project, checks proxy routing and volume reuse, and starts the same Core JAR on the host. Requires Java 25 and curl.exe |
 | Simulate image builds, scans and publishing | `groovy infrastructure/tests/ciTest.groovy` | Requires a compatible Groovy CLI. Uses simulated Jenkins steps |
 | Simulate deployment and rollback | `.\infrastructure\tests\deployTest.ps1` | Uses simulated Docker and HTTP calls |
 
