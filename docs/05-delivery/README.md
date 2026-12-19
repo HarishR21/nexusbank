@@ -4,6 +4,8 @@ Discussion 34 · Planning baseline for NexusBank v1.0.0. The repository contains
 
 | Task | Guide |
 |---|---|
+| Review completed work and verification evidence | [Implementation status](implementation-status.md) |
+| Resume work in a new thread | [Session handover](session-handover.md) · [Working agreement](../../AGENTS.md) |
 | Choose the next feature and understand its dependencies | [Implementation roadmap](implementation-roadmap.md) |
 | Create epics, user stories and tasks in Taiga | [Taiga backlog](taiga-backlog.md) |
 | Check what a version should demonstrate | [Release milestones](release-milestones.md) |
