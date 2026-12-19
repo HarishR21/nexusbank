@@ -1,3 +1,30 @@
+x-java: &java
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  mem_limit: 448m
+  healthcheck:
+    # The Temurin runtime includes Bash but no curl or wget.
+    test:
+      - CMD
+      - bash
+      - -ec
+      - |
+        exec 3<>/dev/tcp/127.0.0.1/$$SERVER_PORT
+        printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+        read -r protocol status rest <&3
+        [[ $$status == 200 ]]
+    interval: 10s
+    timeout: 5s
+    start_period: 45s
+    retries: 12
+
+x-spring: &spring
+  SPRING_PROFILES_ACTIVE: dev
+  JAVA_TOOL_OPTIONS: "-Xms32m -Xmx192m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+
 services:
   provision:
     extends:
@@ -6,30 +33,101 @@ services:
 
   frontend:
     build: ../frontend
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          wget -q -O /dev/null http://127.0.0.1:4200/
+          && wget -q -O /dev/null http://127.0.0.1:4201/
+      interval: 5s
+      timeout: 5s
+      retries: 12
     ports:
-      - "127.0.0.1:4200:4200"
-      - "127.0.0.1:4201:4201"
+      - "127.0.0.1:${LOCAL_CUSTOMER_PORT:-4200}:4200"
+      - "127.0.0.1:${LOCAL_EMPLOYEE_PORT:-4201}:4201"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+        restart: true
 
   backend:
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    <<: *java
     build: ../backend
     ports:
-      - "127.0.0.1:8080:8081"
+      - "127.0.0.1:${LOCAL_CORE_API_PORT:-8080}:8081"
     environment:
+      <<: *spring
       SERVER_PORT: 8081
-      SPRING_PROFILES_ACTIVE: dev
       DB_ENDPOINT: postgres:5432
       CORE_USER_PASSWORD: ${CORE_USER_PASSWORD:?Set CORE_USER_PASSWORD}
       CORE_MIGRATOR_PASSWORD: ${CORE_MIGRATOR_PASSWORD:?Set CORE_MIGRATOR_PASSWORD}
-    depends_on:
+    depends_on: &database
       provision:
         condition: service_completed_successfully
+
+  customer-service:
+    <<: *java
+    profiles: [banking, full]
+    build:
+      context: ../backend
+      args:
+        SERVICE: customer-service
+    ports:
+      - "127.0.0.1:${LOCAL_CUSTOMER_API_PORT:-8082}:8082"
+    environment:
+      <<: *spring
+      SERVER_PORT: 8082
+      DB_ENDPOINT: postgres:5432
+      CUSTOMER_USER_PASSWORD: ${CUSTOMER_USER_PASSWORD:?Set CUSTOMER_USER_PASSWORD}
+      CUSTOMER_MIGRATOR_PASSWORD: ${CUSTOMER_MIGRATOR_PASSWORD:?Set CUSTOMER_MIGRATOR_PASSWORD}
+    depends_on: *database
+
+  notification-service:
+    <<: *java
+    profiles: [communications, full]
+    build:
+      context: ../backend
+      args:
+        SERVICE: notification-service
+    ports:
+      - "127.0.0.1:${LOCAL_NOTIFICATION_API_PORT:-8083}:8083"
+    environment:
+      <<: *spring
+      SERVER_PORT: 8083
+      DB_ENDPOINT: postgres:5432
+      NOTIFICATION_USER_PASSWORD: ${NOTIFICATION_USER_PASSWORD:?Set NOTIFICATION_USER_PASSWORD}
+      NOTIFICATION_MIGRATOR_PASSWORD: ${NOTIFICATION_MIGRATOR_PASSWORD:?Set NOTIFICATION_MIGRATOR_PASSWORD}
+    depends_on: *database
+
+  payment-simulator:
+    <<: *java
+    profiles: [payments, full]
+    build:
+      context: ../backend
+      args:
+        SERVICE: payment-simulator
+    ports:
+      - "127.0.0.1:${LOCAL_PAYMENT_API_PORT:-8084}:8084"
+    environment:
+      <<: *spring
+      SERVER_PORT: 8084
+      DB_ENDPOINT: postgres:5432
+      PAYMENT_USER_PASSWORD: ${PAYMENT_USER_PASSWORD:?Set PAYMENT_USER_PASSWORD}
+      PAYMENT_MIGRATOR_PASSWORD: ${PAYMENT_MIGRATOR_PASSWORD:?Set PAYMENT_MIGRATOR_PASSWORD}
+    depends_on: *database
+
+  api-gateway:
+    <<: *java
+    profiles: [banking, full]
+    build:
+      context: ../backend
+      args:
+        SERVICE: api-gateway
+    ports:
+      - "127.0.0.1:${LOCAL_GATEWAY_API_PORT:-8085}:8080"
+    environment:
+      <<: *spring
+      SERVER_PORT: 8080
 
   postgres:
     image: postgres:17
