@@ -4,7 +4,7 @@ Discussion 33 · Accepted target for the Ryzen 5 5500U host with six cores, 8 GB
 
 ## Current and target topology
 
-The [development Compose file](../../infrastructure/compose.yml) and [deployment Compose file](../../infrastructure/compose.prod.yml) define frontend, backend and PostgreSQL. The [current Nginx configuration](../../frontend/nginx.conf) proxies /api/ to Core Banking on port 8080. All five application images can be [built and tested separately](../docker-setup.md#build-independent-service-images). The diagram and profiles describe the planned deployment after gateway integration.
+The [development Compose file](../../infrastructure/compose.yml) and [deployment Compose file](../../infrastructure/compose.prod.yml) define frontend, backend and PostgreSQL. The [current Nginx configuration](../../frontend/nginx.conf) proxies /api/ to Core Banking at `backend:8081`. Local Compose maps host port 8080 to that container port. Jenkins defaults to the full profile with all five applications. All five application images can be [built and tested separately](../docker-setup.md#build-independent-service-images). The diagram and profiles describe the planned deployment after gateway integration.
 
 ```mermaid
 flowchart TD

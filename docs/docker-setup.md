@@ -2,15 +2,26 @@
 
 These instructions cover the current three-service stack. See the [local deployment design](03-architecture/local-deployment.md) for proposed profiles and the [validation plan](03-architecture/technology-validation.md) for future integration checks.
 
-Start Docker Desktop in Linux container mode. You only need Docker with Compose and a network connection for the first build. The images build Java 25 and Angular applications inside Docker.
+## Check Docker access
+
+Use Windows PowerShell on the development host. The Windows Docker CLI connects to Docker Engine for Linux containers. Docker Desktop can provide this engine. The Windows workflow does not require a Docker CLI in the default WSL distribution.
+
+```powershell
+Get-Command docker
+docker context show
+docker version --format '{{.Server.Version}} ({{.Server.Os}})'
+docker compose version
+```
+
+Expect a Windows executable, the intended context, an Engine version with `linux` and a Compose version. Check the context before starting any resources. A missing command means the shell cannot find the CLI. A server connection error means the CLI is available but cannot reach the selected engine.
+
+A restricted Codex shell previously failed to find docker.exe even though host PowerShell could reach the engine. For authorized setup or testing, repeat these checks in the host PowerShell session with the required permission before suggesting a reinstall, changing Docker contexts or enabling WSL integration. The first image build needs network access to download dependencies.
 
 ## First run
 
-From the repository root in PowerShell, check Docker and create the local settings file if missing.
+After checking Docker, start at the repository root in PowerShell and create the local settings file if missing.
 
 ```powershell
-docker info
-docker compose version
 Set-Location infrastructure
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```

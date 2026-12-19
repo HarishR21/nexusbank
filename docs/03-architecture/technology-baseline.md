@@ -4,7 +4,7 @@
 
 | Layer | Evidence |
 |---|---|
-| Java 25, Spring Boot 4.2.0, Maven, MVC, WebFlux, validation, JPA, Flyway, Actuator, JaCoCo | [Maven parent](../../backend/pom.xml), [Gateway](../../backend/api-gateway/pom.xml) and [Core Banking](../../backend/core-banking-service/pom.xml) |
+| Java 25, Spring Boot 4.2.1, Maven, MVC, WebFlux, validation, JPA, Flyway, Actuator, Micrometer, structured JSON request logs, JaCoCo | [Maven parent](../../backend/pom.xml), [Gateway](../../backend/api-gateway/pom.xml) and [Core Banking](../../backend/core-banking-service/pom.xml) |
 | Angular 22, TypeScript 6, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
 | PostgreSQL 17, Docker Compose, Nginx | [Compose](../../infrastructure/compose.yml) and [proxy](../../frontend/nginx.conf) |
 | Jenkins and Docker image deployment | [Pipeline documentation](../jenkins.md) |
@@ -52,7 +52,7 @@ The [quality requirements](../02-requirements/non-functional-requirements.md#149
 |---|---|---|
 | Build and coverage | Maven verification, JaCoCo, Angular CLI tests with Vitest and V8 coverage, Jenkins test reports and security scans | Configured in the [build pipeline](../../infrastructure/ci.groovy) |
 | Java implementation | Lombok for boilerplate, MapStruct for compile-time DTO mapping | Planned |
-| Java quality | Spotless for formatting, Checkstyle for conventions, ArchUnit for dependency rules | Planned |
+| Java quality | Spotless for formatting, Checkstyle for conventions, ArchUnit for dependency rules | Configured in Maven verification |
 | Backend tests | JUnit Jupiter for tests, Mockito for collaborators, AssertJ for assertions and MockMvc for request and authorization checks | Selected for Spring Boot test suites |
 | Integration tests | Testcontainers for PostgreSQL, Kafka and Redis, WireMock for HTTP stubs, Awaitility for asynchronous assertions | Planned alongside existing Compose database tests |
 | Portal quality | ESLint for TypeScript and Angular, Prettier for formatting | Prettier is declared. ESLint and automated checks are planned |

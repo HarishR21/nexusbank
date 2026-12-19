@@ -4,7 +4,7 @@ Discussion 33 · Run small proofs of concept before implementing dependent featu
 
 ## Initial inventory
 
-The [backend POM](../../backend/pom.xml) selects Java 25 and Spring Boot 4.2.0. The [frontend workspace](../../frontend/package.json) selects Angular 22 and TypeScript 6. During planning the local tool inventory showed Java 25.0.5.0.3, Maven 3.10.0, Node.js 24.18.0, npm 11.16.0, Angular core 22.3.3, Angular CLI 22.3.1, TypeScript 6.0.3 and Vitest 5.1.2. Docker CLI was unavailable in the planning shell. The following integration and capacity checks remain pending.
+The [backend POM](../../backend/pom.xml) selects Java 25 and Spring Boot 4.2.1. The [frontend workspace](../../frontend/package.json) selects Angular 22 and TypeScript 6. During planning the local tool inventory showed Java 25.0.5.0.3, Maven 3.10.0, Node.js 24.18.0, npm 11.16.0, Angular core 22.3.3, Angular CLI 22.3.1, TypeScript 6.0.3 and Vitest 5.1.2. Docker CLI was unavailable in the planning shell. The following integration and capacity checks remain pending.
 
 ## Incremental checks
 

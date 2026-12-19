@@ -48,7 +48,9 @@ The [technology baseline](docs/03-architecture/technology-baseline.md) distingui
 
 The [Jenkins pipeline](infrastructure/ci.groovy) runs Maven verification against a disposable PostgreSQL cluster and tests both Angular portals. It collects JaCoCo and Vitest coverage reports, builds and scans five service images and one shared frontend image, then publishes them to Docker Hub. Both Jenkins jobs default to [full deployment](docs/jenkins.md#choosing-a-deployment-mode). Choose `DEPLOY_MODE=minimal` for Core Banking, the frontend and PostgreSQL only.
 
-Planned additions include Lombok and MapStruct for Java development, Spotless, Checkstyle and ArchUnit for code quality, and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
+The [backend diagnostics guide](docs/backend-setup.md#diagnostics-and-build-checks) covers shared API errors, request correlation, structured logs, Micrometer and the Spotless, Checkstyle and ArchUnit checks.
+
+Planned additions include Lombok and MapStruct for Java development and Testcontainers, WireMock and Awaitility for integration tests. The frontend plan pairs ESLint and Prettier with Angular Testing Library and Playwright. Resource-intensive k6 and SonarQube analyses will run on demand.
 
 See the [test execution plan and coverage targets](docs/02-requirements/non-functional-requirements.md#test-execution-plan) and [tooling status](docs/03-architecture/technology-baseline.md#engineering-and-test-tooling). Coverage targets are advisory during initial development.
 

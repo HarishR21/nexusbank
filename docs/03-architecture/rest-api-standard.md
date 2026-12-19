@@ -44,6 +44,8 @@ For transactions, large ledgers, audit and notification history use an opaque cu
 
 ## Failures
 
+The implemented foundation accepts one UUID in `X-Correlation-ID`, replaces absent, malformed or repeated values and returns the ID in the response header and problem body. Generic failures use `API_` followed by the HTTP status name, for example `API_BAD_REQUEST`. The instance is a UUID URN to avoid echoing request data. Domain codes below are planned.
+
 Use RFC 9457 Problem Details with Spring `ProblemDetail`, centralized `@RestControllerAdvice` and `application/problem+json`. Provide a stable module code for client behavior. Use prefixes such as ACC, TRF, IAM, RSK and FIN. Exclude stack traces, internal queries, raw submitted secrets and confidential risk signals.
 
 ```json
