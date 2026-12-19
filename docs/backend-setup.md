@@ -1,6 +1,6 @@
 # NexusBank backend setup
 
-The [parent POM](../backend/pom.xml) builds five executable Spring Boot applications. Run the shared Maven Wrapper from `backend/`. Each main class lives under `tech.harishr.nexusbank` in the package shown below.
+The [parent POM](../backend/pom.xml) builds five executable Spring Boot 4.2.1 applications. Run the shared Maven Wrapper from `backend/`. Each main class lives under `tech.harishr.nexusbank` in the package shown below.
 
 | Maven module | Entry point under the base package | Standalone port | Runtime |
 |---|---|---:|---|
@@ -83,7 +83,7 @@ The backend was generated with [Spring Initializr](https://start.spring.io/). Th
 | --- | --- |
 | Project | Maven |
 | Language | Java |
-| Spring Boot | 4.2.0 |
+| Spring Boot at project creation | 4.2.0 |
 | Group | `tech.harishr` |
 | Artifact and application name | `nexusbank` |
 | Package name | `tech.harishr.nexusbank` |
