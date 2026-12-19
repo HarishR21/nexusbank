@@ -36,7 +36,31 @@ Each environment runs a single PostgreSQL server. The original `POSTGRES_DB` rem
 
 Each service database revokes the default public connection privilege and allows its own accounts. Flyway uses the migration account and stores its history in `migration.flyway_schema_history`. The application datasource uses the runtime role. The first migration grants usage on domain schemas. Grant only the required table and sequence privileges in future migrations. Follow [ADR 0009](03-architecture/decisions/0009-migrations-and-initialization.md) for naming and sequencing. Keycloak will manage its own tables when deployed. The gateway requires no database.
 
+## Diagnostics and build checks
+
+All five services use [common-web](../backend/libraries/common-web). The four MVC applications import MvcDiagnostics. The WebFlux gateway has a separate GatewayDiagnostics filter. The shared library declares MVC as optional so the gateway stays reactive.
+
+Send one canonical UUID in `X-Correlation-ID` or let the service generate one. The response header, Problem Details body and HTTP completion log use the same ID. Use the injected internal RestClient or WebClient builder for propagation. A correlation ID carries no authorization or idempotency guarantees. Gateway routing is still pending.
+
+With local Compose running, use a missing route to exercise the contract.
+
+```powershell
+curl.exe -i -H "X-Correlation-ID: a38c40c1-9127-4e39-82ee-9496882bd435" http://127.0.0.1:8080/api/v1/missing
+```
+
+Expect HTTP 404, application/problem+json and code API_NOT_FOUND. Inspect the corresponding JSON event for status and durationMs. Raw request paths, query strings, free-form messages and exception text are excluded. For other log events use the logger, severity and exception class to locate failures. Java container logs rotate at 10 MB with three files. Actuator exposes health and info only. Micrometer collects HTTP counts and timings in-process without a monitoring stack.
+
+Maven verify checks Java imports, trailing whitespace and final newlines with Spotless, enforces Checkstyle rules and exercises an ArchUnit boundary with a deliberately invalid test fixture. Run `.\mvnw.cmd spotless:apply` from backend to apply formatting.
+
 ## Run one service
+
+Import the whole backend parent in your IDE. A reactor build with `-am` builds dependencies together. A single-module Maven launch needs the parent and shared JAR installed in the local Maven repository. From the repository root run this once and repeat after changing common-web.
+
+```powershell
+.\backend\mvnw.cmd -f backend/pom.xml -pl libraries/common-web -am install
+```
+
+If VS Code reports a missing `tech.harishr:common-web` artifact, open the repository root and run **Java: Import Java Projects into Workspace** from the Command Palette. Check that Java Projects contains `common-web` from `backend/libraries/common-web/pom.xml`. Run **Java: Reload Projects** to refresh the five service dependencies.
 
 For a disposable standalone session, run from the repository root. The helper sets the endpoint and passwords for the duration of the command. Stop with Ctrl+C when finished.
 

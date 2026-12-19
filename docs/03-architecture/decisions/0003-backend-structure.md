@@ -18,7 +18,7 @@ The following packages contain the application entry points. Core Banking retain
 
 Each application owns its Spring settings for dev, test and prod. Keep migrations, workflows, templates and other resources with the service that uses them. Build all five independently. A service must never require another application's executable JAR on its classpath.
 
-Extract shared technical code under `backend/libraries/` as reuse emerges. The planned libraries are `common-web`, `common-security`, `common-observability` and `common-testing` under the `tech.harishr.nexusbank.common` namespace. Keep testing utilities out of runtime dependencies. Each service owns its entities, repositories, permissions and domain logic. Version HTTP and event contracts as described in [ADR 0002](0002-service-communication.md).
+Extract shared technical code under `backend/libraries/` as reuse emerges. The [common-web library](../../../backend/libraries/common-web) provides the shared error and diagnostics contract. Its MVC dependency is optional to keep the gateway reactive. The remaining planned libraries are `common-security`, `common-observability` and `common-testing` under the `tech.harishr.nexusbank.common` namespace. Keep testing utilities out of runtime dependencies. Each service owns its entities, repositories, permissions and domain logic. Version HTTP and event contracts as described in [ADR 0002](0002-service-communication.md).
 
 ## Package by feature
 
