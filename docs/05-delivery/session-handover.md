@@ -23,6 +23,8 @@ No US00-05 branch or task IDs were confirmed at handover. US00-06 follows and co
 
 ## Prompt for a new thread
 
-> Read AGENTS.md, README.md, docs/05-delivery/implementation-status.md and docs/05-delivery/session-handover.md. Check Git history, the working tree, relevant designs and implementation. Summarize what is verified, flag differences from the handover and explain the next story. Keep this initial review read-only and wait for my direction.
+The [conversation starter](conversation-starter.md) contains the full reusable prompt. Send this short instruction when the assistant can access the repository.
+
+> Read and follow `docs/05-delivery/conversation-starter.md`. Recover the project context before proceeding.
 
 Before the next handover, replace the date, checkout, latest completed work, pending verification and next discussion. Keep this prompt reusable.

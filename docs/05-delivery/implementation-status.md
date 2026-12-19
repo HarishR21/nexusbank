@@ -1,5 +1,7 @@
 # Implementation status
 
+For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
+
 Last reviewed on 19 December 2026 against `development` at `ac4fc5b`. The current epic is **E00 Engineering foundation**. The next planned story is [US00-05](taiga-backlog.md#us00-05-standardize-api-errors-and-diagnostics).
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.

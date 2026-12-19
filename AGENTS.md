@@ -4,6 +4,8 @@ NexusBank is a portfolio banking simulation. The developer is learning Java, Spr
 
 ## Starting a thread
 
+Use the [full conversation starter](docs/05-delivery/conversation-starter.md) for a comprehensive project review in a new conversation.
+
 1. Read the [project overview](README.md), [latest handover](docs/05-delivery/session-handover.md) and [implementation status](docs/05-delivery/implementation-status.md).
 2. Check `git status -sb`, `git log --oneline --decorate -15` and the relevant diff. Compare the current checkout with the last recorded merge. Preserve unrelated edits. Do not assume a feature branch is merged or that a merge was deployed.
 3. Use the [documentation index](docs/README.md) to locate the requirements, business rules, module design, architecture decisions and tests for the current [story](docs/05-delivery/taiga-backlog.md). Inspect the corresponding code and configuration. Report discrepancies and their implications.
