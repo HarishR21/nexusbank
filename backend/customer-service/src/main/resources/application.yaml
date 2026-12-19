@@ -1,4 +1,6 @@
 spring:
+  main:
+    banner-mode: off
   application:
     name: customer-service
   datasource:
@@ -26,3 +28,8 @@ management:
     web:
       exposure:
         include: health,info
+
+logging:
+  structured:
+    format:
+      console: tech.harishr.nexusbank.common.web.SafeLogFormatter
