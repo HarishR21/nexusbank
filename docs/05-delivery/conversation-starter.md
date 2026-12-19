@@ -35,7 +35,7 @@ I want practical experience with Java, Spring Boot, Angular, microservices, Post
 
 ### 3. Account for hosting constraints
 
-My Windows 11 machine has an AMD Ryzen 5 5500U with six cores, 8 GB RAM and roughly 200 GB storage. Docker Desktop runs Linux containers. Jenkins, development and production share the machine. I usually run one environment at a time and may run both during testing. There is no separate demo environment or continuous uptime requirement.
+My Windows 11 machine has an AMD Ryzen 5 5500U with six cores, 8 GB RAM and roughly 200 GB storage. Use the Windows Docker CLI from PowerShell to reach Docker Engine and Compose for Linux containers. See the [host checks](../docker-setup.md#check-docker-access) if a restricted shell cannot find Docker. Jenkins, development and production share the machine. I usually run one environment at a time and may run both during testing. There is no separate demo environment or continuous uptime requirement.
 
 The hosting plan uses Cloudflare Tunnel and a public domain. OCI, AWS or GCP are future options if local resources prove insufficient. Prefer free, self-hosted, open-source or free-trial options. Consider startup order, memory, disk space and concurrent build workloads before introducing infrastructure.
 
@@ -53,7 +53,7 @@ Once we agree on coding work, implement it, test it and explain the important ch
 
 I generally manage branches, pushes, pull requests, merges and rebases. When asked to create a feature branch, start from the agreed `development` revision and follow the existing naming convention, for example `feature/us00-05-api-errors`.
 
-Create focused, reviewable commits. Use the actual numeric Taiga task or story ID as the Conventional Commit scope, for example `feat(15): provision isolated PostgreSQL databases` or `feat(14): integrate database isolation into deployment`. Choose the appropriate commit type. Ask me for missing Taiga references before committing. Never derive them from a backlog label. Include the reason, implementation details and verification in the commit body. Check staged paths and exclude unrelated changes.
+Commit progressively on the agreed branch as each focused change is ready and checked. Keep unrelated changes separate. Use the actual numeric Taiga task or story ID as the Conventional Commit scope, for example `feat(15): provision isolated PostgreSQL databases` or `feat(14): integrate database isolation into deployment`. Choose the appropriate commit type. Ask me for missing Taiga references before committing. Never derive them from a backlog label. Include the reason, implementation details and verification in the commit body. Review staged paths and run `git diff --cached --check` before each commit.
 
 ### 7. Preserve design decisions and continuity
 

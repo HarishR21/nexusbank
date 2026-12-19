@@ -26,6 +26,8 @@ Use the [Taiga backlog](taiga-backlog.md) to create one epic per phase. Add user
 
 ## Branches and commits
 
-Branch from development with a descriptive feature/, fix/, refactor/, test/, docs/ or infra/ name. Merge reviewed changes into development and promote tested revisions through main. Use Conventional Commits such as `feat(ledger): post a balanced journal` or `test(transfers): prevent duplicate settlement`. Keep each commit reviewable and runnable.
+Branch from development with a descriptive feature/, fix/, refactor/, test/, docs/ or infra/ name. Merge reviewed changes into development and promote tested revisions through main. Commit each focused change as it becomes ready during development. Keep each commit runnable. For Taiga work, use the actual numeric task or story ID as the Conventional Commit scope, for example `feat(19): correlate requests across services`. Ask for missing IDs before committing. Backlog labels such as US00-05 do not encode Taiga IDs.
+
+Run checks appropriate to the change and review the diff. Stage only the intended paths or hunks. Review `git diff --cached` and run `git diff --cached --check`. Explain the reason, implementation and verification in the commit body, including any pending pipeline checks. Local commits leave publishing and branch operations with the developer.
 
 The [existing Jenkins arrangement](../jenkins.md) deploys successful non-main branch builds to a single shared development environment. Check the deployed revision before collecting evidence because another branch may replace it. Production deployment from main requires approval. Coordinate migrations with the deployed revision and preserve existing data. No separate demonstration environment is planned.
