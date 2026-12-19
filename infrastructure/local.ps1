@@ -78,6 +78,8 @@ if ($running -contains $IdeService) {
 
 $launch = @{ SPRING_PROFILES_ACTIVE = 'dev'; SERVER_ADDRESS = '127.0.0.1' }
 if ($IdeService -ne 'api-gateway') {
+    # Use the same PostgreSQL-compatible JVM zone as with-test-database.ps1.
+    $launch.JAVA_TOOL_OPTIONS = "$env:JAVA_TOOL_OPTIONS -Duser.timezone=UTC".Trim()
     # Changing the port mapping recreates PostgreSQL. Avoid disrupting other local applications.
     if ($running.Count -and $running -notcontains 'postgres') {
         throw 'Use -Down before switching to IDE mode.'
