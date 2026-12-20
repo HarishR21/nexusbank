@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-Last reviewed on 19 December 2026 on `feature/us00-06-selective-startup` based on `feature/us00-05-api-errors` at `aed1840`. The current epic is **E00 Engineering foundation**. The next planned story is [US01-01](taiga-backlog.md#us01-01-build-the-portal-shells).
+Reviewed 20 December 2026 on feature/us01-01-portal-shells from development 8cf5ad6. E01 Portal foundation is in progress. Next planned story is US01-02.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 
@@ -14,10 +14,16 @@ This record tracks repository evidence. Taiga holds board states and assignments
 | US00-02 Introduce the Maven parent | Story #6 | PR #3 merged as `ea15744`. The [parent POM](../../backend/pom.xml) and Core Banking module were introduced in `9c5a21e`. | Parent build exercised again in US00-04. |
 | US00-03 Create service skeletons | Story #10, tasks #11–13 | PR #4 merged as `1f9f4ad`. Five Spring applications, independent images, health checks and six-image Jenkins publishing logic. | Live publication of the latest revision is unverified. |
 | US00-04 Isolate service databases | Story #14, tasks #15–17 | PR #5 merged as `ac4fc5b`. Database roles, four Flyway histories, Keycloak database ownership and Jenkins deployment modes. | Live pipeline and deployment results for the merge are unconfirmed. |
-| US00-05 Standardize API errors and diagnostics | Story #18, tasks #19–21 | Implemented locally. Shared Problem Details, correlation, structured JSON logs, private request metrics and Maven quality checks. See [diagnostics](../backend-setup.md#diagnostics-and-build-checks). | Review, merge, live Jenkins verification and Taiga closure unconfirmed. |
-| US00-06 Run only required services | Story #22, tasks #23–25 | [Local profiles and host debugging](../docker-setup.md#selective-startup) implemented on the feature branch. Existing default startup and Jenkins deployment settings are preserved. | Merge, live pipeline and Taiga closure unconfirmed. |
+| US00-05 Standardize API errors and diagnostics | Story #18, tasks #19–21 | PR #7 merged as 41d8aef. Shared Problem Details, correlation, structured JSON logs, private request metrics and Maven quality checks. See [diagnostics](../backend-setup.md#diagnostics-and-build-checks). | See E00 update below. |
+| US00-06 Run only required services | Story #22, tasks #23–25 | [Local profiles and host debugging](../docker-setup.md#selective-startup) merged in PR #8 at 8cf5ad6. Existing default startup and Jenkins deployment settings are preserved. | See E00 update below. |
 
-E01–E14 remain planned in this snapshot. Existing portal and backend scaffolding does not establish completion of their business workflows.
+The developer confirmed the E00 Jenkins development pipeline passed. The job revision, current live deployment and Taiga closure were not independently verified. The developer manages removal of the early v0.1.0 tag.
+
+## E01 Portal foundation
+
+US01-01 (story #27) is implemented locally. Task #28 added lazy routes in f7b4e27, #29 added navigation in 9ce3159 and #30 added focus tests in bdec898. Both portals share the same approach but own separate route lists and preview components. FR-SCP-01 portal separation is visible. AC-SCP-01 access enforcement awaits identity and backend implementation.
+
+Windows local verification on Node 24.18 passed four Angular tests. Production builds at 9ce3159 emitted lazy chunks and initial bundles of 229.50 kB customer and 229.09 kB employee. Headless Chrome on local production output confirmed navigation, main focus, employee menu collapse and no horizontal overflow at 360, 500, 752 and 1264 CSS pixels. Manual keyboard traversal, screen readers, other browsers, Jenkins, deployment, merge and Taiga closure remain pending.
 
 ## Verification recorded during implementation
 

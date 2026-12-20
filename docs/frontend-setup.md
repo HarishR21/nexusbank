@@ -43,6 +43,12 @@ npm test -- employee-portal --watch=false --coverage --reporters=junit --output-
 
 Each portal has its own folder under `frontend/coverage/`. Open `index.html` for line and branch coverage. Jenkins reads `junit.xml` for individual test results.
 
+## Check portal navigation
+
+Open /home on port 4200 and /dashboard on port 4201. Reload /accounts and /approvals on their respective portals to check deep links. Each portal loads a preview component on demand. Unknown paths return to its landing page. Staff links illustrate possible workspaces until E02 supplies session permissions. They grant no access to banking data.
+
+At 360, 768 and 1280 CSS pixels check for horizontal overflow. Customer links move from the bottom to a sidebar above 48rem. Employee links wrap above the workspace at 42rem and below. Use Tab and Shift+Tab to inspect focus, Enter to follow links and Space to toggle the employee menu. Check the skip link and confirm focus moves into main after navigation.
+
 ## Original Angular CLI setup
 
 These commands document how the workspace was created. Skip them for an existing checkout. To recreate it, start in a directory without a `frontend/` folder and make the `ng` command available with `npm install --global @angular/cli@22.3.1`.
