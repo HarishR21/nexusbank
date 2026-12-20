@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -5,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes, sections } from './app.routes';
 
 it('loads each workspace and redirects unknown links to the landing page', async () => {
-  TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter(routes)] });
   const harness = await RouterTestingHarness.create();
   for (const section of [...sections, { ...sections[0], path: 'unknown' }]) {
     await harness.navigateByUrl('/' + section.path);
@@ -17,7 +18,7 @@ import { App } from './app';
 import { Router } from '@angular/router';
 
 it('marks the current page and moves focus into the workspace', async () => {
-  TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter(routes)] });
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
   const root: HTMLElement = fixture.nativeElement;
@@ -32,7 +33,7 @@ it('marks the current page and moves focus into the workspace', async () => {
 });
 
 it('validates, filters and resets the sample directory and switches themes', async () => {
-  TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter(routes)] });
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
   await TestBed.inject(Router).navigateByUrl('/' + sections[0].path);
