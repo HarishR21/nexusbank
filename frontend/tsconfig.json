@@ -4,6 +4,7 @@
   "compileOnSave": false,
   "compilerOptions": {
     "paths": {
+      "@nb/api": ["./projects/generated/index.ts"],
       "@nb/core": ["./projects/shared-core/public-api.ts"],
       "@nb/ui/directory": ["./projects/shared-ui/directory.ts"],
       "@nb/ui": ["./projects/shared-ui/public-api.ts"],
