@@ -1,0 +1,24 @@
+spring:
+  web:
+    resources:
+      static-locations: ${CUSTOMER_STATIC:file:./public/}
+  security:
+    oauth2:
+      client:
+        registration:
+          customer:
+            client-id: customer-portal
+            client-secret: ${CUSTOMER_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: ${CUSTOMER_ORIGIN}/auth/callback
+            scope: openid,email,profile
+        provider:
+          customer:
+            issuer-uri: ${CUSTOMER_ISSUER}
+server:
+  reactive:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: true
