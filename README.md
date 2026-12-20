@@ -23,7 +23,7 @@ For example, when a simulated external payment times out, the bank keeps the fun
 | Directory | Contents |
 | --- | --- |
 | [backend/](backend/) | Five Spring Boot 4.2 applications in one Java 25 Maven reactor, WebFlux for the Gateway and MVC for the other services |
-| [frontend/](frontend/) | Angular 22 workspace with Customer and Employee portals, TypeScript, SCSS, PrimeNG, Tailwind CSS and Lucide. Both portal previews include an appearance selector and a synthetic branch search. |
+| [frontend/](frontend/) | Angular 22 workspace with Customer and Employee portals, TypeScript, SCSS, PrimeNG, Tailwind CSS and Lucide. Both portals use [sample OpenAPI client configuration](docs/frontend-setup.md#sample-portal-client) and include an appearance selector and a synthetic branch search. |
 | [infrastructure/](infrastructure/) | Docker Compose, PostgreSQL 17, Jenkins pipelines and deployment scripts |
 | [docs/](docs/README.md) | Product scope, module requirements, business rules and setup guides |
 
