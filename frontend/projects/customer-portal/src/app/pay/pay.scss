@@ -1,0 +1,45 @@
+section {
+  max-width: 32rem;
+  background: var(--panel);
+  padding: 1.4rem;
+  border-radius: 1rem;
+}
+h2 {
+  margin-top: 0;
+}
+label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+  margin-top: 1rem;
+}
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid #8495a2;
+  min-width: 0;
+}
+button {
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+button[type='button'],
+a {
+  color: inherit;
+  background: transparent;
+}
+footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.3rem;
+}
+[role='alert'] {
+  margin-top: 0.6rem;
+  color: light-dark(#aa2323, #ffb5ad);
+}

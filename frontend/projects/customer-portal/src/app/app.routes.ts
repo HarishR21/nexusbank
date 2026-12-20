@@ -1,4 +1,4 @@
-﻿import { Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 
 export const sections = [
   { path: 'home', label: 'Home', description: 'Review balances, activity and pending requests.' },
@@ -13,11 +13,18 @@ export const sections = [
 ];
 
 export const routes: Routes = [
-  ...sections.map((section) => ({
-    path: section.path,
-    data: section,
-    title: section.label + ' | NexusBank Customer',
-    loadComponent: () => import('./section').then((module) => module.Section),
-  })),
+  {
+    path: 'pay',
+    title: 'Pay | NexusBank Customer',
+    loadChildren: () => import('./pay/pay').then((m) => m.payRoutes),
+  },
+  ...sections
+    .filter((section) => section.path !== 'pay')
+    .map((section) => ({
+      path: section.path,
+      data: section,
+      title: section.label + ' | NexusBank Customer',
+      loadComponent: () => import('./section').then((module) => module.Section),
+    })),
   { path: '**', redirectTo: sections[0].path },
 ];
