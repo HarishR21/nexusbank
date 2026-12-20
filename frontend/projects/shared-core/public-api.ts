@@ -34,3 +34,4 @@ export class Theme {
     this.root.classList.toggle('nb-dark', dark);
   };
 }
+export { PortalError, providePortalHttp } from './http';
