@@ -49,6 +49,12 @@ Open /home on port 4200 and /dashboard on port 4201. Reload /accounts and /appro
 
 At 360, 768 and 1280 CSS pixels check for horizontal overflow. Customer links move from the bottom to a sidebar above 48rem. Employee links wrap above the workspace at 42rem and below. Use Tab and Shift+Tab to inspect focus, Enter to follow links and Space to toggle the employee menu. Check the skip link and confirm focus moves into main after navigation.
 
+## Shared controls and appearance
+
+Use the workspace paths in tsconfig.json. The @nb/utils library parses preferences, @nb/core applies system or explicit appearance and @nb/ui provides the picker and PrimeNG configuration. The separate @nb/ui/directory entry point lets Angular defer the PrimeNG table until Home or Dashboard opens. Add Aura component tokens alongside new PrimeNG controls. Tailwind scans shared-ui for utility classes. Keep the PostCSS configuration in the Docker build context.
+
+On both landing pages, search for Park to see two synthetic branches. Try a blank search for validation, an unknown name for the empty state and Reset for all three rows. Switch between light, dark and system. Reload to check the saved selection and change the OS appearance while in system mode. Only the display preference is stored per origin.
+
 ## Original Angular CLI setup
 
 These commands document how the workspace was created. Skip them for an existing checkout. To recreate it, start in a directory without a `frontend/` folder and make the `ng` command available with `npm install --global @angular/cli@22.3.1`.
