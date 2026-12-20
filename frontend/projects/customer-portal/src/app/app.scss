@@ -1,4 +1,4 @@
-﻿header,
+header,
 strong,
 nav a,
 .shell {
@@ -28,20 +28,20 @@ span {
   padding: 0.4rem 0.6rem;
 }
 nav {
-  background: white;
+  background: var(--panel);
   padding: 1rem;
   width: 14rem;
   box-sizing: border-box;
 }
 nav a {
   padding: 0.95rem;
-  color: #34465e;
+  color: var(--muted);
   text-decoration: none;
   border-radius: 10px;
   font-weight: 600;
 }
 nav a:hover {
-  background: #edf2f8;
+  background: var(--hover);
 }
 nav a.active {
   background: var(--accent);
@@ -70,7 +70,7 @@ small {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  background: white;
+  background: var(--panel);
   padding: 1rem;
 }
 svg {
