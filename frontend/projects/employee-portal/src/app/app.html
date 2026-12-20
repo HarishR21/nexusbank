@@ -1,1 +1,26 @@
-﻿<router-outlet />
+﻿<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
+  >Skip to content</a
+>
+<header>
+  <strong><span aria-hidden="true">N</span> NexusBank</strong>
+  <button
+    aria-controls="menu"
+    [attr.aria-expanded]="expanded()"
+    (click)="expanded.set(!expanded())"
+  >
+    {{ expanded() ? 'Hide' : 'Show' }} menu
+  </button>
+</header>
+<div class="shell">
+  <nav id="menu" aria-label="Employee" [hidden]="!expanded()">
+    @for (item of sections; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        {{ item.label }}</a
+      >
+    }
+  </nav>
+  <main id="content" #content tabindex="-1">
+    <small>Employee portal / {{ current() }}</small>
+    <router-outlet #outlet="outlet" (activate)="onActivate(outlet)" />
+  </main>
+</div>

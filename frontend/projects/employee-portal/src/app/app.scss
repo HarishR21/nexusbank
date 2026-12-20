@@ -1,0 +1,100 @@
+﻿header,
+strong,
+nav a,
+.shell {
+  display: flex;
+}
+header,
+strong,
+nav a {
+  align-items: center;
+  gap: 0.65rem;
+}
+header {
+  justify-content: space-between;
+  background: #202f46;
+  color: white;
+  padding: 1rem 5%;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+strong {
+  font-size: 1.2rem;
+}
+span {
+  background: #abcaff;
+  color: #102e45;
+  border-radius: 9px;
+  padding: 0.4rem 0.6rem;
+}
+nav {
+  background: white;
+  padding: 1rem;
+  width: 14rem;
+  box-sizing: border-box;
+}
+nav a {
+  padding: 0.95rem;
+  color: #34465e;
+  text-decoration: none;
+  border-radius: 10px;
+  font-weight: 600;
+}
+nav a:hover {
+  background: #edf2f8;
+}
+nav a.active {
+  background: var(--accent);
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  margin: clamp(1rem, 5vw, 5rem);
+  align-self: flex-start;
+}
+small {
+  font-weight: bold;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+.shell {
+  min-height: calc(100dvh - 5rem);
+}
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: white;
+  padding: 1rem;
+}
+button {
+  background: transparent;
+  border: 1px solid #aec2de;
+  color: white;
+  border-radius: 6px;
+  padding: 0.7rem;
+  font: inherit;
+}
+@media (max-width: 42rem) {
+  .shell {
+    display: block;
+  }
+  nav {
+    width: auto;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.4rem;
+  }
+  nav[hidden] {
+    display: none;
+  }
+  nav a {
+    padding: 0.8rem;
+  }
+}

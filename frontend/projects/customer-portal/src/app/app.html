@@ -1,1 +1,21 @@
-﻿<router-outlet />
+﻿<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
+  >Skip to content</a
+>
+<header>
+  <strong><span aria-hidden="true">N</span> NexusBank</strong>
+  Customer portal
+</header>
+<div class="shell">
+  <nav id="menu" aria-label="Customer">
+    @for (item of sections; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[item.path]" /></svg>
+        {{ item.label }}</a
+      >
+    }
+  </nav>
+  <main id="content" #content tabindex="-1">
+    <small>Personal banking</small>
+    <router-outlet #outlet="outlet" (activate)="onActivate()" />
+  </main>
+</div>
