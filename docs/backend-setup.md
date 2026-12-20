@@ -34,7 +34,7 @@ Each environment runs a single PostgreSQL server. The original `POSTGRES_DB` rem
 | nexusbank_payment | payment_user | payment_migrator | PAYMENT |
 | nexusbank_keycloak | keycloak_user | keycloak_user | KEYCLOAK |
 
-Each service database revokes the default public connection privilege and allows its own accounts. Flyway uses the migration account and stores its history in `migration.flyway_schema_history`. The application datasource uses the runtime role. The first migration grants usage on domain schemas. Grant only the required table and sequence privileges in future migrations. Follow [ADR 0009](03-architecture/decisions/0009-migrations-and-initialization.md) for naming and sequencing. Keycloak will manage its own tables when deployed. The gateway requires no database.
+Each service database revokes the default public connection privilege and allows its own accounts. Flyway uses the migration account and stores its history in `migration.flyway_schema_history`. The application datasource uses the runtime role. The first migration grants usage on domain schemas. Grant only the required table and sequence privileges in future migrations. Follow [ADR 0009](03-architecture/decisions/0009-migrations-and-initialization.md) for naming and sequencing. Customer Service V002 adds identity and owner records. Keycloak manages its own tables in the [isolated sign-in flow](../backend/keycloak/README.md). The Gateway stores identity-profile sessions in Redis and has no relational database.
 
 ## Diagnostics and build checks
 

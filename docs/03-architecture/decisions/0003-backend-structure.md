@@ -20,6 +20,8 @@ Each application owns its Spring settings for dev, test and prod. Keep migration
 
 Extract shared technical code under `backend/libraries/` as reuse emerges. The [common-web library](../../../backend/libraries/common-web) provides the shared error and diagnostics contract. Its MVC dependency is optional to keep the gateway reactive. The remaining planned libraries are `common-security`, `common-observability` and `common-testing` under the `tech.harishr.nexusbank.common` namespace. Keep testing utilities out of runtime dependencies. Each service owns its entities, repositories, permissions and domain logic. Version HTTP and event contracts as described in [ADR 0002](0002-service-communication.md).
 
+The [Keycloak extension](../../../backend/keycloak/README.md) is built independently against the provider runtime. Keep its Java provider, realm and themes together under backend/keycloak. Compose files and test orchestration belong under infrastructure. The extension runs inside Keycloak and does not add a Spring deployment unit.
+
 ## Package by feature
 
 Example layout for Core Banking under `tech.harishr.nexusbank.core` (illustrative class names)

@@ -2,6 +2,8 @@
 
 Local development supports both Angular portals and five Spring services. Plain Compose starts the portals, Core Banking and PostgreSQL with one-shot provisioning. For a smaller run see [selective startup](#selective-startup).
 
+The [customer sign-in test](../backend/keycloak/README.md) adds Redis, Mailpit and Keycloak to a disposable database project. The identity overlay depends on that project and its generated settings. Do not run it against existing volumes.
+
 ## Check Docker access
 
 Use Windows PowerShell on the development host. The Windows Docker CLI connects to Docker Engine for Linux containers. Docker Desktop can provide this engine. The Windows workflow does not require a Docker CLI in the default WSL distribution.

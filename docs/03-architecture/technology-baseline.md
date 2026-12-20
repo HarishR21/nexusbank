@@ -4,6 +4,7 @@
 
 | Layer | Evidence |
 |---|---|
+| Local customer identity profile with Keycloak 26.6.4, Redis, Mailpit, Spring Security OAuth2 and Spring Session | [Local scope and verification](../../backend/keycloak/README.md) |
 | Java 25, Spring Boot 4.2.1, Maven, MVC, WebFlux, validation, JPA, Flyway, Actuator, Micrometer, structured JSON request logs, JaCoCo | [Maven parent](../../backend/pom.xml), [Gateway](../../backend/api-gateway/pom.xml) and [Core Banking](../../backend/core-banking-service/pom.xml) |
 | Angular 22, NgRx Signals 22, TypeScript 6, OpenAPI Generator 7.17.0 sample client, PrimeNG 22, Tailwind CSS 4, @lucide/angular, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
 | PostgreSQL 17, Docker Compose, Nginx | [Compose](../../infrastructure/compose.yml) and [proxy](../../frontend/nginx.conf) |

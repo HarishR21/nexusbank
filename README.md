@@ -6,7 +6,7 @@ NexusBank is a multi-branch retail banking simulation built around two Angular p
 
 ## Implementation plan
 
-The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The next planned phase is [identity and access](docs/05-delivery/taiga-backlog.md#e02-identity-and-access). The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
+The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The [identity and access phase](docs/05-delivery/taiga-backlog.md#e02-identity-and-access) starts with an [isolated customer sign-in flow](backend/keycloak/README.md) using Keycloak, Redis and Mailpit. Normal Compose startup still opens the previews. The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
 
 ## Planned banking workflows
 
