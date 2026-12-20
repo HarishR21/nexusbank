@@ -35,3 +35,4 @@ export class Theme {
   };
 }
 export { PortalError, providePortalHttp } from './http';
+export { confirmTransfer } from './confirmed-transfer';
