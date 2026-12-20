@@ -23,7 +23,7 @@ For example, when a simulated external payment times out, the bank keeps the fun
 | Directory | Contents |
 | --- | --- |
 | [backend/](backend/) | Five Spring Boot 4.2 applications in one Java 25 Maven reactor, WebFlux for the Gateway and MVC for the other services |
-| [frontend/](frontend/) | Angular 22 workspace with Customer and Employee portals, TypeScript and SCSS |
+| [frontend/](frontend/) | Angular 22 workspace with Customer and Employee portals, TypeScript, SCSS, PrimeNG, Tailwind CSS and Lucide. Both portal previews include an appearance selector and a synthetic branch search. |
 | [infrastructure/](infrastructure/) | Docker Compose, PostgreSQL 17, Jenkins pipelines and deployment scripts |
 | [docs/](docs/README.md) | Product scope, module requirements, business rules and setup guides |
 
@@ -35,7 +35,7 @@ The [domain design](docs/03-architecture/decisions/0004-domain-modelling.md) fol
 
 | Area | Selected tools |
 | --- | --- |
-| [Portal UI](docs/03-architecture/frontend-architecture.md) | PrimeNG, Tailwind CSS, Lucide Angular, Apache ECharts, Angular Signals, selective NgRx Signal Store, RxJS, Reactive Forms and OpenAPI-generated clients |
+| [Portal UI](docs/03-architecture/frontend-architecture.md) | Apache ECharts, Angular Signals, selective NgRx Signal Store, RxJS, Reactive Forms and OpenAPI-generated clients |
 | Identity and access | Keycloak, Spring Security OAuth2 Client, server-side sessions and Bucket4j with Redis |
 | Banking workflows | Flowable BPMN for approvals, DMN for risk decisions, Spring Batch and Quartz for recurring work |
 | Events and communication | Apache Kafka with a transactional outbox, Redis caching, Spring Mail, Thymeleaf and Server-Sent Events |

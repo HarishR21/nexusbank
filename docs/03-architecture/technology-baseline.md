@@ -5,7 +5,7 @@
 | Layer | Evidence |
 |---|---|
 | Java 25, Spring Boot 4.2.1, Maven, MVC, WebFlux, validation, JPA, Flyway, Actuator, Micrometer, structured JSON request logs, JaCoCo | [Maven parent](../../backend/pom.xml), [Gateway](../../backend/api-gateway/pom.xml) and [Core Banking](../../backend/core-banking-service/pom.xml) |
-| Angular 22, TypeScript 6, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
+| Angular 22, TypeScript 6, PrimeNG 22, Tailwind CSS 4, @lucide/angular, SCSS, RxJS, Vitest and Prettier across both portals | [Packages](../../frontend/package.json) and [workspace](../../frontend/angular.json) |
 | PostgreSQL 17, Docker Compose, Nginx | [Compose](../../infrastructure/compose.yml) and [proxy](../../frontend/nginx.conf) |
 | Jenkins and Docker image deployment | [Pipeline documentation](../jenkins.md) |
 
