@@ -29,7 +29,7 @@
                 "input": "projects/customer-portal/public"
               }
             ],
-            "styles": ["projects/customer-portal/src/styles.scss"]
+            "styles": ["projects/shared-ui/theme.css", "projects/customer-portal/src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -95,7 +95,7 @@
                 "input": "projects/employee-portal/public"
               }
             ],
-            "styles": ["projects/employee-portal/src/styles.scss"]
+            "styles": ["projects/shared-ui/theme.css", "projects/employee-portal/src/styles.scss"]
           },
           "configurations": {
             "production": {

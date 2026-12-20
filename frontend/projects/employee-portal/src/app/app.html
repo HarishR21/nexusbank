@@ -1,4 +1,4 @@
-﻿<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
   >Skip to content</a
 >
 <header>
@@ -10,6 +10,7 @@
   >
     {{ expanded() ? 'Hide' : 'Show' }} menu
   </button>
+  <nb-appearance [mode]="theme.mode()" (selected)="theme.select($event)" />
 </header>
 <div class="shell">
   <nav id="menu" aria-label="Employee" [hidden]="!expanded()">

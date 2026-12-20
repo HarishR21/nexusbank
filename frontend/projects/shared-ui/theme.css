@@ -1,0 +1,30 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source "./";
+:root {
+  --panel: white;
+  --muted: #34465e;
+  --hover: #edf2f8;
+}
+.nb-dark {
+  color-scheme: dark;
+  --panel: #192939;
+  --muted: #c6d7e9;
+  --hover: #2c4053;
+}
+.nb-dark body {
+  background: #101c29;
+  color: #eff7ff;
+}
+.nb-dark p {
+  color: var(--muted);
+}
+.nb-dark small {
+  color: #9de4ed;
+}
+.nb-dark aside {
+  background: var(--panel);
+}
+.nb-dark :focus-visible {
+  outline-color: #ffcf7d;
+}
