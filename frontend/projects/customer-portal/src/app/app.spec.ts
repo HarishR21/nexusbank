@@ -1,4 +1,5 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes, sections } from './app.routes';
@@ -28,4 +29,42 @@ it('marks the current page and moves focus into the workspace', async () => {
   skip.focus();
   skip.click();
   expect(document.activeElement).toBe(root.querySelector('main'));
+});
+
+it('validates, filters and resets the sample directory and switches themes', async () => {
+  TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  const fixture = TestBed.createComponent(App);
+  fixture.detectChanges();
+  await TestBed.inject(Router).navigateByUrl('/' + sections[0].path);
+  await fixture.whenStable();
+  const root: HTMLElement = fixture.nativeElement;
+  const select = root.querySelector('select')!;
+  const choose = (mode: string) => {
+    select.value = mode;
+    select.dispatchEvent(new Event('change'));
+    expect(localStorage.getItem('nb-theme')).toBe(mode);
+  };
+  choose('dark');
+  expect(document.documentElement.classList.contains('nb-dark')).toBe(true);
+  choose('light');
+  expect(document.documentElement.classList.contains('nb-dark')).toBe(false);
+  choose('system');
+  localStorage.removeItem('nb-theme');
+  await vi.waitFor(() => expect(root.querySelector('input')).toBeTruthy(), { timeout: 5000 });
+  const field = root.querySelector('input')!;
+  const search = async (text: string) => {
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    root.querySelector('form')!.requestSubmit();
+    await fixture.whenStable();
+  };
+  await search(' ');
+  expect(field.getAttribute('aria-invalid')).toBe('true');
+  await search('PARK');
+  expect(root.querySelectorAll('tbody tr')).toHaveLength(2);
+  await search('unknown');
+  expect(root.textContent).toContain('No matches');
+  root.querySelector<HTMLButtonElement>('form button[type=button]')!.click();
+  await fixture.whenStable();
+  expect(root.querySelectorAll('tbody tr')).toHaveLength(3);
 });

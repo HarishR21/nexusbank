@@ -5,6 +5,7 @@
   "compilerOptions": {
     "paths": {
       "@nb/core": ["./projects/shared-core/public-api.ts"],
+      "@nb/ui/directory": ["./projects/shared-ui/directory.ts"],
       "@nb/ui": ["./projects/shared-ui/public-api.ts"],
       "@nb/utils": ["./projects/shared-utils/public-api.ts"]
     },
