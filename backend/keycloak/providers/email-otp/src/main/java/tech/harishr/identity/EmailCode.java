@@ -3,12 +3,19 @@ package tech.harishr.identity;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.HashMap;
 import org.keycloak.Config;
-import org.keycloak.authentication.*;
+import org.keycloak.authentication.AuthenticationFlowContext;
+import org.keycloak.authentication.AuthenticationFlowError;
+import org.keycloak.authentication.Authenticator;
+import org.keycloak.authentication.AuthenticatorFactory;
 import org.keycloak.email.EmailException;
 import org.keycloak.email.EmailTemplateProvider;
-import org.keycloak.models.*;
+import org.keycloak.models.AuthenticationExecutionModel;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
 import redis.clients.jedis.Jedis;
 
@@ -66,11 +73,17 @@ public final class EmailCode implements Authenticator, AuthenticatorFactory {
                 prompt(ctx, "Please wait before requesting another code.");
                 return;
             }
+            // Keycloak enriches this map with locale and theme attributes.
+            var attributes = new HashMap<String, Object>();
+            attributes.put("code", code);
             ctx.getSession().getProvider(EmailTemplateProvider.class)
                     .setRealm(ctx.getRealm()).setUser(ctx.getUser())
-                    .send("codeSubject","code.ftl", Map.of("code",code));
+                    .send("codeSubject", "code.ftl", attributes);
             prompt(ctx, null);
         } catch (EmailException | RuntimeException unavailable) {
+            // Report the failure type only. Exception messages can include the recipient.
+            System.getLogger(EmailCode.class.getName()).log(System.Logger.Level.ERROR,
+                    "Email challenge unavailable: " + unavailable.getClass().getSimpleName());
             ctx.failure(AuthenticationFlowError.INTERNAL_ERROR);
         }
     }
@@ -90,6 +103,9 @@ public final class EmailCode implements Authenticator, AuthenticatorFactory {
                 prompt(ctx,"Invalid or expired code.");
             }
         } catch (RuntimeException unavailable) {
+            // Report the failure type only. Exception messages can include the recipient.
+            System.getLogger(EmailCode.class.getName()).log(System.Logger.Level.ERROR,
+                    "Email challenge unavailable: " + unavailable.getClass().getSimpleName());
             ctx.failure(AuthenticationFlowError.INTERNAL_ERROR);
         }
     }

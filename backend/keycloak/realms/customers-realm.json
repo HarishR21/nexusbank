@@ -60,7 +60,8 @@
       ],
       "defaultClientScopes": [
         "email",
-        "profile"
+        "profile",
+        "basic"
       ],
       "protocolMappers": [
         {
