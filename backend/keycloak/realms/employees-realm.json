@@ -9,8 +9,11 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "verifyEmail": true,
-  "resetPasswordAllowed": false,
-  "passwordPolicy": "length(15)",
+  "resetPasswordAllowed": true,
+  "resetCredentialsFlow": "protected-reset",
+  "actionTokenGeneratedByUserLifespan": 900,
+  "eventsListeners": ["nexus-security"],
+  "passwordPolicy": "length(15) and notUsername(undefined) and notEmail(undefined) and passwordBlacklist(nexusbank.txt)",
   "bruteForceProtected": true,
   "failureFactor": 5,
   "permanentLockout": false,
@@ -30,7 +33,21 @@
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": false,
   "smtpServer": {"host":"mailpit","port":"1025","from":"staff@nexusbank.invalid"},
-  "authenticationFlows": [{
+  "emailTheme": "nexusbank",
+  "authenticationFlows": [
+    {
+      "alias": "protected-reset",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {"authenticator":"nexus-reset-request","requirement":"REQUIRED","priority":10,"authenticatorFlow":false},
+        {"authenticator":"reset-credential-email","requirement":"REQUIRED","priority":20,"authenticatorFlow":false},
+        {"authenticator":"nexus-staff","requirement":"REQUIRED","priority":30,"authenticatorFlow":false},
+        {"authenticator":"reset-password","requirement":"REQUIRED","priority":40,"authenticatorFlow":false}
+      ]
+    },
+    {
     "alias": "staff-login",
     "providerId": "basic-flow",
     "topLevel": true,

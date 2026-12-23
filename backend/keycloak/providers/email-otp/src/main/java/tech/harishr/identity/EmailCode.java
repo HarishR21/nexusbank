@@ -51,7 +51,7 @@ public class EmailCode implements Authenticator, AuthenticatorFactory {
     }
 
     private void prompt(AuthenticationFlowContext ctx, String error) {
-        var form = ctx.form();
+        var form = ctx.form().setAttribute("passwordReset", this instanceof ResetMfa);
         if (error != null) {
             form.setError(error);
         }

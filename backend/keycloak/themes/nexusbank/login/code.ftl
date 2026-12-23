@@ -8,7 +8,9 @@
       <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus />
       <button class="pf-v5-c-button pf-m-primary" type="submit">Verify</button>
       <button type="submit" name="resend" value="yes">Send another code</button>
+      <#if !passwordReset>
       <button type="submit" name="enroll" value="yes">Verify and set up an authenticator app</button>
+      </#if>
     </form>
   </#if>
 </@layout.registrationLayout>

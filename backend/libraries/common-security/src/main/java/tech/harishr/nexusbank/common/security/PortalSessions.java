@@ -15,9 +15,38 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.HttpClientErrorException;
 
 /** Each service authenticates its own caller and supplies its own fixed schema. */
 public abstract class PortalSessions {
+	private final RestClient provider = providerClient();
+
+	private static RestClient providerClient() {
+		var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(2000);
+		factory.setReadTimeout(3000);
+		return RestClient.builder().requestFactory(factory).build();
+	}
+
+	// The resource server already checked the JWT signature, audience and configured issuer.
+	// A signed token can outlive its Keycloak session after a password reset.
+	private void requireActiveProviderSession(Jwt token) {
+		try {
+			var response = provider.get().uri(token.getIssuer() + "/protocol/openid-connect/userinfo")
+					.headers(headers -> headers.setBearerAuth(token.getTokenValue()))
+					.retrieve().toBodilessEntity();
+			if (!response.getStatusCode().is2xxSuccessful()) {
+				throw expired();
+			}
+		} catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden denied) {
+			throw expired();
+		} catch (RestClientException unavailable) {
+			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+		}
+	}
+
 	private static final String LIVE = """
 			ended_at IS NULL AND last_activity > clock_timestamp() - interval '15 minutes'
 			AND started_at > clock_timestamp() - interval '8 hours'
@@ -40,6 +69,7 @@ public abstract class PortalSessions {
 
 	// Called inside the same transaction as the owner's current permission check.
 	protected void admit(Jwt token) {
+		requireActiveProviderSession(token);
 		String sid = token.getClaimAsString("sid");
 		if (sid == null || sid.isBlank()) {
 			throw expired();
@@ -67,6 +97,7 @@ public abstract class PortalSessions {
 	// Background checks must not extend the idle deadline or create a session.
 	@GetMapping("/internal/v1/identity/sessions/status")
 	public Device status(@AuthenticationPrincipal Jwt token) {
+		requireActiveProviderSession(token);
 		return owned("""
 				SELECT reference,last_activity,
 				least(started_at + interval '8 hours',last_activity + interval '15 minutes') AS deadline

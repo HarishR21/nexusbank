@@ -55,6 +55,7 @@ final class CustomerMfa {
 
     private static void prompt(AuthenticationFlowContext ctx, String error) {
         var form = ctx.form()
+                .setAttribute("passwordReset", "nexus-reset-mfa".equals(ctx.getExecution().getAuthenticator()))
                 .setAttribute("branchReference", ctx.getAuthenticationSession().getAuthNote(REFERENCE))
                 .setAttribute("hasDevice", device(ctx.getUser()) != null)
                 .setAttribute("hasCodes", ctx.getUser().credentialManager().isConfiguredFor(CODES));
