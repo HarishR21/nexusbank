@@ -90,6 +90,14 @@ try {
 } catch(error) {
   console.error('Identity check failed:',error.code||error.status||error.message.split('\n')[0].replace(/https?:\S+/g,'[url]').slice(0,100));
   const logs=compose('logs','--tail','150','keycloak');
+  for (const line of logs.split('\n').filter(v => v.includes('ExecutionExceptionHandler') && v.includes('ERROR: ')).slice(-6)) {
+    const diagnostic = line.split('ERROR: ').at(-1).split(' at [Source:')[0];
+    const unknownField = diagnostic.match(/Unrecognized field "([A-Za-z0-9_]+)"/);
+    if (unknownField) console.error('Provider startup: unrecognized realm field', unknownField[1]);
+    else if (!/secret|token|code=|credential=|session_id|password=|\{/.test(diagnostic.toLowerCase())) {
+      console.error('Provider startup:', diagnostic.replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]').slice(0,180));
+    }
+  }
   for(const match of logs.matchAll(/error="([a-z_]+)"/g)) console.error('Event',match[1]);
   for(const match of logs.matchAll(/(?:ERROR|WARN).*?([a-zA-Z.]+Exception|[a-zA-Z.]+Error|[A-Z_]{6,})/g)) console.error(match[1]);
   for(const line of logs.split('\n').filter(v=>/Caused by:|ERROR.*(Failed|Unexpected)|ERROR.*KC-SERVICES/.test(v)&&!/password|credentials|secret|token|code=|session_id|login_error/i.test(v)).slice(-5)) console.error(line.slice(0,160));

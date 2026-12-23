@@ -21,7 +21,7 @@
   "permanentLockout": false,
   "waitIncrementSeconds": 60,
   "maxFailureWaitSeconds": 900,
-  "failureResetTimeSeconds": 1800,
+  "maxDeltaTimeSeconds": 1800,
   "minimumQuickLoginWaitSeconds": 60,
   "quickLoginCheckMilliSeconds": 1000,
   "otpPolicyType": "totp",
