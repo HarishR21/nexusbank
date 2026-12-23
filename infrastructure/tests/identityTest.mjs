@@ -97,13 +97,13 @@ try {
 
 async function exercise(user,kc,mail,sql){
   const jar=new Map();
-  async function request(path,body,headers={}){
+  async function request(path,body,headers={},method=body?'POST':'GET'){
     let url=new URL(path,origin);
     for(let i=0;i<10;i++){
       check([origin,kc].includes(url.origin),'unexpected destination');
       const cookies=jar.get(url.origin)??new Map();
       jar.set(url.origin,cookies);
-      const reply=await fetch(url,{redirect:'manual',method:body?'POST':'GET',body,
+      const reply=await fetch(url,{redirect:'manual',method,body,
         headers:{...(body?{Origin:url.origin}:{}),...headers,cookie:[...cookies].map(pair=>pair.join('=')).join('; ')}});
       for(const item of reply.headers.getSetCookie()){
         const pair=item.split(';')[0], pos=pair.indexOf('=');
@@ -115,6 +115,7 @@ async function exercise(user,kc,mail,sql){
       if(![302,303,301].includes(reply.status)) return {status:reply.status,text};
       url=new URL(reply.headers.get('location'),url);
       body=undefined;
+      method='GET';
     }
     throw Error('redirect limit');
   }
@@ -160,6 +161,32 @@ async function exercise(user,kc,mail,sql){
   check(!/access_token|refresh_token|id_token/i.test(me.text),'token exposure');
   const dashboard=await request('/api/v1/banking-dashboard');
   check(dashboard.status===(applicant?403:200),'dashboard authorization '+dashboard.status);
+  const sessions='/api/v1/me/sessions';
+  const entries=JSON.parse((await request(sessions)).text);
+  const current=entries.find(item=>item.current);
+  const cookie=jar.get(origin).get('NB_CUSTOMER');
+  check(cookie && current && current.reference!==cookie,'opaque session handle');
+  const otherTab=()=>fetch(origin+'/api/v1/me',{headers:{cookie:'NB_CUSTOMER='+cookie}});
+  check((await otherTab()).status===200,'shared tab access');
+  const csrfHeader={'X-XSRF-TOKEN':jar.get(origin).get('XSRF-TOKEN'),Origin:origin};
+  const revoke=ref=>request(sessions+'/'+ref,undefined,csrfHeader,'DELETE');
+  const testRef=crypto.randomUUID(), foreignRef=crypto.randomUUID();
+  const otherUser=identities.find(person=>person.id!==user.id);
+  sql("INSERT INTO customer.portal_sessions(reference,issuer,subject,provider_session) VALUES "+
+    "('"+testRef+"','"+env.CUSTOMER_ISSUER+"','"+user.id+"','"+crypto.randomUUID()+"'),"+
+    "('"+foreignRef+"','"+env.CUSTOMER_ISSUER+"','"+otherUser.id+"','"+crypto.randomUUID()+"')");
+  const history=JSON.parse((await request('/api/v1/me/login-history')).text);
+  check(history.items.some(item=>item.reference===current.reference) &&
+    !history.items.some(item=>item.reference===foreignRef),'history isolation');
+  check((await revoke(foreignRef)).status===404,'foreign session rejection');
+  check((await revoke(testRef)).status===204,'remote revocation');
+  check((await revoke(testRef)).status===404,'revocation replay');
+  check((await otherTab()).status===200,'remote revocation preserves current session');
+  if(applicant){
+    check((await revoke(current.reference)).status===204,'current revocation');
+    check((await otherTab()).status===401,'revoked tab cannot recreate session');
+    check((await request(sessions+'/status')).status===401,'passive revocation signal');
+  }
   if(!applicant){
     sql("UPDATE customer.customer_identities SET digital_banking_status='SUSPENDED' WHERE customer_id IS NOT NULL");
     check((await request('/api/v1/me')).status===403,'suspension');
@@ -169,6 +196,7 @@ async function exercise(user,kc,mail,sql){
   check(csrf,'csrf cookie');
   const logout=await request('/auth/logout',new URLSearchParams(),{'X-XSRF-TOKEN':csrf});
   check(logout.status===204,'logout '+logout.status);
+  check((await otherTab()).status===401,'old cookie rejected after logout');
   check((await request('/api/v1/me')).status===401,'logout invalidation');
   if(customer){
     async function restart(){

@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us02-03-employee-access from 5cb1e7c. Next planned story is US02-04.
+23 December 2026 on feature/us02-04-session-controls from 8817b8a. Next planned story is US02-05.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 
@@ -38,6 +38,8 @@ US02-01 #44 implemented locally. Task #45 added the realm and provider in 238dc0
 US02-02 #48 on Windows. #49 (36888e7) adds hosted enrollment and preference changes. #50 (91912cb) adds recovery and a [local operator approval](../../backend/keycloak/README.md). #51 extends the disposable HTTP scenario with invalid verification, ten codes and replay after interrupted enrollment. No build, startup or tests run by developer request until E02 ends. Verify native forms, replacement and regeneration, branch expiry and isolation, and existing realm settings then. Staff service requests and mandatory notifications remain pending.
 
 US02-03 #52 on Windows. #53 (0868bec) adds employee realm, invitation command and Core mappings. #54 (127dd5d) adds TOTP, session checks, Gateway, Angular staff access and independent recovery approval. #55 adds expiry, approval policy and simulated provider tests. No build, service startup or tests run at developer request. See [employee setup and limitations](../../backend/keycloak/README.md#employee-activation). Integration, operator provisioning, durable recovery from provider failures and notifications remain open.
+
+US02-04 #56 on Windows. #57 (5af2765) adds common-security, service-owned session records, history, revocation and Gateway token refresh. #58 (c7fee31) adds permission checks, guarded security settings, deadline warnings and tab messaging. #59 adds disposable HTTP and Angular coverage. No tests, builds or services run at developer request. [Session boundaries](../../backend/keycloak/README.md#portal-sessions) include successful portal admissions only, application-level revocation and pending Keycloak logout. Verify both portals and migrations at E02 completion.
 
 ## Verification recorded during implementation
 

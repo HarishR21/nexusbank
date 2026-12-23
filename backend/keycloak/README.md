@@ -25,6 +25,14 @@ The separate [employees realm](realms/employees-realm.json) uses a confidential 
 
 At E02 verification exercise both login identifiers, abandoned setup, expiry, old and replayed links, parallel sessions, employment suspension and approved recovery against disposable data. Confirm that old sessions and devices fail and new enrollment is mandatory. The local policy and simulated provider tests alone cannot establish these behaviors.
 
+## Portal sessions
+
+With the identity or employee Gateway profile, open Security settings on the signed-in /access page. The ordinary Angular previews stay independent. Each owner service stores successful portal admissions by issuer, subject and provider session. The [shared implementation](../libraries/common-security/src/main/java/tech/harishr/nexusbank/common/security/PortalSessions.java) returns random references. A customer can keep three sessions and an employee one. A newer admission replaces the oldest excess session. Replacement and revocation block the next protected request even if the browser retains its cookie.
+
+The Gateway refreshes short-lived tokens server-side. Active requests extend the 15-minute idle deadline up to eight hours. Tabs check the stored deadline every 30 seconds without extending it. The warning starts in the last minute. Continue session cannot extend the absolute deadline. Sign-out broadcasts a same-origin signal and ends the current Gateway session. Other browsers see revocation on the next request or status check. The history view pages through 30 days of successful admissions. Failed Keycloak attempts, security notifications and provider-wide logout are separate integration work. Revocation currently blocks portal access while Keycloak sessions and remote Redis entries may remain until expiry.
+
+At E02 verification open two tabs and a separate browser profile. Revoke the separate session, retry its protected API and check that both original tabs still work. Sign out in one tab and check the other clears. Repeat for replacement, role changes, idle and maximum deadlines, token refresh and an unavailable owner service. Check the provider sessions separately.
+
 ## Local verification
 
 Use a stopped development stack, Java 25, Maven, Windows PowerShell, Docker with Linux containers, Node 24 and the installed frontend dependencies. From the repository root, build the provider, verify the Spring services against temporary PostgreSQL, build the Customer Portal and then run the isolated login flow.
@@ -46,6 +54,6 @@ Stop at a failed step. The last command consumes those build outputs and creates
 - Keycloak requires a verified email and password. For the default email challenge, Redis applies a five-minute lifetime, five attempts, 30 seconds between sends and three sends per rolling five minutes. One active challenge is bound to the login tab. A new send replaces the old challenge.
 - The Gateway uses an HTTP-only session cookie and server-side Redis storage. The customer access token travels only to Customer Service. The service verifies the issuer and audience and looks up the issuer and subject in its own database. A role, email or caller-supplied customer ID cannot select a banking record.
 - The sample banking endpoint checks the current permission on each request. An applicant can see an application landing page. No account or KYC data is created by sign-in.
-- This is a local development realm. It uses HTTP on loopback and a private mail sink. Do not publish it or reuse generated test users. Real SMTP, HTTPS ingress, compromised-password screening, account registration, activation and full session lifecycle controls require separate work. The current logout ends the local BFF session. Access-token expiry can require another login.
+- This is a local development setup. It uses HTTP on loopback and a private mail sink. Do not publish it or reuse generated test users. Real SMTP, HTTPS ingress, compromised-password screening, customer registration and customer activation require separate work.
 
 The [Keycloak developer guide](https://www.keycloak.org/docs/latest/server_development/index.html) covers provider packaging. Keycloak reports the authenticator SPI as internal. Keep the server image and provider API versions aligned and repeat the full test before upgrading.
