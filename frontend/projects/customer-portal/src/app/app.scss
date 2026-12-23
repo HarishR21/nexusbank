@@ -1,0 +1,108 @@
+﻿header,
+strong,
+nav a,
+.shell {
+  display: flex;
+}
+header,
+strong,
+nav a {
+  align-items: center;
+  gap: 0.65rem;
+}
+header {
+  justify-content: space-between;
+  background: #092c42;
+  color: white;
+  padding: 1rem 5%;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+strong {
+  font-size: 1.2rem;
+}
+span {
+  background: #69e4cc;
+  color: #102e45;
+  border-radius: 9px;
+  padding: 0.4rem 0.6rem;
+}
+nav {
+  background: white;
+  padding: 1rem;
+  width: 14rem;
+  box-sizing: border-box;
+}
+nav a {
+  padding: 0.95rem;
+  color: #34465e;
+  text-decoration: none;
+  border-radius: 10px;
+  font-weight: 600;
+}
+nav a:hover {
+  background: #edf2f8;
+}
+nav a.active {
+  background: var(--accent);
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  margin: clamp(1rem, 5vw, 5rem);
+  align-self: flex-start;
+}
+small {
+  font-weight: bold;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+.shell {
+  min-height: calc(100dvh - 5rem);
+}
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: white;
+  padding: 1rem;
+}
+svg {
+  width: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+@media (max-width: 48rem) {
+  .shell {
+    flex-direction: column;
+    min-height: calc(100dvh - 5rem);
+  }
+  main {
+    align-self: stretch;
+  }
+  nav {
+    position: sticky;
+    bottom: 0;
+    order: 1;
+    width: auto;
+    display: flex;
+    padding: 0.35rem 0.15rem max(0.35rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 20px #1234;
+  }
+  nav a {
+    flex: 1;
+    flex-direction: column;
+    font-size: 0.75rem;
+    gap: 0.35rem;
+    padding: 0.6rem 0;
+  }
+}
