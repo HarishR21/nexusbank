@@ -23,6 +23,15 @@ import org.springframework.web.client.HttpClientErrorException;
 public abstract class PortalSessions {
 	private final RestClient provider = providerClient();
 
+	// The browser issuer remains the JWT authority even when containers use internal DNS.
+	@org.springframework.beans.factory.annotation.Value("${PORTAL_INTERNAL_ISSUER:}")
+	private String internalIssuer = "";
+
+	private String userInfo(Jwt token) {
+		String endpoint = internalIssuer.isBlank() ? token.getIssuer().toString() : internalIssuer;
+		return endpoint + "/protocol/openid-connect/userinfo";
+	}
+
 	private static RestClient providerClient() {
 		var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
 		factory.setConnectTimeout(2000);
@@ -34,7 +43,7 @@ public abstract class PortalSessions {
 	// A signed token can outlive its Keycloak session after a password reset.
 	private void requireActiveProviderSession(Jwt token) {
 		try {
-			var response = provider.get().uri(token.getIssuer() + "/protocol/openid-connect/userinfo")
+			var response = provider.get().uri(userInfo(token))
 					.headers(headers -> headers.setBearerAuth(token.getTokenValue()))
 					.retrieve().toBodilessEntity();
 			if (!response.getStatusCode().is2xxSuccessful()) {
@@ -97,7 +106,7 @@ public abstract class PortalSessions {
 
 	private List<Instant> denials(Jwt token) {
 		try {
-			var result = provider.get().uri(token.getIssuer() + "/protocol/openid-connect/userinfo")
+			var result = provider.get().uri(userInfo(token))
 					.headers(headers -> headers.setBearerAuth(token.getTokenValue()))
 					.header("X-Nexus-History", "denials").retrieve().body(ProviderHistory.class);
 			return result == null || result.denials() == null ? List.of() : result.denials();

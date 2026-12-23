@@ -62,10 +62,11 @@ $groups = @{
 }
 $waitOptions = @('-d','--wait','--wait-timeout','180')
 if (!$IdeService) {
+    $selected = $Service
     if (!$Service) {
-        $Service = $Profile | ForEach-Object { $groups[$_] } | Select-Object -Unique
+        $selected = $Profile | ForEach-Object { $groups[$_] } | Select-Object -Unique
     }
-    $targets = @($Service | ForEach-Object { $_.ToLowerInvariant() })
+    $targets = @($selected | ForEach-Object { $_.ToLowerInvariant() })
     if ($targets -contains 'keycloak') { $waitOptions[-1] = '600' }
     if ($Build) { $waitOptions += '--build' }
     Write-Host "Starting $project containers and their dependencies: $targets"

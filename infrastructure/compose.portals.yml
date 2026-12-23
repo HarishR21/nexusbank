@@ -63,11 +63,13 @@ services:
       REDIS_HOST: redis
       MAILPIT_HOST: mailpit
       STAFF_INTERNAL_ISSUER: http://keycloak:8080/realms/employees
+      PORTAL_INTERNAL_ISSUER: http://keycloak:8080/realms/employees
       STAFF_CLIENT_SECRET: ${STAFF_CLIENT_SECRET:-}
 
   customer-service:
     environment:
       SPRING_PROFILES_ACTIVE: dev,identity
+      PORTAL_INTERNAL_ISSUER: http://keycloak:8080/realms/customers
       CUSTOMER_ISSUER: http://127.0.0.1:${LOCAL_KEYCLOAK_PORT:-8090}/realms/customers
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/customers/protocol/openid-connect/certs
 
