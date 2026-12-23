@@ -62,6 +62,8 @@ services:
       CUSTOMER_SERVICE_URL: http://customer-service:8082
       REDIS_HOST: redis
       MAILPIT_HOST: mailpit
+      STAFF_INTERNAL_ISSUER: http://keycloak:8080/realms/employees
+      STAFF_CLIENT_SECRET: ${STAFF_CLIENT_SECRET:-}
 
   customer-service:
     environment:

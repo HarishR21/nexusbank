@@ -36,8 +36,10 @@ import tech.harishr.nexusbank.core.identity.StaffAccess;
 class StaffRequests {
 	private final JdbcClient db;
 	private final StaffAccess staff;
+	private final Appointments appointments;
 
-	StaffRequests(JdbcClient db, StaffAccess staff) {
+	StaffRequests(JdbcClient db, StaffAccess staff, Appointments appointments) {
+		this.appointments = appointments;
 		this.db = db;
 		this.staff = staff;
 	}
@@ -68,7 +70,7 @@ class StaffRequests {
 		return new ResponseStatusException(HttpStatus.CONFLICT);
 	}
 
-	void checkBranch(UUID branch, UUID manager) {
+	static void checkBranch(JdbcClient db, UUID branch, UUID manager) {
 		db.sql("""
 				SELECT b.id FROM organization.branches b JOIN organization.employee_assignments a ON a.branch_id=b.id
 				WHERE b.id=? AND b.status IN ('DRAFT','ACTIVE') AND a.manager AND a.ended_at IS NULL
@@ -84,7 +86,7 @@ class StaffRequests {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 		if (branch != null) {
-			checkBranch(branch, actor.id());
+			checkBranch(db, branch, actor.id());
 		}
 		var email = input.email().toLowerCase(Locale.ROOT);
 		var id = db.sql("""
@@ -95,6 +97,9 @@ class StaffRequests {
 				""").params(actor.id(), branch, input.role(), input.firstName().strip(), input.lastName().strip(),
 				email, input.mobile(), input.designation().strip(), input.joiningDate(), email)
 				.query(UUID.class).optional().orElseThrow(StaffRequests::conflict);
+		if (Appointments.direct(input.role())) {
+			appointments.process(id, actor.id(), new Appointments.Decision(true, "Direct OM appointment"));
+		}
 		return Map.of("id", id);
 	}
 

@@ -76,6 +76,32 @@ async function bootstrap() {
     return method === 'GET' ? response.json() : response;
   }
 
+  // Explicit local operator setup. Never rotate or grant rights to a different existing client.
+  if (process.argv.includes('--staff')) {
+    const secret = process.env.STAFF_CLIENT_SECRET;
+    if (!secret || secret.length < 32) throw new Error('Supply a dedicated local STAFF_CLIENT_SECRET.');
+    const clients = 'employees/clients';
+    const lookup = async id => (await admin(clients + '?clientId=' + id)).find(c => c.clientId === id);
+    let client = await lookup('staff-provisioner');
+    if (!client) {
+      await admin(clients, 'POST', {
+        clientId:'staff-provisioner', secret, protocol:'openid-connect', enabled:true,
+        publicClient:false, serviceAccountsEnabled:true, standardFlowEnabled:false,
+        directAccessGrantsEnabled:false, implicitFlowEnabled:false,
+      });
+      client = await lookup('staff-provisioner');
+    }
+    if (!client?.serviceAccountsEnabled || client.publicClient || client.standardFlowEnabled ||
+        client.directAccessGrantsEnabled || client.implicitFlowEnabled ||
+        (await admin(clients + '/' + client.id + '/client-secret')).value !== secret)
+      throw new Error('Existing staff provisioner requires operator review.');
+    const account = await admin(clients + '/' + client.id + '/service-account-user');
+    const management = await lookup('realm-management');
+    const role = await admin(clients + '/' + management.id + '/roles/manage-users');
+    const mapping = 'employees/users/' + account.id + '/role-mappings/clients/' + management.id;
+    if (!(await admin(mapping)).some(r => r.id === role.id)) await admin(mapping, 'POST', [role]);
+  }
+
   // Only reuse previously bound subjects. An email match alone cannot grant OM access.
   const existing = sql('core', `
     SELECT bootstrap_slot, identity_subject FROM organization.employees e
