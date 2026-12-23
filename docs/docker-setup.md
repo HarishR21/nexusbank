@@ -178,3 +178,9 @@ The [Core migration](../backend/core-banking-service/src/main/resources/db/migra
 If interrupted between creating Keycloak users and binding them, review their realm, email and UUID in the local admin console. For a verified orphan only, set the corresponding session environment variable `LOCAL_RESUME_SUBJECT_1`, `LOCAL_RESUME_SUBJECT_2` or `LOCAL_RESUME_SUBJECT_3` (customer) to that UUID for the retry and clear it afterward. A recorded binding always takes precedence. Mismatched or expired accounts need operator review. Do not replace existing subjects.
 
 For later verification, [bootstrapManagers.sql](../infrastructure/tests/bootstrapManagers.sql) runs as core_migrator against an empty disposable migrated Core database and rolls back. Check simultaneous invocations separately, then exercise both portals, cross-realm denial and volume reuse. These checks are pending.
+
+### Optional Branch Manager
+
+For US03-02 use `node .\bootstrap-local.mjs --manager` in place of the default Node command above with the local administrator environment set. The extra synthetic identity is `bm@example.invalid` (recovery slot 4). It has a fixed local fixture appointment reference, no branch and no production privileges. This fixture is separate from the future staff approval workflow. Repeating it preserves the current assignment.
+
+Activate through Mailpit, enroll TOTP and sign in once as the BM. In a separate browser profile, sign in as an OM. Create a retail branch with a six-digit postal code, select the active BM by employee number, provide a reason and appoint them. Activate the branch. Sign in again as the BM after appointment because changing an assignment invalidates previous access. Use the BM dashboard to request closure and the OM dashboard to decide and review handover. Keep examples synthetic. These browser steps await verification.

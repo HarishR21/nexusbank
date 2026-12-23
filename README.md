@@ -91,3 +91,7 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 - [Database ownership](docs/03-architecture/decisions/0005-database-ownership.md), [integrity checks](docs/03-architecture/decisions/0008-auditing-indexing-integrity.md) and [migration plan](docs/03-architecture/decisions/0009-migrations-and-initialization.md)
 - [Business rules](docs/02-requirements/business-rules.md) and [authorization matrix](docs/02-requirements/authorization-matrix.md)
 - [Requirements and acceptance scenarios](docs/02-requirements/requirements-traceability.md)
+
+### Local branch administration
+
+On the E03 feature branch, the authenticated Employee Portal includes retail branch setup, manager appointments, lifecycle history and a closure checklist. See [local manager setup](docs/docker-setup.md#optional-branch-manager) and [integration boundaries](docs/04-modules/02-organization-employees/contracts.md#us03-02-implementation). Runtime verification is pending.
