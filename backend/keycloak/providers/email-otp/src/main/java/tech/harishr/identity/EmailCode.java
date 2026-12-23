@@ -103,6 +103,7 @@ public class EmailCode implements Authenticator, AuthenticatorFactory {
                 if ("yes".equals(fields.getFirst("enroll"))) CustomerMfa.enroll(ctx);
                 ctx.success();
             } else {
+                ctx.getEvent().clone().user(ctx.getUser()).error("invalid_email_challenge");
                 prompt(ctx,"Invalid or expired code.");
             }
         } catch (RuntimeException unavailable) {

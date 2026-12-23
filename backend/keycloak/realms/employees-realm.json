@@ -29,7 +29,7 @@
   "otpPolicyType": "totp",
   "otpPolicyCodeReusable": false,
   "actionTokenGeneratedByAdminLifespan": 86400,
-  "eventsEnabled": true,
+  "eventsEnabled": false,
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": false,
   "smtpServer": {"host":"mailpit","port":"1025","from":"staff@nexusbank.invalid"},
@@ -69,6 +69,8 @@
     "redirectUris": ["${EMPLOYEE_ORIGIN}/auth/callback"],
     "defaultClientScopes": ["email","profile","basic"],
     "protocolMappers": [
+        {"name":"recent-denials","protocol":"openid-connect","protocolMapper":"nexus-recent-denials",
+         "config":{"userinfo.token.claim":"true"}},
       {"name":"core","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper",
        "config":{"included.custom.audience":"core-banking-service","access.token.claim":"true"}},
       {"name":"staff-start","protocol":"openid-connect","protocolMapper":"oidc-usersessionmodel-note-mapper",

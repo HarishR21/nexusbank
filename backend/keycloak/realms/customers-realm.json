@@ -28,7 +28,7 @@
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
   "otpPolicyCodeReusable": false,
-  "eventsEnabled": true,
+  "eventsEnabled": false,
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": false,
   "ssoSessionIdleTimeout": 900,
@@ -93,6 +93,8 @@
         "basic"
       ],
       "protocolMappers": [
+        {"name":"recent-denials","protocol":"openid-connect","protocolMapper":"nexus-recent-denials",
+         "config":{"userinfo.token.claim":"true"}},
         {
           "name": "customer-service",
           "protocol": "openid-connect",

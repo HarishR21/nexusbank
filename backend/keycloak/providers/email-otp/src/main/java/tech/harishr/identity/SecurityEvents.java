@@ -7,6 +7,7 @@ import org.keycloak.email.EmailTemplateProvider;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.EventListenerProviderFactory;
+import org.keycloak.events.EventStoreProvider;
 import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.models.KeycloakSession;
@@ -31,6 +32,14 @@ public final class SecurityEvents implements EventListenerProviderFactory {
 
             @Override
             public void onEvent(Event event) {
+                switch (event.getType()) {
+                    case LOGIN, LOGIN_ERROR, LOGOUT, LOGOUT_ERROR, UPDATE_PASSWORD, UPDATE_PASSWORD_ERROR,
+                            UPDATE_CREDENTIAL, UPDATE_CREDENTIAL_ERROR, REMOVE_CREDENTIAL, REMOVE_CREDENTIAL_ERROR,
+                            SEND_RESET_PASSWORD, SEND_RESET_PASSWORD_ERROR, RESET_PASSWORD, RESET_PASSWORD_ERROR,
+                            USER_DISABLED_BY_TEMPORARY_LOCKOUT, USER_DISABLED_BY_PERMANENT_LOCKOUT -> {}
+                    default -> { return; }
+                }
+                audit(session, event);
                 if (event.getUserId() == null || event.getRealmId() == null) return;
                 var realm = session.realms().getRealm(event.getRealmId());
                 if (realm == null) return;
@@ -59,6 +68,24 @@ public final class SecurityEvents implements EventListenerProviderFactory {
                 }
             }
         };
+    }
+
+    // Never pass through provider details, request parameters, IP addresses or session IDs.
+    private static void audit(KeycloakSession session, Event source) {
+        var record = new Event();
+        record.setId(source.getId());
+        record.setTime(source.getTime());
+        record.setRealmId(source.getRealmId());
+        record.setUserId(source.getUserId());
+        record.setType(source.getType());
+        if (source.getError() != null) record.setError("denied");
+        record.setDetails(new HashMap<>());
+        try {
+            session.getProvider(EventStoreProvider.class).onEvent(record);
+        } catch (RuntimeException unavailable) {
+            session.getTransactionManager().setRollbackOnly();
+            throw new IllegalStateException("Identity audit unavailable");
+        }
     }
 
     private static boolean newSource(Event event) {
