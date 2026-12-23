@@ -88,6 +88,10 @@ export class Access {
   constructor() {
     this.http.get<AccessView>('/api/v1/me').subscribe({
       next: (view) => {
+        if (!Array.isArray(view?.permittedActions)) {
+          this.screen.set('denied');
+          return;
+        }
         this.authorized.set(view.permittedActions.includes('MANAGE_OWN_SESSIONS'));
         this.canVerify.set(view.permittedActions.includes('VERIFY_TRANSACTION'));
         const needed = view.nextScreen === 'BANKING' ? 'VIEW_BANKING_DASHBOARD' : 'VIEW_OWN_APPLICATION';

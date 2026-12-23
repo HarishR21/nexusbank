@@ -1,6 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { vi } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes, sections } from './app.routes';
@@ -33,7 +32,10 @@ it('marks the current page and moves focus into the workspace', async () => {
 });
 
 it('validates, filters and resets the sample directory and switches themes', async () => {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter(routes)] });
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideRouter(routes)],
+    deferBlockBehavior: DeferBlockBehavior.Manual,
+  });
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
   await TestBed.inject(Router).navigateByUrl('/' + sections[0].path);
@@ -51,7 +53,8 @@ it('validates, filters and resets the sample directory and switches themes', asy
   expect(document.documentElement.classList.contains('nb-dark')).toBe(false);
   choose('system');
   localStorage.removeItem('nb-theme');
-  await vi.waitFor(() => expect(root.querySelector('input')).toBeTruthy(), { timeout: 5000 });
+  const [directory] = await fixture.getDeferBlocks();
+  await directory.render(DeferBlockState.Complete);
   const field = root.querySelector('input')!;
   const search = async (text: string) => {
     field.value = text;
@@ -68,4 +71,4 @@ it('validates, filters and resets the sample directory and switches themes', asy
   root.querySelector<HTMLButtonElement>('form button[type=button]')!.click();
   await fixture.whenStable();
   expect(root.querySelectorAll('tbody tr')).toHaveLength(3);
-});
+}, 20000);

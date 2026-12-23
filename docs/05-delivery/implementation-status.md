@@ -49,6 +49,8 @@ E02 compile pass after #66 with the #67 scenarios present. Offline Maven compile
 
 Jenkins follow-up on feature/us02-06-payment-verification after cfd19c5. Both Gateway Surefire reports showed Spring attempting to instantiate abstract SharedSecurity. Commit 73fae85 scopes concrete portal beans to the appropriate profiles. Added required braces in staff code and normalized local Windows Java line endings. Offline Maven verify passed across the reactor with tests restricted to ApiGatewayApplicationTests, GatewayDiagnosticsTests, StaffAccessTests and StaffRecoveryTests (six passed). Database tests, portal profiles, Docker and the Jenkins rerun remain unverified.
 
+Customer portal follow-up after 7c935f6. Updated access fixtures for permitted actions, denied malformed permissions and rendered the deferred directory explicitly in its test. The local Jenkins-equivalent customer coverage command reported 21 tests, zero failures and zero errors. The developer reported the employee suite passed. Jenkins rerun of the customer fix is pending.
+
 ## Verification recorded during implementation
 
 **US02-01 local startup follow-up, 23 December 2026.** On feature/us02-01-customer-auth after 4fdb712, local full and identity profiles include Keycloak, Redis and Mailpit. Compose service selection was checked with synthetic values and PowerShell syntax was checked statically. The developer will run the build and startup checks. Portal routing and Jenkins deployment are unchanged. The earlier isolated sign-in test used a separately packaged provider.
