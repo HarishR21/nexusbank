@@ -160,6 +160,7 @@ services:
     command:
       - |
         : "$${CUSTOMER_CLIENT_SECRET:?Run set-service-passwords.ps1 -Path .env first}"
+        : "$${EMPLOYEE_CLIENT_SECRET:?Run set-service-passwords.ps1 -Path .env first}"
         exec /opt/keycloak/bin/kc.sh start-dev --features=recovery-codes --import-realm
     environment:
       KC_DB: postgres
@@ -167,6 +168,8 @@ services:
       KC_DB_USERNAME: keycloak_user
       KC_DB_PASSWORD: ${KEYCLOAK_USER_PASSWORD:?Set KEYCLOAK_USER_PASSWORD}
       CUSTOMER_CLIENT_SECRET: ${CUSTOMER_CLIENT_SECRET:-}
+      EMPLOYEE_CLIENT_SECRET: ${EMPLOYEE_CLIENT_SECRET:-}
+      EMPLOYEE_ORIGIN: http://127.0.0.1:${LOCAL_EMPLOYEE_PORT:-4201}
       CUSTOMER_ORIGIN: http://127.0.0.1:${LOCAL_CUSTOMER_PORT:-4200}
       JAVA_OPTS_APPEND: "-XX:ActiveProcessorCount=2 -Xmx384m"
       KC_HEALTH_ENABLED: "true"
