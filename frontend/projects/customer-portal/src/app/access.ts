@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { PortalError, Session, SessionControls } from '@nb/core';
+import { PaymentVerification } from './payment-verification';
 
 interface AccessView {
   nextScreen: 'APPLICATION_STATUS' | 'BANKING' | 'RESTRICTED';
@@ -9,7 +10,7 @@ interface AccessView {
 
 @Component({
   selector: 'app-root',
-  imports: [SessionControls],
+  imports: [SessionControls, PaymentVerification],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -30,6 +31,9 @@ interface AccessView {
         @case ('BANKING') {
           <h1>Banking dashboard</h1>
           <p>Digital banking is active. Account details are not available in this preview.</p>
+          @if (canVerify()) {
+            <nb-payment-verification />
+          }
         }
         @case ('RESTRICTED') {
           <h1>Restricted access</h1>
@@ -79,11 +83,13 @@ export class Access {
   private readonly session = inject(Session);
   protected readonly screen = signal<string>('loading');
   protected readonly authorized = signal(false);
+  protected readonly canVerify = signal(false);
 
   constructor() {
     this.http.get<AccessView>('/api/v1/me').subscribe({
       next: (view) => {
         this.authorized.set(view.permittedActions.includes('MANAGE_OWN_SESSIONS'));
+        this.canVerify.set(view.permittedActions.includes('VERIFY_TRANSACTION'));
         const needed = view.nextScreen === 'BANKING' ? 'VIEW_BANKING_DASHBOARD' : 'VIEW_OWN_APPLICATION';
         this.screen.set(view.nextScreen === 'RESTRICTED' || view.permittedActions.includes(needed)
           ? view.nextScreen : 'denied');

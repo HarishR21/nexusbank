@@ -93,6 +93,8 @@
         "basic"
       ],
       "protocolMappers": [
+        {"name":"payment-verification","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper",
+         "config":{"included.custom.audience":"core-banking-service","access.token.claim":"true"}},
         {"name":"recent-denials","protocol":"openid-connect","protocolMapper":"nexus-recent-denials",
          "config":{"userinfo.token.claim":"true"}},
         {

@@ -12,10 +12,21 @@ import org.springframework.security.web.SecurityFilterChain;
 @Profile("!staff-admin")
 class StaffSecurity {
 	@Bean
-	@Profile("!employee")
+	@Profile("!employee & !identity")
 	SecurityFilterChain baseline(HttpSecurity http) {
 		return http.authorizeHttpRequests(a -> a.requestMatchers("/internal/**").denyAll()
 				.anyRequest().permitAll()).build();
+	}
+
+	@Bean
+	@Profile("identity & !employee")
+	SecurityFilterChain payments(HttpSecurity http) {
+		return http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.csrf(c -> c.ignoringRequestMatchers("/internal/v1/transaction-challenges/**"))
+				.authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
+						.requestMatchers("/internal/v1/transaction-challenges", "/internal/v1/transaction-challenges/**")
+						.authenticated().anyRequest().denyAll())
+				.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())).build();
 	}
 
 	@Bean
