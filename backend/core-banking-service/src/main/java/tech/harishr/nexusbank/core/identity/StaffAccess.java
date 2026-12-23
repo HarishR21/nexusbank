@@ -20,7 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @Profile("employee")
-class StaffAccess extends PortalSessions {
+public class StaffAccess extends PortalSessions {
 	private final JdbcClient db;
 	private final StaffInvitations invitations;
 
@@ -30,7 +30,7 @@ class StaffAccess extends PortalSessions {
 		this.invitations = invitations;
 	}
 
-	record Access(UUID id, String employeeNumber, String role, UUID branchId) {
+	public record Access(UUID id, String employeeNumber, String role, UUID branchId) {
 		@com.fasterxml.jackson.annotation.JsonProperty("permittedActions")
 		public List<String> permittedActions() {
 			return switch (role) {
@@ -41,7 +41,7 @@ class StaffAccess extends PortalSessions {
 					yield List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS",
 							"MANAGE_BRANCHES", "MANAGE_STAFF", "APPROVE_BRANCH_REQUESTS");
 				}
-				case "BM" -> List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS");
+				case "BM" -> List.of("VIEW_STAFF_DASHBOARD", "REQUEST_BRANCH_CLOSURE", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS");
 				case "BO", "TELLER", "AUDITOR", "RISK_ANALYST" -> List.of("VIEW_STAFF_DASHBOARD", "MANAGE_OWN_SESSIONS");
 				default -> throw denied();
 			};
