@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us02-05-login-protection from 942c996. Next planned story is US02-06.
+23 December 2026 on feature/us02-06-payment-verification from b024ffa. E02 implementation is local. Runtime verification is pending. Next planned story is US03-01.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 
@@ -42,6 +42,10 @@ US02-03 #52 on Windows. #53 (0868bec) adds employee realm, invitation command an
 US02-04 #56 on Windows. #57 (5af2765) adds common-security, service-owned session records, history, revocation and Gateway token refresh. #58 (c7fee31) adds permission checks, guarded security settings, deadline warnings and tab messaging. #59 adds disposable HTTP and Angular coverage. No tests, builds or services run at developer request. [Session boundaries](../../backend/keycloak/README.md#portal-sessions) include successful portal admissions only, application-level revocation and pending Keycloak logout. Verify both portals and migrations at E02 completion.
 
 US02-05 #60 on Windows. #61 (f68fe1e) adds login and recovery budgets and temporary lockout. #62 (6a705bd) adds hosted reset with MFA, security mail, provider session removal and live provider checks. #63 adds sanitized provider audit and recent denials in both portals. See [limits and pending checks](../../backend/keycloak/README.md#login-protection-and-recovery). No builds, service startup or tests run. A maintained password blocklist, durable notification delivery and existing realm rollout remain open.
+
+US02-06 #64 on Windows. #65 (945669b) binds authorization to a locked instruction revision. #66 (a82377d) adds the protected API, customer screen, Redis verifier and email delivery. #67 adds PostgreSQL tests and an isolated HTTP scenario for edited instructions and competing submissions. See [payment setup](../../backend/keycloak/README.md#payment-verification). Future workflows must create instructions and consume authorization during execution.
+
+E02 compile pass after #66 with the #67 scenarios present. Offline Maven compiled the Keycloak provider and test-compiled Gateway, Customer Service, Core Banking and their reactor dependencies. Angular ngc --noEmit passed for both applications. Node syntax check passed for identityTest.mjs. No tests, services, containers or Jenkins jobs were run. Runtime behavior remains unverified.
 
 ## Verification recorded during implementation
 
