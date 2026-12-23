@@ -56,7 +56,7 @@ class StaffSecurity {
 		return http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.csrf(c -> c.ignoringRequestMatchers("/internal/**"))
 				.authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
-						.requestMatchers("/internal/v1/branches", "/internal/v1/branches/**", "/internal/v1/identity", "/internal/v1/identity/**", "/internal/v1/staff-recoveries/*/approve")
+						.requestMatchers("/internal/v1/staff/**", "/internal/v1/branches", "/internal/v1/branches/**", "/internal/v1/identity", "/internal/v1/identity/**", "/internal/v1/staff-recoveries/*/approve")
 						.authenticated().anyRequest().denyAll())
 				.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())).build();
 	}

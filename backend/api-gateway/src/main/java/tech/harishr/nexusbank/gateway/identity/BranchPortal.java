@@ -28,16 +28,18 @@ class BranchPortal {
 		this.clients = clients;
 	}
 
-	@RequestMapping(path = {"/api/v1/branches", "/api/v1/branches/eligible-managers",
+	@RequestMapping(path = {"/api/v1/staff/requests", "/api/v1/staff/employees",
+			"/api/v1/staff/requests/{id:[a-fA-F0-9-]+}/{action:decision|retry}",
+			"/api/v1/staff/employees/{id:[a-fA-F0-9-]+}/status", "/api/v1/branches", "/api/v1/branches/eligible-managers",
 			"/api/v1/branches/{id:[a-fA-F0-9-]+}", "/api/v1/branches/{id:[a-fA-F0-9-]+}/{action:[a-z-]+}"},
 			method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PATCH})
 	Mono<ResponseEntity<byte[]>> branches(@RequestBody(required=false) JsonNode body,
 			OAuth2AuthenticationToken user, ServerWebExchange exchange) {
 		var request = exchange.getRequest();
-		String suffix = request.getPath().value().substring("/api/v1/branches".length());
+		String suffix = request.getPath().value().substring("/api/v1".length());
 		return clients.bearer(user, exchange).flatMap(token -> {
 			var call = core.method(request.getMethod()).uri(builder -> {
-				builder.path("/internal/v1/branches" + suffix);
+				builder.path("/internal/v1" + suffix);
 				for (var key : Set.of("page", "city", "status")) {
 					if (request.getQueryParams().containsKey(key)) {
 						builder.queryParam(key, request.getQueryParams().getFirst(key));

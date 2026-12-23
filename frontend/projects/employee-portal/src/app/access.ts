@@ -1,3 +1,4 @@
+import { Staffing } from './staffing';
 import { Branches } from './branches';
 import { HttpClient } from '@angular/common/http';
 import { Session, SessionControls } from '@nb/core';
@@ -12,7 +13,7 @@ interface Staff {
 
 @Component({
   selector: 'app-root',
-  imports: [SessionControls, Branches],
+  imports: [SessionControls, Branches, Staffing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -27,6 +28,10 @@ interface Staff {
         @if (employee.permittedActions.includes('MANAGE_BRANCHES') ||
              (employee.branchId && employee.permittedActions.includes('REQUEST_BRANCH_CLOSURE'))) {
           <nb-branches [operations]="employee.permittedActions.includes('MANAGE_BRANCHES')" />
+        }
+        @if (employee.permittedActions.includes('MANAGE_STAFF') ||
+            (employee.branchId && employee.permittedActions.includes('REQUEST_STAFF'))) {
+          <nb-staffing [operations]="employee.permittedActions.includes('MANAGE_STAFF')" [current]="employee.employeeNumber" />
         }
         @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {
           <h2>Authenticator recovery</h2>
