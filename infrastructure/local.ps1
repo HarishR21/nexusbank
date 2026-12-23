@@ -2,11 +2,11 @@
 [CmdletBinding(DefaultParameterSetName='Profiles')]
 param(
     [Parameter(ParameterSetName='Profiles')]
-    [ValidateSet('minimal','infra','banking','payments','communications','frontend','full')]
+    [ValidateSet('minimal','infra','banking','payments','communications','frontend','identity','full')]
     [string[]]$Profile = @('minimal'),
 
     [Parameter(Mandatory, ParameterSetName='Services')]
-    [ValidateSet('postgres','backend','customer-service','api-gateway','payment-simulator','notification-service','frontend')]
+    [ValidateSet('postgres','backend','customer-service','api-gateway','payment-simulator','notification-service','frontend','keycloak','redis','mailpit')]
     [string[]]$Service,
 
     [Parameter(ParameterSetName='Profiles')]
@@ -54,7 +54,8 @@ $groups = @{
     payments = @('payment-simulator')
     communications = @('notification-service')
     frontend = @('frontend')
-    full = @('frontend','customer-service','api-gateway','payment-simulator','notification-service')
+    identity = @('keycloak')
+    full = @('frontend','customer-service','api-gateway','payment-simulator','notification-service','keycloak')
 }
 $waitOptions = @('-d','--wait','--wait-timeout','180')
 if (!$IdeService) {
@@ -62,6 +63,7 @@ if (!$IdeService) {
         $Service = $Profile | ForEach-Object { $groups[$_] } | Select-Object -Unique
     }
     $targets = @($Service | ForEach-Object { $_.ToLowerInvariant() })
+    if ($targets -contains 'keycloak') { $waitOptions[-1] = '600' }
     if ($Build) { $waitOptions += '--build' }
     Write-Host "Starting $project containers and their dependencies: $targets"
     Invoke-LocalCompose up @waitOptions @targets

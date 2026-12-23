@@ -37,6 +37,8 @@ US02-01 #44 implemented locally. Task #45 added the realm and provider in 238dc0
 
 ## Verification recorded during implementation
 
+**US02-01 local startup follow-up, 23 December 2026.** On feature/us02-01-customer-auth after 4fdb712, local full and identity profiles include Keycloak, Redis and Mailpit. Compose service selection was checked with synthetic values and PowerShell syntax was checked statically. The developer will run the build and startup checks. Portal routing and Jenkins deployment are unchanged. The earlier isolated sign-in test used a separately packaged provider.
+
 - **US00-03** — The packaged JAR hashes matched Maven output. All five Java images started individually. A local Trivy check reused eight common layers when scanning a second service. The [Groovy tests](../../infrastructure/tests/ciTest.groovy) exercise pipeline helpers using simulated Jenkins steps.
 - **US00-04** — [Backend verification](../../infrastructure/verify-backend.ps1) passed six Java tests, including a denied Core-to-Customer connection. After restarting disposable PostgreSQL and repeating provisioning, SQL checks covered 45 role/database combinations and four migration histories.
 - **Deployment** — An isolated Docker project ran all six application images plus PostgreSQL. Both portal and service health checks passed. A simulated portal outage triggered recovery to minimal mode. [Deployment tests](../../infrastructure/tests/deployTest.ps1) also cover the previous Core port and repository. The Docker exercise used local images and a repackaged frontend with the updated Nginx configuration. It skipped registry pulls. Production Compose configuration was validated without deploying production.

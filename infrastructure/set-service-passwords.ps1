@@ -11,7 +11,8 @@ $random = [Security.Cryptography.RandomNumberGenerator]::Create()
 $count = 0
 try {
     foreach ($line in Get-Content "$PSScriptRoot/.env.example") {
-        if ($line -notmatch '^([A-Z]+_(USER|MIGRATOR)_PASSWORD)=') { continue }
+        if ($line -notmatch '^([A-Z]+_(USER|MIGRATOR)_PASSWORD|CUSTOMER_CLIENT_SECRET)=') { continue }
+        if ($Matches[1] -eq 'CUSTOMER_CLIENT_SECRET' -and $file.Name -ne '.env') { continue }
         $key = $Matches[1]
         $entries = [regex]::Matches($content, "(?m)^[ \t]*(?:export[ \t]+)?$key[ \t]*=[^\r\n]*")
         if ($entries.Count -gt 1) { throw "Duplicate entry for $key" }

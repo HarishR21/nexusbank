@@ -10,6 +10,8 @@ Story #44, tasks #45–47 through b17e520. The developer chose backend/keycloak 
 
 ## Remaining work
 
+- On 23 December the local Compose full and identity profiles gained Keycloak, Redis and Mailpit. The developer will run setup and startup personally. Verify build, readiness and volume reuse from their results. The Compose identity profile selects containers. The separate Spring identity profile activates Gateway login in the isolated test.
+
 - No push, merge, shared deployment, Jenkins result or Taiga closure confirmed for this story. Ordinary Nginx and Jenkins still run the previews. The identity profile serves /access on the Gateway using built customer assets. No persistent users or interactive setup were installed.
 - Verify browser interaction and theme rendering, OTP expiry, resend and exhaustion, Redis failure, session expiry and production HTTPS before rollout. Review session refresh and Keycloak sign-out. Current logout invalidates the BFF session. The internal Keycloak SPI needs retesting on upgrade. No external SMTP or compromised-password screening.
 - Sign-in uses existing verified synthetic users. Registration, activation, onboarding records, live accounts and employee identity remain pending. Preserve V002 and extend minimal owner tables with new migrations.
