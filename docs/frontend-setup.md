@@ -55,6 +55,14 @@ Use the workspace paths in tsconfig.json. The @nb/utils library parses preferenc
 
 On both landing pages, search for Park to see two synthetic branches. Try a blank search for validation, an unknown name for the empty state and Reset for all three rows. Switch between light, dark and system. Reload to check the saved selection and change the OS appearance while in system mode. Only the display preference is stored per origin.
 
+## Pay preview
+
+Open /pay in the Customer Portal. Search for Cedar, choose Cedar Books and enter 125.50. Review and edit the draft. Cancel or finish the preview to clear it. Leaving Pay or reloading also discards the draft. Opening /pay/review without a draft offers a fresh start.
+
+The [Pay parent](../frontend/projects/customer-portal/src/app/pay/pay.ts) owns one [NgRx Signal Store](../frontend/projects/customer-portal/src/app/pay/draft.ts) across both steps. Each keystroke cancels any outstanding lookup. After 250 ms with at least two characters, the portal fetches a local JSON fixture and filters names in memory. Retry repeats only the lookup. No transfer request is sent.
+
+End preview session exercises the shared session-end event and returns to Home. Authenticated logout and revocation will be connected during identity work. The [Pay tests](../frontend/projects/customer-portal/src/app/pay/pay.spec.ts) simulate a failed search and session termination during a pending request.
+
 ## Sample portal client
 
 Both portals register the generated client under /api/v1. Only the HTTP tests exercise the sample operations. There are no live transfer endpoints or changes to preview screens.
