@@ -77,3 +77,17 @@ Use PostgreSQL integration tests for invariants, MockMvc for scoped endpoints, V
 - Create with `name`, `address`, `city`, `state` and `postalCode`. PATCH sends these fields plus `version`. Head office reserves 0000. Retail codes start at 0001 with simulated IFSC prefix NEXU000. The eligible-managers endpoint lists active unassigned BMs. Appointments require `employeeId`, `expectedAppointment` (null initially), version and reason. The assignment trigger maintains the E02 employee branch field and invalidates access on change.
 - Under `/{id}`, POST `status-transitions` with target, version and reason. A BM posts `closure-requests` with version and reason. An OM posts `approve` or `reject` with the requestId, version and reason. Approval requires the same manager appointment. A stale request can be rejected. GET `closure-checklist` shows decisions and blockers. POST `close` with version and reason ends handover and closes atomically. Reload on a version conflict.
 - Staff are checked directly. Future producers must register open accounts, customer home references, cash sessions, nonzero vault balances and pending work in `organization.branch_obligations` using their own reference IDs and set `resolved_at` on release. V010 serializes new obligations against closure. Customer Service must use a service contract for this integration and retain ownership of customer data. An empty register cannot establish that an unconnected system is clear. Kafka events and the shared approval workflow are pending.
+
+## US03-03 staff appointments
+
+The [employee dashboard](../../../frontend/projects/employee-portal/src/app/staffing.ts) uses the employee-only BFF under `/api/v1/staff`. [Core staffing](../../../backend/core-banking-service/src/main/java/tech/harishr/nexusbank/core/staffing/) derives actor and scope from the validated employee identity. The current implementation groups the proposed creation endpoints under one resource.
+
+| Endpoint | Rule |
+|---|---|
+| GET or POST /requests | BM submission is scoped to the current assignment and limited to BO or TELLER. OMs directly appoint BMs, risk analysts and auditors. An additional OM needs independent review. |
+| POST /requests/{id}/decision | OM decision under a row lock. Reject with a reason. Approval rechecks the current branch appointment, records one employee and exchanges pending work for a staffing obligation. |
+| POST /requests/{id}/retry | OM only. Retry an approved appointment with no identity. The original approval reference also identifies the invitation. |
+| GET /employees | OM bank-wide or assigned BM within branch. |
+| POST /employees/{id}/status | OM only, with version, reason and target. No self-deactivation. Preserve two active OMs and an assigned manager during operation and handover. |
+
+The employee number retains the E02 generated NB format. Role and assignment changes are excluded from the status payload. A failed post-commit invitation leaves a recoverable approved appointment. Suspension and departure invalidate local access and sessions through the identity triggers. Provider-wide logout and security notification evidence remain in the E02 acceptance work. The shared workflow inbox and expiry rules follow in US03-05 through US03-07.

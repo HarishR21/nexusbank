@@ -10,6 +10,7 @@ const project = process.argv[2];
 if (!/^nb-test-[a-f0-9]{32}$/.test(project)) throw Error('Disposable project required');
 process.chdir(resolve(import.meta.dirname, '..'));
 const children = [];
+let stage = 'startup';
 const fixture = resolve('../backend/keycloak/providers/email-otp/target', project+'.json');
 const identities = ['applicant','customer'].map(name => ({
   id:crypto.randomUUID(), username:name+'@example.invalid', email:name+'@example.invalid',
@@ -88,6 +89,7 @@ try {
     await exercise(user,kc,mail,sql,customer);
   }
 } catch(error) {
+  console.error('Identity check failed at', stage);
   console.error('Identity check failed:',error.code||error.status||error.message.split('\n')[0].replace(/https?:\S+/g,'[url]').slice(0,100));
   const logs=compose('logs','--tail','150','keycloak');
   for (const line of logs.split('\n').filter(v => v.includes('ExecutionExceptionHandler') && v.includes('ERROR: ')).slice(-6)) {
@@ -137,6 +139,7 @@ async function exercise(user,kc,mail,sql,customerId){
     return link.replaceAll('&amp;','&');
   }
   check((await request('/api/v1/me')).status===401,'anonymous session');
+  stage = 'login';
   const login=await request('/auth/login');
   check(login.text.includes('NexusBank'),'branded password page '+login.status);
   const passwordPage=await request(action(login),new URLSearchParams({username:user.email,password:user.credentials[0].value}));
@@ -151,14 +154,17 @@ async function exercise(user,kc,mail,sql,customerId){
   check(wrong.text.includes('Invalid or expired'),'wrong code rejection');
   const customer=user===identities[1];
   const submit=(form,fields)=>request(action(form),new URLSearchParams(fields));
+  stage = 'email verification';
   let page=await submit(wrong,customer?{code,enroll:'yes'}:{code});
   let codes;
   if(customer){
+    stage = 'authenticator enrollment';
     const invalid=await submit(page,{totpSecret:input(page,'totpSecret'),totp:'invalid',userLabel:'Test'});
     check(invalid.text.includes('totpSecret'),'invalid enrollment accepted');
     check((await request('/api/v1/me')).status===401,'session before enrollment');
     const totpSecret=input(invalid,'totpSecret');
     const setup=await submit(invalid,{totpSecret,totp:appCode(totpSecret),userLabel:'Test'});
+    stage = 'recovery enrollment';
     const generatedRecoveryAuthnCodes=input(setup,'generatedRecoveryAuthnCodes');
     codes=generatedRecoveryAuthnCodes.split(',');
     check(codes.length===10 && new Set(codes).size===10,'recovery set size');
@@ -166,6 +172,7 @@ async function exercise(user,kc,mail,sql,customerId){
       userLabel:'Test recovery',confirm:'on'});
   }
   check(page.status===200 && page.text.includes('app-root'),'portal callback '+page.status);
+  stage = 'access lookup';
   const me=await request('/api/v1/me');
   check(me.status===200,'session status '+me.status);
   const applicant=user===identities[0];
@@ -181,6 +188,7 @@ async function exercise(user,kc,mail,sql,customerId){
   const otherTab=()=>fetch(origin+'/api/v1/me',{headers:{cookie:'NB_CUSTOMER='+cookie}});
   check((await otherTab()).status===200,'shared tab access');
   const csrfHeader={'X-XSRF-TOKEN':jar.get(origin).get('XSRF-TOKEN'),Origin:origin};
+  stage = 'payment verification';
   const payment=(suffix,body)=>request('/api/v1/transaction-challenges'+suffix,
     JSON.stringify(body),{...csrfHeader,'Content-Type':'application/json'});
   if(applicant){
@@ -189,6 +197,7 @@ async function exercise(user,kc,mail,sql,customerId){
   } else {
     await verifyInstruction(payment,customerId,mail,user.email);
   }
+  stage = 'session revocation';
   const revoke=ref=>request(sessions+'/'+ref,undefined,csrfHeader,'DELETE');
   const testRef=crypto.randomUUID(), foreignRef=crypto.randomUUID();
   const otherUser=identities.find(person=>person.id!==user.id);
@@ -222,6 +231,7 @@ async function exercise(user,kc,mail,sql,customerId){
   check((await otherTab()).status===401,'old cookie rejected after logout');
   check((await request('/api/v1/me')).status===401,'logout invalidation');
   if(customer){
+    stage = 'recovery replay';
     async function restart(){
       jar.clear();
       const prompt=await submit(await request('/auth/login'),{

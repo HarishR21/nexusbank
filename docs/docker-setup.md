@@ -184,3 +184,18 @@ For later verification, [bootstrapManagers.sql](../infrastructure/tests/bootstra
 For US03-02 use `node .\bootstrap-local.mjs --manager` in place of the default Node command above with the local administrator environment set. The extra synthetic identity is `bm@example.invalid` (recovery slot 4). It has a fixed local fixture appointment reference, no branch and no production privileges. This fixture is separate from the future staff approval workflow. Repeating it preserves the current assignment.
 
 Activate through Mailpit, enroll TOTP and sign in once as the BM. In a separate browser profile, sign in as an OM. Create a retail branch with a six-digit postal code, select the active BM by employee number, provide a reason and appoint them. Activate the branch. Sign in again as the BM after appointment because changing an assignment invalidates previous access. Use the BM dashboard to request closure and the OM dashboard to decide and review handover. Keep examples synthetic. These browser steps await verification.
+
+### Staff invitations in the local environment
+
+For US03-03 the full helper can pass a dedicated `STAFF_CLIENT_SECRET` to Core. Set it in the current PowerShell session before running the [full setup](#authenticated-local-portals). Use a new, privately stored random value of at least 32 characters, separate from both portal secrets. Reuse that same value when recreating the backend. The prompt below reads it without echo.
+
+```powershell
+$env:STAFF_CLIENT_SECRET = [Net.NetworkCredential]::new('', (Read-Host 'Local staff provisioner secret' -AsSecureString)).Password
+```
+
+With the local administrator environment set as above, run `node .\bootstrap-local.mjs --manager --staff` in place of the default Node command. This explicit local setup creates a confidential service account in the employees realm with the realm-management manage-users role. It disables browser and password grants for that client. The helper stops on a conflicting existing client. It never rotates the secret. Clear both process variables after setup. The service account can manage realm users and must stay private. Use only disposable synthetic identities and the local developer environment. The frontend receives neither credential.
+
+1. Sign in as an appointed BM at an active or draft branch. Choose **Staff appointments**, then **New appointment**. Submit a BO or TELLER with a unique example.invalid email.
+2. In a separate browser profile sign in as an OM, review the appointment and approve it or reject with a reason. An approval creates one employee and assignment, then triggers delivery. An approved record without an identity offers **Retry invitation**. Reconcile unexpected or already activated Keycloak accounts manually.
+3. Use Mailpit to complete email verification, password setup and authenticator enrollment within 24 hours. Sign in on the employee portal. Refresh staff as the OM to check activation. A BM from another branch should see neither this request nor the new employee.
+4. Try a reasoned suspension and verify the previous session cannot perform another operation. Reinstate with a fresh login. Use only disposable staff to check resignation and termination. Neither is reversible through this workflow.
