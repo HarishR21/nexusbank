@@ -53,6 +53,8 @@ Customer portal follow-up after 7c935f6. Updated access fixtures for permitted a
 
 ## Verification recorded during implementation
 
+Trivy follow-up after fd2e5cb on the US02-06 branch. Jenkins exceeded the filesystem scan deadline after the database download succeeded. The [pipeline](../../infrastructure/ci.groovy) now stages Maven metadata, excludes generated targets and allows two workers and 30 minutes. The local Windows archive check found 1,527 POMs and the Groovy pipeline helper tests passed. No live scanner or Jenkins rerun yet.
+
 **US02-01 local startup follow-up, 23 December 2026.** On feature/us02-01-customer-auth after 4fdb712, local full and identity profiles include Keycloak, Redis and Mailpit. Compose service selection was checked with synthetic values and PowerShell syntax was checked statically. The developer will run the build and startup checks. Portal routing and Jenkins deployment are unchanged. The earlier isolated sign-in test used a separately packaged provider.
 
 - **US00-03** — The packaged JAR hashes matched Maven output. All five Java images started individually. A local Trivy check reused eight common layers when scanning a second service. The [Groovy tests](../../infrastructure/tests/ciTest.groovy) exercise pipeline helpers using simulated Jenkins steps.

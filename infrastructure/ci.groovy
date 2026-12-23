@@ -56,24 +56,29 @@ def frontendTests() {
 
 def runTrivy(String target, String options) {
     def cache = "nexusbank-trivy-${env.TARGET_ENV}"
-    def mavenMount = target == 'fs' ?
-        '--mount "type=bind,source=%USERPROFILE%/.m2/repository,target=/root/.m2/repository,readonly" ' : ''
 
     // Development reports vulnerabilities without failing.
     // Other environments enforce HIGH and CRITICAL vulnerability gates.
     def exitCode = env.TARGET_ENV == 'dev' ? '0' : '1'
 
     lock(resource: cache) {
-        bat('docker run --rm -v "%CD%:/scan:ro" -w /scan ' +
-            mavenMount +
-            "-v ${cache}:/root/.cache/trivy " +
-            "aquasec/trivy:0.77.0 ${target} --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code ${exitCode} ${options}")
+        def docker = 'docker run --rm -v "%CD%:/scan:ro" -w /scan ' + "-v ${cache}:/root/.cache/trivy "
+        def image = 'aquasec/trivy:0.77.0'
+        def args = "${target} --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code ${exitCode} ${options}"
+        if (target == 'fs') {
+            bat(docker + "--entrypoint /bin/sh ${image} -ec \"" +
+                'mkdir -p /root/.m2/repository && unzip -q /scan/.dependency-scan/maven.zip -d /root/.m2/repository && ' +
+                "exec trivy ${args}\"")
+        } else {
+            bat(docker + image + ' ' + args)
+        }
     }
 }
 
 def scanDependencies() {
     // Scan dependency manifests here. The image scan covers the packaged application.
-    def excluded = ['.git', 'backend/target', 'frontend/node_modules',
+    def excluded = ['.git', '.dependency-scan', 'backend/target', 'backend/libraries/common-web/target',
+                    'backend/libraries/common-security/target', 'backend/keycloak/providers/email-otp/target', 'frontend/node_modules',
                     'frontend/.angular', 'frontend/coverage', 'frontend/dist']
     for (def service in applicationNames()) {
         if (service != 'frontend') {
@@ -81,7 +86,14 @@ def scanDependencies() {
         }
     }
     def flags = excluded.collect { "--skip-dirs ${it}" }.join(' ')
-    runTrivy('fs', "--offline-scan --timeout 15m ${flags} .")
+    try {
+        dir('.dependency-scan') {
+            powershell '& ../infrastructure/prepare-trivy-maven.ps1 -Archive maven.zip'
+        }
+        runTrivy('fs', "--offline-scan --parallel 2 --timeout 30m ${flags} .")
+    } finally {
+        dir('.dependency-scan') { deleteDir() }
+    }
 }
 
 def buildImages() {
