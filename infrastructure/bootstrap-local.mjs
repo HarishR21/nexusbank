@@ -1,0 +1,110 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+// Only the developer's local Compose project. Never accept a remote admin URL.
+function compose(args, input) {
+  return execFileSync('docker', ['compose', '-p', 'infrastructure', '-f', 'compose.yml',
+    '-f', 'compose.portals.yml', '--profile', 'full', ...args], {
+    cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8', input,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }).trim();
+}
+
+function sql(service, statement) {
+  return compose(['exec', '-T', 'postgres', 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1',
+    '-U', service + '_migrator', '-d', 'nexusbank_' + service], statement + '\n');
+}
+
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const people = [
+  {realm: 'employees', email: 'om1@example.invalid', name: 'One'},
+  {realm: 'employees', email: 'om2@example.invalid', name: 'Two'},
+  {realm: 'customers', email: 'customer@example.invalid', name: 'Customer'},
+];
+const customer = '9e311d6f-e870-4c69-96db-30c6eaf31526';
+
+async function bootstrap() {
+  const password = process.env.LOCAL_BOOTSTRAP_PASSWORD;
+  delete process.env.LOCAL_BOOTSTRAP_PASSWORD;
+  if (!password) throw new Error('Supply the local Keycloak administrator password in this session.');
+  const published = compose(['port', 'keycloak', '8080']);
+  if (!/^127\.0\.0\.1:\d+$/.test(published)) throw new Error('Expected a loopback Keycloak port.');
+  const origin = 'http://' + published;
+  const token = await fetch(origin + '/realms/master/protocol/openid-connect/token', {
+    method: 'POST', redirect: 'error',
+    body: new URLSearchParams({client_id:'admin-cli', grant_type:'password', password,
+      username:process.env.LOCAL_BOOTSTRAP_USERNAME || 'local-bootstrap'}),
+  });
+  if (!token.ok) throw new Error('Local administrator login failed. Check the existing master realm.');
+  const {access_token} = await token.json();
+
+  async function admin(path, method = 'GET', body) {
+    const response = await fetch(origin + '/admin/realms/' + path, {
+      method, redirect:'error', body:JSON.stringify(body),
+      headers:{Authorization:'Bearer ' + access_token, 'Content-Type':'application/json'},
+    });
+    if (!response.ok) throw new Error('Local Keycloak ' + method + ' failed (' + response.status + ').');
+    return method === 'GET' ? response.json() : response;
+  }
+
+  // Only reuse previously bound subjects. An email match alone cannot grant OM access.
+  const existing = sql('core', `
+    SELECT bootstrap_slot, identity_subject FROM organization.employees e
+    JOIN organization.employee_identities i ON i.employee_id=e.id
+    WHERE bootstrap_slot IS NOT NULL ORDER BY bootstrap_slot;`);
+  const bound = new Map(existing.split('\n').map(line => line.trim().split('|')));
+  bound.set('3', sql('customer', `SELECT identity_subject FROM customer.customer_identities
+    WHERE customer_id='${customer}';`));
+  for (const [index, person] of people.entries()) {
+    const {realm, email, name} = person;
+    const slot = String(index + 1);
+    const path = realm + '/users';
+    const matches = await admin(path + '?exact=true&email=' + encodeURIComponent(email));
+    person.actions = ['VERIFY_EMAIL', 'UPDATE_PASSWORD'];
+    if (realm === 'employees') person.actions.push('CONFIGURE_TOTP');
+    if (matches.length) {
+      const [user] = matches;
+      const known = bound.get(slot) || process.env['LOCAL_RESUME_SUBJECT_' + slot];
+      if (matches.length !== 1 || user.email !== email || user.id !== known || !user.enabled)
+        throw new Error('Unrecognized or disabled local identity for slot ' + slot + '. Review before resuming.');
+      person.id = user.id;
+      person.send = !bound.get(slot) || (process.argv.includes('--resend') && !user.emailVerified);
+    } else {
+      if (bound.get(slot)) throw new Error('Missing previously bound identity at slot ' + slot);
+      const created = await admin(path, 'POST', {username:email, email, firstName:'Sample',
+        lastName:name, enabled:true, emailVerified:false, requiredActions:person.actions});
+      person.id = created.headers.get('location')?.split('/').pop();
+      person.send = true;
+    }
+    if (!uuid.test(person.id)) throw new Error('Invalid local subject.');
+  }
+
+  const [one, two, client] = people;
+  sql('core', `SELECT organization.bootstrap_managers('${origin}/realms/employees',
+    ARRAY['${one.email}','${two.email}'], ARRAY['${one.id}','${two.id}']::uuid[]);`);
+  sql('customer', `
+    BEGIN;
+    INSERT INTO customer.customers(id,status) VALUES ('${customer}','ACTIVE') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO customer.customer_identities(id,customer_id,identity_issuer,identity_subject,digital_banking_status)
+      VALUES (gen_random_uuid(),'${customer}','${origin}/realms/customers','${client.id}','ACTIVE')
+      ON CONFLICT (customer_id) DO NOTHING;
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM customer.customer_identities WHERE customer_id='${customer}'
+          AND identity_issuer='${origin}/realms/customers' AND identity_subject='${client.id}') THEN
+        RAISE EXCEPTION 'Local customer identity conflict';
+      END IF;
+    END $$;
+    COMMIT;`);
+
+  for (const person of people.filter(p => p.send)) {
+    await admin(person.realm + '/users/' + person.id + '/execute-actions-email?lifespan=86400',
+      'PUT', person.actions);
+  }
+  console.log('Local identities reconciled. Open Mailpit for new activation links.');
+}
+
+bootstrap().catch(error => {
+  // Child process errors may include command output. Keep provider and database details private.
+  console.error(error.cmd ? 'Local Compose or database operation failed. Check full startup and migrations.' : error.message);
+  process.exitCode = 1;
+});
