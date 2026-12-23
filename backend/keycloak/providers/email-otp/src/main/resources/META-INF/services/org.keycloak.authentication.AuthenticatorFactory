@@ -1,2 +1,4 @@
 tech.harishr.identity.EmailCode
 tech.harishr.identity.StaffCode
+tech.harishr.identity.ProtectedLogin
+tech.harishr.identity.RecoveryRequest

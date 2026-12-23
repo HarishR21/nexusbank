@@ -13,6 +13,12 @@
   "passwordPolicy": "length(15)",
   "bruteForceProtected": true,
   "failureFactor": 5,
+  "permanentLockout": false,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "failureResetTimeSeconds": 1800,
+  "minimumQuickLoginWaitSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
   "rememberMe": false,
   "ssoSessionIdleTimeout": 900,
   "ssoSessionMaxLifespan": 28800,
@@ -30,7 +36,7 @@
     "topLevel": true,
     "builtIn": false,
     "authenticationExecutions": [
-      {"authenticator":"auth-username-password-form","requirement":"REQUIRED","priority":10,"authenticatorFlow":false},
+      {"authenticator":"nexus-password","requirement":"REQUIRED","priority":10,"authenticatorFlow":false},
       {"authenticator":"nexus-staff","requirement":"REQUIRED","priority":20,"authenticatorFlow":false}
     ]
   }],
