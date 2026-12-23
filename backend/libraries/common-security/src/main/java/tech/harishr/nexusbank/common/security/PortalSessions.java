@@ -64,6 +64,19 @@ public abstract class PortalSessions {
 	public record Login(Instant timestamp, String outcome, String endReason, UUID reference) {}
 	public record History(List<Login> items, UUID nextCursor) {}
 
+	// Background checks must not extend the idle deadline or create a session.
+	@GetMapping("/internal/v1/identity/sessions/status")
+	public Device status(@AuthenticationPrincipal Jwt token) {
+		return owned("""
+				SELECT reference,last_activity,
+				least(started_at + interval '8 hours',last_activity + interval '15 minutes') AS deadline
+				FROM #sessions WHERE issuer=? AND subject=? AND provider_session=? AND
+				""" + LIVE, token).param(token.getClaimAsString("sid"))
+				.query((rs, n) -> new Device(rs.getObject("reference", UUID.class), true,
+						rs.getTimestamp("last_activity").toInstant(), rs.getTimestamp("deadline").toInstant()))
+				.optional().orElseThrow(PortalSessions::expired);
+	}
+
 	@GetMapping("/internal/v1/identity/sessions")
 	@Transactional
 	public List<Device> sessions(@AuthenticationPrincipal Jwt token) {

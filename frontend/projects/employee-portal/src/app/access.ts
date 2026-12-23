@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
+import { Session, SessionControls } from '@nb/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 interface Staff {
+  permittedActions: string[];
   employeeNumber: string;
   role: string;
   branchId: string | null;
@@ -9,6 +11,7 @@ interface Staff {
 
 @Component({
   selector: 'app-root',
+  imports: [SessionControls],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -17,12 +20,15 @@ interface Staff {
         <h1>{{ employee.role }} dashboard</h1>
         <p>Employee ID · {{ employee.employeeNumber }}</p>
         <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : 'Head office' }}</p>
-        @if (employee.role === 'BM' || employee.role === 'OM') {
+        @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {
           <h2>Authenticator recovery</h2>
           <p>Confirm the verified request independently before approving device removal.</p>
           <label for="request">Verified request ID</label>
           <input #request id="request" autocomplete="off" />
           <button (click)="approve(request.value.trim())">Approve recovery</button>
+        }
+        @if (employee.permittedActions.includes('MANAGE_OWN_SESSIONS')) {
+          <nb-session-controls />
         }
         <button (click)="logout()">Sign out</button>
       } @else if (message()) {
@@ -41,6 +47,7 @@ interface Staff {
 })
 export class Access {
   private readonly http = inject(HttpClient);
+  private readonly session = inject(Session);
   protected readonly staff = signal<Staff | null>(null);
   protected readonly message = signal('Checking staff access…');
 
@@ -64,7 +71,7 @@ export class Access {
 
   protected logout() {
     this.http.post('/auth/logout', {}).subscribe({
-      next: () => location.replace('/auth/login'),
+      next: () => this.session.signedOut(),
       error: () => this.message.set('Sign-out failed. Please retry.'),
     });
   }

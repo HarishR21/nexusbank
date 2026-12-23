@@ -34,8 +34,8 @@ class StaffAccess extends PortalSessions {
 		@com.fasterxml.jackson.annotation.JsonProperty("permittedActions")
 		public List<String> permittedActions() {
 			return switch (role) {
-				case "BM", "OM" -> List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY");
-				case "BO", "TELLER", "AUDITOR", "RISK_ANALYST" -> List.of("VIEW_STAFF_DASHBOARD");
+				case "BM", "OM" -> List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS");
+				case "BO", "TELLER", "AUDITOR", "RISK_ANALYST" -> List.of("VIEW_STAFF_DASHBOARD", "MANAGE_OWN_SESSIONS");
 				default -> throw denied();
 			};
 		}

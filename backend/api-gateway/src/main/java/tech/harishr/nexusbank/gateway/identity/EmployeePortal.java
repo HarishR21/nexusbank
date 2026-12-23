@@ -48,7 +48,8 @@ class EmployeePortal {
 		return clients.bearer(user, exchange).flatMap(token -> core.get().uri("/internal/v1/identity")
 				.headers(h -> h.setBearerAuth(token)).retrieve()
 				.onStatus(s -> s.isError(), r -> Mono.just(new ResponseStatusException(r.statusCode())))
-				.bodyToMono(Access.class)).switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+				.bodyToMono(Access.class)).filter(view -> view.permittedActions().contains("VIEW_STAFF_DASHBOARD"))
+				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
 	}
 
 	@GetMapping(value = "/access", produces = MediaType.TEXT_HTML_VALUE)
@@ -60,7 +61,9 @@ class EmployeePortal {
 
 	@PostMapping("/api/v1/staff-recoveries/{id}/approve")
 	Mono<ResponseEntity<Void>> approve(@PathVariable UUID id, OAuth2AuthenticationToken user, ServerWebExchange exchange) {
-		return clients.bearer(user, exchange).flatMap(token -> core.post().uri("/internal/v1/staff-recoveries/{id}/approve", id)
+		return access(user, exchange).filter(view -> view.permittedActions().contains("APPROVE_STAFF_RECOVERY"))
+				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)))
+				.then(clients.bearer(user, exchange)).flatMap(token -> core.post().uri("/internal/v1/staff-recoveries/{id}/approve", id)
 				.headers(h -> h.setBearerAuth(token)).retrieve()
 				.onStatus(s -> s.isError(), r -> Mono.just(new ResponseStatusException(r.statusCode())))
 				.toBodilessEntity().map(response -> ResponseEntity.noContent().build()));

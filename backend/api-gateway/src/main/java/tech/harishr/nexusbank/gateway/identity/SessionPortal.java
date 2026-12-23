@@ -55,6 +55,11 @@ class SessionPortal {
 				.bodyToMono(byte[].class));
 	}
 
+	@GetMapping(value = "/api/v1/me/sessions/status", produces = MediaType.APPLICATION_JSON_VALUE)
+	Mono<byte[]> status(Authentication user, ServerWebExchange exchange) {
+		return forward(user, exchange, owner.get().uri("/internal/v1/identity/sessions/status"));
+	}
+
 	@GetMapping(value = "/api/v1/me/sessions", produces = MediaType.APPLICATION_JSON_VALUE)
 	Mono<byte[]> devices(Authentication user, ServerWebExchange exchange) {
 		return forward(user, exchange, owner.get().uri("/internal/v1/identity/sessions"));

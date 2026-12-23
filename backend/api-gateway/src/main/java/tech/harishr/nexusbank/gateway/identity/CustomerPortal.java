@@ -63,7 +63,9 @@ class CustomerPortal {
 							&& !access.permittedActions().contains("VIEW_BANKING_DASHBOARD")) {
 						throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 					}
-					return access;
+					var actions = new java.util.ArrayList<>(access.permittedActions());
+					actions.add("MANAGE_OWN_SESSIONS");
+					return new Access(access.identityCategory(), access.digitalBankingStatus(), actions, access.nextScreen());
 				});
 	}
 }
