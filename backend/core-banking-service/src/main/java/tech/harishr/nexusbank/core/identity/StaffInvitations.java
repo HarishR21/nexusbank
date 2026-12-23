@@ -22,7 +22,9 @@ class StaffInvitations {
 			@Value("${STAFF_ADMIN_TOKEN:}") String token) {
 		this.db = db;
 		this.issuer = issuer;
-		if (!issuer.endsWith("/realms/employees")) throw new IllegalArgumentException("Expected staff realm");
+		if (!issuer.endsWith("/realms/employees")) {
+			throw new IllegalArgumentException("Expected staff realm");
+		}
 		this.admin = RestClient.builder().baseUrl(issuer.replace("/realms/employees", "/admin/realms/employees"))
 				.defaultHeaders(h -> h.setBearerAuth(token)).build();
 	}
@@ -34,7 +36,9 @@ class StaffInvitations {
 				WHERE id=? AND approval_id=? AND employed FOR UPDATE
 				""").params(employee, approval).query().singleRow();
 		if (db.sql("SELECT id FROM organization.employee_invitations WHERE id=?")
-				.param(request).query(UUID.class).optional().isPresent()) return;
+				.param(request).query(UUID.class).optional().isPresent()) {
+			return;
+		}
 		var pending = db.sql("""
 				SELECT id, identity_subject, activation_status, identity_issuer FROM organization.employee_identities
 				WHERE employee_id=? FOR UPDATE
@@ -43,14 +47,18 @@ class StaffInvitations {
 		if (pending.isPresent()) {
 			var row = pending.get();
 			if (!"INVITATION_PENDING".equals(row.get("activation_status")) ||
-					!issuer.equals(row.get("identity_issuer"))) throw new IllegalStateException("Not pending");
+					!issuer.equals(row.get("identity_issuer"))) {
+				throw new IllegalStateException("Not pending");
+			}
 			identity = (UUID) row.get("id");
 			int changed = db.sql("""
 					UPDATE organization.employee_invitations SET status=CASE WHEN expires_at<=now()
 					THEN 'EXPIRED' ELSE 'SUPERSEDED' END, updated_at=now(), version=version+1
 					WHERE identity_id=? AND purpose='ACTIVATION' AND status='PENDING'
 					""").param(identity).update();
-			if (changed != 1) throw new IllegalStateException("No pending activation");
+			if (changed != 1) {
+				throw new IllegalStateException("No pending activation");
+			}
 			// A superseded action link must never configure the replacement subject.
 			admin.delete().uri("/users/{id}", row.get("identity_subject")).retrieve().toBodilessEntity();
 		}

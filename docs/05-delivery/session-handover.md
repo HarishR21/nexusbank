@@ -8,6 +8,8 @@ Read [AGENTS.md](../../AGENTS.md) and [status](implementation-status.md). Branch
 
 ## Verified locally
 
+After the Jenkins Gateway startup failure, 73fae85 corrected shared security configuration. The follow-up reactor verification passed with two Gateway and four staff tests selected. See [status](implementation-status.md). The full Jenkins run with PostgreSQL remains pending.
+
 At E02 end the provider compiled, the affected Java reactor modules test-compiled, both Angular application compilers passed and Node parsed the disposable harness. No runtime tests or services were started for this story. Earlier runtime evidence below applies only to US02-01.
 
 Story #44, tasks #45–47 through b17e520. The developer chose backend/keycloak for the independent provider, themes and realms. Keep Compose and test orchestration in infrastructure. Follow the [identity guide](../../backend/keycloak/README.md). The final disposable test passed both identities and cleaned up. First startup can take several minutes. Keycloak email templates require a mutable attributes map. Use the actual JVM from java.home on Windows to avoid orphan processes.
