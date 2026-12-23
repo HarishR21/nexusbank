@@ -1,6 +1,8 @@
 # Session handover
 
-20 December 2026 · E02 · US02-01 customer and applicant login
+23 December 2026 · E02 · US02-02 customer MFA
+
+Current branch feature/us02-02-customer-mfa from a527c1f. Story #48 with tasks #49 through #51 adds hosted customer MFA, native recovery codes and a temporary operator-assisted branch flow. See [status](implementation-status.md) and the [identity guide](../../backend/keycloak/README.md). Developer deferred all builds and tests until E02 is complete and manages startup. Evidence below applies only to US02-01. Preserve unrelated planning files.
 
 Read [AGENTS.md](../../AGENTS.md) and [status](implementation-status.md). Branch feature/us02-01-customer-auth starts at caae64c on the stacked E01 branches. Last verified development merge was 8cf5ad6. Check Git again. Preserve the unrelated .gitignore edit. The developer owns pushes, merges, tag removal, Jenkins and Taiga.
 
@@ -15,4 +17,4 @@ Story #44, tasks #45–47 through b17e520. The developer chose backend/keycloak 
 - No push, merge, shared deployment, Jenkins result or Taiga closure confirmed for this story. Ordinary Nginx and Jenkins still run the previews. The identity profile serves /access on the Gateway using built customer assets. No persistent users or interactive setup were installed.
 - Verify browser interaction and theme rendering, OTP expiry, resend and exhaustion, Redis failure, session expiry and production HTTPS before rollout. Review session refresh and Keycloak sign-out. Current logout invalidates the BFF session. The internal Keycloak SPI needs retesting on upgrade. No external SMTP or compromised-password screening.
 - Sign-in uses existing verified synthetic users. Registration, activation, onboarding records, live accounts and employee identity remain pending. Preserve V002 and extend minimal owner tables with new migrations.
-- Next proposed discussion is US02-02 customer MFA and recovery. Ask for actual Taiga IDs and confirm the branch base. Do not assume the stacked branches have merged.
+- Next is US02-03 employee activation. Confirm actual Taiga IDs and branch base. Do not assume the stacked branches have merged.
