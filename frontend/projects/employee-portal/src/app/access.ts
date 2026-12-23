@@ -17,7 +17,10 @@ interface Staff {
     <main>
       <strong>NexusBank · Employee portal</strong>
       @if (staff(); as employee) {
-        <h1>{{ employee.role }} dashboard</h1>
+        <h1>{{ employee.role === 'OM' ? 'Operations Manager' : employee.role }} dashboard</h1>
+        @if (employee.permittedActions.includes('MANAGE_BRANCHES')) {
+          <p>Responsibilities include branch administration, staffing and independent approvals.</p>
+        }
         <p>Employee ID · {{ employee.employeeNumber }}</p>
         <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : 'Head office' }}</p>
         @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {

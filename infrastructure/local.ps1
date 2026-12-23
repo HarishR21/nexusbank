@@ -42,6 +42,9 @@ function Invoke-LocalCompose {
     if ($LASTEXITCODE) { throw "Compose $($args[0]) failed for $project" }
 }
 
+if ($Down -or ($PSCmdlet.ParameterSetName -eq 'Profiles' -and $Profile -contains 'full')) {
+    $compose += @('-f',"$PSScriptRoot/compose.portals.yml")
+}
 if ($Down) {
     Invoke-LocalCompose down
     return
@@ -55,7 +58,7 @@ $groups = @{
     communications = @('notification-service')
     frontend = @('frontend')
     identity = @('keycloak')
-    full = @('frontend','customer-service','api-gateway','payment-simulator','notification-service','keycloak')
+    full = @('frontend','customer-service','api-gateway','employee-gateway','payment-simulator','notification-service','keycloak')
 }
 $waitOptions = @('-d','--wait','--wait-timeout','180')
 if (!$IdeService) {

@@ -22,7 +22,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@Profile("identity & !employee")
+@Profile("identity")
 @RequestMapping("/internal/v1/transaction-challenges")
 class TransactionChallenges {
 	private final RestClient customers;
