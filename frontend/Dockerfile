@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY angular.json tsconfig.json ./
+COPY .postcssrc.json angular.json tsconfig.json ./
 COPY projects projects
 RUN npm run build -- customer-portal && npm run build -- employee-portal
 

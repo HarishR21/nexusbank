@@ -49,6 +49,27 @@ Open /home on port 4200 and /dashboard on port 4201. Reload /accounts and /appro
 
 At 360, 768 and 1280 CSS pixels check for horizontal overflow. Customer links move from the bottom to a sidebar above 48rem. Employee links wrap above the workspace at 42rem and below. Use Tab and Shift+Tab to inspect focus, Enter to follow links and Space to toggle the employee menu. Check the skip link and confirm focus moves into main after navigation.
 
+## Shared controls and appearance
+
+Use the workspace paths in tsconfig.json. The @nb/utils library parses preferences, @nb/core applies system or explicit appearance and @nb/ui provides the picker and PrimeNG configuration. The separate @nb/ui/directory entry point lets Angular defer the PrimeNG table until Home or Dashboard opens. Add Aura component tokens alongside new PrimeNG controls. Tailwind scans shared-ui for utility classes. Keep the PostCSS configuration in the Docker build context.
+
+On both landing pages, search for Park to see two synthetic branches. Try a blank search for validation, an unknown name for the empty state and Reset for all three rows. Switch between light, dark and system. Reload to check the saved selection and change the OS appearance while in system mode. Only the display preference is stored per origin.
+
+## Sample portal client
+
+Both portals register the generated client under /api/v1. Only the HTTP tests exercise the sample operations. There are no live transfer endpoints or changes to preview screens.
+
+After npm ci, run the following from frontend with Java 25 to refresh the checked-in TypeScript from sample-api.yaml. The script downloads OpenAPI Generator 7.17.0 into node_modules if absent, checks SHA-256, generates into a cache and formats the copied sources. Review deleted or renamed operations for obsolete files.
+
+~~~powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./generate-api.ps1
+git diff -- projects/generated
+~~~
+
+Run both test and build commands above. The shared [contract tests](../frontend/projects/shared-core/http.contract.ts) use synthetic data and Angular HTTP testing providers. Keep generated files separate from handwritten logic. Pass opaque cursors through unchanged and stop on null. Keep amounts as decimal strings.
+
+For this sample, the BFF will need to issue a readable XSRF-TOKEN cookie for the X-XSRF-TOKEN header. Session cookies remain HTTP-only. The [interceptor](../frontend/projects/shared-core/http.ts) rejects missing CSRF tokens and invalid transfer keys locally. A [confirmed transfer](../frontend/projects/shared-core/confirmed-transfer.ts) retains its key across explicit attempts. Reconcile uncertain outcomes before calling retryAfterReconciliation. The caller must perform this check. A changed instruction requires fresh confirmation. Server authorization and durable duplicate prevention remain future work.
+
 ## Original Angular CLI setup
 
 These commands document how the workspace was created. Skip them for an existing checkout. To recreate it, start in a directory without a `frontend/` folder and make the `ng` command available with `npm install --global @angular/cli@22.3.1`.

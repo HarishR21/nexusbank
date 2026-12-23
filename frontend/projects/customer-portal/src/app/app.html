@@ -1,9 +1,10 @@
-﻿<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
   >Skip to content</a
 >
 <header>
   <strong><span aria-hidden="true">N</span> NexusBank</strong>
   Customer portal
+  <nb-appearance [mode]="theme.mode()" (selected)="theme.select($event)" />
 </header>
 <div class="shell">
   <nav id="menu" aria-label="Customer">

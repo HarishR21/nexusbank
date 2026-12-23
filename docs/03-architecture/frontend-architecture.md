@@ -4,7 +4,7 @@ Discussion 32 · Accepted design for the [Customer and Employee Portals](portal-
 
 ## Workspace and dependencies
 
-Retain one Angular CLI workspace, two independently built applications, one npm lockfile and shared TypeScript configuration. The [workspace](../../frontend/angular.json) defines customer-portal and employee-portal. The [package manifest](../../frontend/package.json) includes Angular 22, TypeScript 6, RxJS, Vitest and Prettier. The three libraries below are planned additions.
+Retain one Angular CLI workspace, two independently built applications, one npm lockfile and shared TypeScript configuration. The [workspace](../../frontend/angular.json) defines customer-portal and employee-portal. The [package manifest](../../frontend/package.json) includes Angular 22, TypeScript 6, RxJS, Vitest and Prettier. The three source libraries expose TypeScript entry points through tsconfig.json. Appearance preferences and a sample directory are implemented. A generated sample client and portal HTTP interceptor are configured. Authenticated sessions and banking workflows remain planned.
 
 | Project under frontend/projects | Ownership |
 |---|---|

@@ -1,0 +1,79 @@
+openapi: 3.0.3
+info:
+  title: NexusBank portal sample
+  version: 1.0.0
+  description: Same-origin session required. Browser mutations also require X-XSRF-TOKEN.
+servers:
+  - url: /api/v1
+paths:
+  /transfers:
+    get:
+      tags: [Transfers]
+      operationId: listTransfers
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Authorized history in descending order. Stop on null nextCursor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferPage' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      tags: [Transfers]
+      operationId: submitTransfer
+      description: Reuse a key only for the identical confirmed instruction after checking its outcome.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Instruction' }
+      responses:
+        '202':
+          description: Pending processing
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  responses:
+    Failure:
+      description: Request failed
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer }
+              code: { type: string }
+              correlationId: { type: string, format: uuid }
+  schemas:
+    Instruction:
+      type: object
+      required: [accountId, beneficiaryId, amount, currency]
+      properties:
+        accountId: { type: string, format: uuid }
+        beneficiaryId: { type: string, format: uuid }
+        amount: { type: string, pattern: '^[0-9]+[.][0-9]{2}$', example: '125.50' }
+        currency: { type: string, enum: [INR] }
+    Transfer:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string }
+    TransferPage:
+      type: object
+      required: [content, nextCursor]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Transfer' }
+        nextCursor: { type: string, nullable: true }
