@@ -64,6 +64,7 @@ public final class EmailCode implements Authenticator, AuthenticatorFactory {
             ctx.failure(AuthenticationFlowError.INVALID_USER);
             return;
         }
+        if (CustomerMfa.challenge(ctx)) return;
         String key = key(ctx);
         String code = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1000000));
         try (var redis = new Jedis("redis", 6379)) {
@@ -90,6 +91,7 @@ public final class EmailCode implements Authenticator, AuthenticatorFactory {
 
     @Override
     public void action(AuthenticationFlowContext ctx) {
+        if (CustomerMfa.handle(ctx)) return;
         var fields = ctx.getHttpRequest().getDecodedFormParameters();
         if ("yes".equals(fields.getFirst("resend"))) {
             authenticate(ctx);
@@ -98,6 +100,7 @@ public final class EmailCode implements Authenticator, AuthenticatorFactory {
         try (var redis = new Jedis("redis",6379)) {
             Object accepted = redis.eval(VERIFY,List.of(key(ctx)),List.of(binding(ctx)+fields.getFirst("code")));
             if (Long.valueOf(1).equals(accepted)) {
+                if ("yes".equals(fields.getFirst("enroll"))) CustomerMfa.enroll(ctx);
                 ctx.success();
             } else {
                 prompt(ctx,"Invalid or expired code.");
@@ -111,8 +114,8 @@ public final class EmailCode implements Authenticator, AuthenticatorFactory {
     }
 
     public String getId() { return "nexus-email"; }
-    public String getDisplayType() { return "NexusBank email code"; }
-    public String getHelpText() { return "Email a single-use code to the verified address."; }
+    public String getDisplayType() { return "NexusBank customer MFA"; }
+    public String getHelpText() { return "Verify the customer's selected second factor."; }
     public String getReferenceCategory() { return null; }
     public boolean isConfigurable() { return false; }
     public boolean isUserSetupAllowed() { return false; }
