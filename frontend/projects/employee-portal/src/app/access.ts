@@ -1,3 +1,4 @@
+import { Branches } from './branches';
 import { HttpClient } from '@angular/common/http';
 import { Session, SessionControls } from '@nb/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -11,7 +12,7 @@ interface Staff {
 
 @Component({
   selector: 'app-root',
-  imports: [SessionControls],
+  imports: [SessionControls, Branches],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -22,7 +23,11 @@ interface Staff {
           <p>Responsibilities include branch administration, staffing and independent approvals.</p>
         }
         <p>Employee ID · {{ employee.employeeNumber }}</p>
-        <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : 'Head office' }}</p>
+        <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : employee.role === 'BM' ? 'Awaiting branch assignment' : 'Head office' }}</p>
+        @if (employee.permittedActions.includes('MANAGE_BRANCHES') ||
+             (employee.branchId && employee.permittedActions.includes('REQUEST_BRANCH_CLOSURE'))) {
+          <nb-branches [operations]="employee.permittedActions.includes('MANAGE_BRANCHES')" />
+        }
         @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {
           <h2>Authenticator recovery</h2>
           <p>Confirm the verified request independently before approving device removal.</p>
