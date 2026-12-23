@@ -58,7 +58,7 @@ From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the lo
 | `.\local.ps1 -Profile full -Build` | All five Java applications, both portals and the identity stack |
 | `.\local.ps1 -Down` | Remove this local project's containers and network, retaining the volume |
 
-Before the first full or identity run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The portals still use preview routing. Use the isolated test above for authenticated sign-in.
+Before the first full or identity run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The full helper selects [authenticated portals](#authenticated-local-portals). The default stack and raw Compose file retain preview routing.
 
 The helper passes explicit service targets. Raw Compose profiles are additive. For example, `docker compose --profile payments up -d` includes the default stack, while `.\local.ps1 -Profile payments` requests only the simulator and its dependencies. Raw Compose supports banking, payments, communications, identity and full. Use `-Build` to rebuild selected applications after source changes.
 
@@ -145,3 +145,36 @@ docker compose up -d
 - If a port is busy, stop the local process using 4200, 4201 or 8080 and retry startup.
 - If the backend stays unavailable, inspect `docker compose logs --tail 100 backend postgres`. PostgreSQL initializes credentials only on an empty volume. Changing `.env` alone cannot change the existing administrator password. Restore the original settings or update the database role and configuration together.
 - The named volume `postgres_data` survives shutdown. **Running `docker compose down -v` deletes the database volume and its data.** Only use it for a deliberate reset of disposable local data.
+
+
+## Authenticated local portals
+
+Run from infrastructure in Windows PowerShell with Node installed. The full helper layers [compose.portals.yml](../infrastructure/compose.portals.yml) over local Compose. Nginx serves Angular assets and routes login, callbacks, access and API calls to two Gateway processes with distinct cookies and Redis namespaces. Both processes share the frontend network namespace so the loopback issuer resolves through Nginx inside Docker. Core validates customer payment requests separately from staff requests. Jenkins and raw Compose retain their existing configuration. Stop a running preview with `.\local.ps1 -Down` before switching modes. This retains volumes.
+
+For a **fresh local Keycloak database**, choose a private local administrator password at the prompt below. Keycloak creates the temporary master administrator local-bootstrap on first initialization. Keep the password in a password manager. On an existing volume use the existing master administrator and set `$env:LOCAL_BOOTSTRAP_USERNAME` to its username first. Startup skips existing realms. A missing administrator or stale realm needs operator reconciliation before setup. Never erase an existing volume to retry.
+
+After preparing the local service passwords as described above, run the following in the same PowerShell session. The first command prompts without echo. The full build starts both portals and their dependencies. The Node command explicitly provisions synthetic accounts via the local Keycloak Admin API and the two service migrator roles.
+
+```powershell
+$env:LOCAL_BOOTSTRAP_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Local Keycloak administrator password' -AsSecureString)).Password
+try {
+    .\local.ps1 -Profile full -Build
+    node .\bootstrap-local.mjs
+    if ($LASTEXITCODE) { throw 'Local bootstrap failed' }
+} finally {
+    Remove-Item Env:LOCAL_BOOTSTRAP_PASSWORD -ErrorAction SilentlyContinue
+}
+```
+
+Use only a private local machine. The bootstrap password is visible to local Docker administrators through container configuration. On subsequent starts omit the password and recreate the Keycloak container through the full helper to clear that environment setting. Keep the issuer port stable. The internal proxy reserves the Keycloak port in the frontend namespace, so avoid 4200, 4201, 8180 and 8181 for that port.
+
+1. Open [Mailpit](http://127.0.0.1:8025) and complete each activation in its own browser profile. Choose distinct passwords of at least 15 characters. Enroll a separate authenticator for each manager.
+2. Sign in at the [employee portal](http://127.0.0.1:4201/) with `om1@example.invalid` and `om2@example.invalid` separately. Complete TOTP and the first sign-in within 24 hours. Expect different employee numbers, head office and Operations Manager permissions. Branch screens follow in US03-02.
+3. Sign in at the [customer portal](http://127.0.0.1:4200/) with `customer@example.invalid` and the emailed code. Confirm the customer has no staff actions. Use 127.0.0.1 throughout for OIDC redirects.
+4. Repeat the Node command with the local administrator environment restored. Existing subjects must retain employee numbers, enrollment and status. No additional appointments or activation messages should appear. Use `--resend` only for undelivered, unverified invitations inside the original 24-hour window. It does not extend the Core deadline.
+
+The [Core migration](../backend/core-banking-service/src/main/resources/db/migration/organization/V007__initial_managers.sql) installs an operator-only function. The explicit invocation binds two trusted employee subjects atomically. A first successful staff login consumes the invitation. The customer fixture runs independently in Customer Service. Neither application startup nor the migration creates sample users.
+
+If interrupted between creating Keycloak users and binding them, review their realm, email and UUID in the local admin console. For a verified orphan only, set the corresponding session environment variable `LOCAL_RESUME_SUBJECT_1`, `LOCAL_RESUME_SUBJECT_2` or `LOCAL_RESUME_SUBJECT_3` (customer) to that UUID for the retry and clear it afterward. A recorded binding always takes precedence. Mismatched or expired accounts need operator review. Do not replace existing subjects.
+
+For later verification, [bootstrapManagers.sql](../infrastructure/tests/bootstrapManagers.sql) runs as core_migrator against an empty disposable migrated Core database and rolls back. Check simultaneous invocations separately, then exercise both portals, cross-realm denial and volume reuse. These checks are pending.

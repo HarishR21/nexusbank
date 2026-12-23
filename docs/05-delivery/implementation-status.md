@@ -2,7 +2,11 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us02-06-payment-verification from b024ffa. E02 implementation is local. Runtime verification is pending. Next planned story is US03-01.
+23 December 2026 on feature/us03-01-bootstrap-administration from fc68392. Local development contains E01 through 37de286. E02 and E03 merge and deployment status remain unconfirmed.
+
+## E03 Organization and approvals
+
+US03-01 #69 implemented locally on Windows PowerShell. Task #70 (08a5a30) adds two atomic founding appointments with identity reconciliation. Task #71 (e3b08ad) connects staff permissions and both authenticated portals through the full local helper. Task #72 (a3acb18) adds [synthetic setup and replay coverage](../docker-setup.md#authenticated-local-portals). Source and staged diff review only. The developer deferred builds and tests until at least two stories have been implemented. Replay, concurrent startup, activation, browser isolation and the remaining E02 acceptance criteria stay open. No live setup, push, deployment or Taiga closure confirmed. Next planned story is US03-02 Manage branches.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 

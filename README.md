@@ -72,7 +72,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-For all local services, run `.\local.ps1 -Profile full -Build` from `infrastructure/` after preparing the local secrets above. This includes Keycloak, Redis and Mailpit. The portals still use preview routing. See [selective startup](docs/docker-setup.md#selective-startup) for ports and smaller selections.
+For all local services, run `.\local.ps1 -Profile full -Build` from `infrastructure/` after preparing the local secrets above. This includes Keycloak, Redis and Mailpit. The full helper selects [authenticated portals and local user setup](docs/docker-setup.md#authenticated-local-portals). Minimal startup retains the previews. See [selective startup](docs/docker-setup.md#selective-startup) for ports and smaller selections.
 
 For a smaller session, start from a stopped local stack and run `.\local.ps1 -Profile payments` from `infrastructure/` to start only the simulator and its database prerequisites. Use `.\local.ps1 -Down` to keep its volume when finished.
 
