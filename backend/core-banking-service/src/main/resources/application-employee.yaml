@@ -1,0 +1,7 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${EMPLOYEE_ISSUER}
+          audiences: core-banking-service

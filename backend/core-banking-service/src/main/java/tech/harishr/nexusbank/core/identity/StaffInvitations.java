@@ -67,7 +67,22 @@ class StaffInvitations {
 		send(identity, subject, request, "ACTIVATION", List.of("VERIFY_EMAIL", "UPDATE_PASSWORD", "CONFIGURE_TOTP"));
 	}
 
-	void send(UUID identity, String subject, UUID request, String purpose, List<String> actions) {
+	record Credential(String id, String type) {}
+
+	void recover(UUID identity, String subject, UUID request) {
+		admin.post().uri("/users/{id}/logout", subject).retrieve().toBodilessEntity();
+		var credentials = admin.get().uri("/users/{id}/credentials", subject)
+				.retrieve().body(Credential[].class);
+		for (var credential : credentials) {
+			if ("otp".equals(credential.type()) || "recovery-authn-codes".equals(credential.type())) {
+				admin.delete().uri("/users/{id}/credentials/{credential}", subject, credential.id())
+						.retrieve().toBodilessEntity();
+			}
+		}
+		send(identity, subject, request, "RECOVERY", List.of("CONFIGURE_TOTP"));
+	}
+
+	private void send(UUID identity, String subject, UUID request, String purpose, List<String> actions) {
 		db.sql("""
 				INSERT INTO organization.employee_invitations(id,identity_id,purpose,status,provider_reference)
 				VALUES (?,?,?,'PENDING',?)

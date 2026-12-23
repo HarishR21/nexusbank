@@ -19,7 +19,7 @@ import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
 import redis.clients.jedis.Jedis;
 
-public final class EmailCode implements Authenticator, AuthenticatorFactory {
+public class EmailCode implements Authenticator, AuthenticatorFactory {
     private static final SecureRandom RANDOM = new SecureRandom();
     // One active challenge per identity, bound to this authentication tab.
     private static final String ISSUE = """

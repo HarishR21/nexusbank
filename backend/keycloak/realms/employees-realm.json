@@ -44,6 +44,8 @@
     "protocolMappers": [
       {"name":"core","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper",
        "config":{"included.custom.audience":"core-banking-service","access.token.claim":"true"}},
+      {"name":"staff-start","protocol":"openid-connect","protocolMapper":"oidc-usersessionmodel-note-mapper",
+       "config":{"user.session.note":"staff_started","claim.name":"staff_started","jsonType.label":"String","access.token.claim":"true"}},
       {"name":"staff-proof","protocol":"openid-connect","protocolMapper":"oidc-usersessionmodel-note-mapper",
        "config":{"user.session.note":"staff_mfa","claim.name":"staff_mfa","jsonType.label":"String","access.token.claim":"true"}}
     ]
