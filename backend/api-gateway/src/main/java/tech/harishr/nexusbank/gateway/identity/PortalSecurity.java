@@ -32,14 +32,16 @@ class PortalSecurity {
 	@Configuration(proxyBeanMethods = false)
 	@Profile("identity & !employee")
 	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:customer")
-	static class CustomerSecurity extends SharedSecurity {}
+	static class CustomerSecurity {}
 
 	@Configuration(proxyBeanMethods = false)
 	@Profile("employee & !identity")
 	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:employee")
-	static class EmployeeSecurity extends SharedSecurity {}
+	static class EmployeeSecurity {}
 
-	abstract static class SharedSecurity {
+	@Configuration(proxyBeanMethods = false)
+	@Profile({"identity & !employee", "employee & !identity"})
+	static class SharedSecurity {
 		@Value("${portal.registration:customer}")
 		String registration;
 
