@@ -23,6 +23,35 @@ const people = [
 ];
 const customer = '9e311d6f-e870-4c69-96db-30c6eaf31526';
 
+const managerId = 'eb25441f-7be0-487b-b768-1c22e730962d';
+if (process.argv.includes('--manager')) {
+  people.push({realm:'employees', email:'bm@example.invalid', name:'Manager'});
+}
+
+// Optional local fixture only. Never change employment or current branch on replay.
+function seedManager(person, origin) {
+  sql('core', `
+    BEGIN;
+    INSERT INTO organization.employees(id,email,role_code,approval_id)
+      VALUES ('${managerId}','bm@example.invalid','BM','ba5d8d01-929d-44ae-bbaf-c20d32f85890')
+      ON CONFLICT (id) DO NOTHING;
+    WITH created AS (
+      INSERT INTO organization.employee_identities(id,employee_id,identity_issuer,identity_subject,activation_status)
+        VALUES (gen_random_uuid(),'${managerId}','${origin}/realms/employees','${person.id}','INVITATION_PENDING')
+        ON CONFLICT (employee_id) DO NOTHING RETURNING id
+    )
+    INSERT INTO organization.employee_invitations(id,identity_id,purpose,status,provider_reference)
+      SELECT gen_random_uuid(),id,'ACTIVATION','PENDING','${person.id}' FROM created;
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM organization.employees e JOIN organization.employee_identities i
+          ON i.employee_id=e.id WHERE e.id='${managerId}' AND e.role_code='BM' AND e.email='bm@example.invalid'
+          AND i.identity_issuer='${origin}/realms/employees' AND i.identity_subject='${person.id}') THEN
+        RAISE EXCEPTION 'Local manager identity conflict';
+      END IF;
+    END $$;
+    COMMIT;`);
+}
+
 async function bootstrap() {
   const password = process.env.LOCAL_BOOTSTRAP_PASSWORD;
   delete process.env.LOCAL_BOOTSTRAP_PASSWORD;
@@ -55,6 +84,10 @@ async function bootstrap() {
   const bound = new Map(existing.split('\n').map(line => line.trim().split('|')));
   bound.set('3', sql('customer', `SELECT identity_subject FROM customer.customer_identities
     WHERE customer_id='${customer}';`));
+  if (people[3]) {
+    bound.set('4', sql('core', `SELECT identity_subject FROM organization.employee_identities
+      WHERE employee_id='${managerId}';`));
+  }
   for (const [index, person] of people.entries()) {
     const {realm, email, name} = person;
     const slot = String(index + 1);
@@ -96,6 +129,7 @@ async function bootstrap() {
     END $$;
     COMMIT;`);
 
+  if (people[3]) seedManager(people[3], origin);
   for (const person of people.filter(p => p.send)) {
     await admin(person.realm + '/users/' + person.id + '/execute-actions-email?lifespan=86400',
       'PUT', person.actions);
