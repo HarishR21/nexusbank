@@ -9,9 +9,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.client.web.server.WebSessionServerOAuth2AuthorizedClientRepository;
 import org.springframework.security.web.server.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,10 +22,10 @@ import reactor.core.publisher.Mono;
 @Profile("identity")
 class CustomerPortal {
 	private final WebClient owner;
-	private final WebSessionServerOAuth2AuthorizedClientRepository clients;
+	private final SessionPortal clients;
 
 	CustomerPortal(WebClient.Builder builder, @Value("${CUSTOMER_SERVICE_URL}") String service,
-			WebSessionServerOAuth2AuthorizedClientRepository clients) {
+			SessionPortal clients) {
 		this.owner = builder.baseUrl(service).build();
 		this.clients = clients;
 	}
@@ -54,10 +52,9 @@ class CustomerPortal {
 
 	@GetMapping({"/api/v1/me", "/api/v1/banking-dashboard"})
 	Mono<Access> access(OAuth2AuthenticationToken user, ServerWebExchange exchange) {
-		return clients.<OAuth2AuthorizedClient>loadAuthorizedClient("customer", user, exchange)
-				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED)))
-				.flatMap(client -> owner.get().uri("/internal/v1/identity")
-						.headers(h -> h.setBearerAuth(client.getAccessToken().getTokenValue()))
+		return clients.bearer(user, exchange)
+				.flatMap(token -> owner.get().uri("/internal/v1/identity")
+						.headers(h -> h.setBearerAuth(token))
 						.retrieve().onStatus(status -> status.isError(), response ->
 								Mono.just(new ResponseStatusException(response.statusCode())))
 						.bodyToMono(Access.class))

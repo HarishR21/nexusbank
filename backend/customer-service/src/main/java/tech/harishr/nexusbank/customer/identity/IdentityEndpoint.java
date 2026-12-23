@@ -1,6 +1,8 @@
 package tech.harishr.nexusbank.customer.identity;
 
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
+import tech.harishr.nexusbank.common.security.PortalSessions;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
@@ -18,18 +20,20 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @Profile("identity")
-class IdentityEndpoint {
+class IdentityEndpoint extends PortalSessions {
 	private final JdbcClient jdbc;
 
 	IdentityEndpoint(JdbcClient jdbc) {
+		super(jdbc, false);
 		this.jdbc = jdbc;
 	}
 
 	@Bean
 	SecurityFilterChain identitySecurity(HttpSecurity http) {
 		return http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.csrf(c -> c.ignoringRequestMatchers("/internal/v1/identity/**"))
 				.authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
-						.requestMatchers("/internal/v1/identity").authenticated().anyRequest().denyAll())
+						.requestMatchers("/internal/v1/identity", "/internal/v1/identity/**").authenticated().anyRequest().denyAll())
 				.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())).build();
 	}
 
@@ -37,18 +41,23 @@ class IdentityEndpoint {
 	}
 
 	@GetMapping("/internal/v1/identity")
-	Access resolve(@AuthenticationPrincipal Jwt token) {
+	@Transactional
+	public Access resolve(@AuthenticationPrincipal Jwt token) {
 		if (!Boolean.TRUE.equals(token.getClaim("email_verified")) || !"customer-portal".equals(token.getClaim("azp"))) {
 			throw denied();
 		}
-		return jdbc.sql("""
+		var result = jdbc.sql("""
 				SELECT i.customer_id, i.digital_banking_status, c.status
 				FROM customer.customer_identities i
 				LEFT JOIN customer.customers c ON c.id = i.customer_id
 				WHERE i.identity_issuer = ? AND i.identity_subject = ?
+				FOR SHARE OF i
 				""").params(token.getIssuer().toString(), token.getSubject())
 				.query((row, index) -> {
 					var access = row.getString("digital_banking_status");
+					if ("SUSPENDED".equals(access) || "DEACTIVATED".equals(access)) {
+						throw denied();
+					}
 					if (row.getObject("customer_id") == null) {
 						return new Access("APPLICANT", access, List.of("VIEW_OWN_APPLICATION"), "APPLICATION_STATUS");
 					}
@@ -61,6 +70,8 @@ class IdentityEndpoint {
 						default -> throw denied();
 					};
 				}).optional().orElseThrow(IdentityEndpoint::denied);
+		admit(token);
+		return result;
 	}
 
 	private static ResponseStatusException denied() {
