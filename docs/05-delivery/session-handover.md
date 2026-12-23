@@ -16,6 +16,8 @@ Story #44, tasks #45–47 through b17e520. The developer chose backend/keycloak 
 
 ## Remaining work
 
+The developer agreed to include [E02 stabilization in E03](taiga-backlog.md#e03-organization-and-approvals). Start with authenticated local Compose startup and synthetic users alongside US03-01. Track the remaining identity checks through E03 and keep E02 functional acceptance open until verified.
+
 - On 23 December the local Compose full and identity profiles gained Keycloak, Redis and Mailpit. The developer will run setup and startup personally. Verify build, readiness and volume reuse from their results. The Compose identity profile selects containers. The separate Spring identity profile activates Gateway login in the isolated test.
 
 - No push, merge, shared deployment, Jenkins result or Taiga closure confirmed for this story. Ordinary Nginx and Jenkins still run the previews. The identity profile serves /access on the Gateway using built customer assets. No persistent users or interactive setup were installed.
