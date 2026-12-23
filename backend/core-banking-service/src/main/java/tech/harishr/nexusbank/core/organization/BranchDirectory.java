@@ -25,8 +25,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import redis.clients.jedis.Jedis;
-import redis.clients.jedis.exceptions.JedisException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.dao.DataAccessException;
 import tech.harishr.nexusbank.core.identity.StaffAccess;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -41,19 +41,17 @@ class BranchDirectory {
 	private final StaffAccess staff;
 	private final Branches branches;
 	private final JsonMapper json;
-	private final String host;
-	private final int port;
+	private final StringRedisTemplate redis;
 	private final String environment;
 
 	BranchDirectory(JdbcClient db, StaffAccess staff, Branches branches, JsonMapper json,
-			@Value("${REDIS_HOST:127.0.0.1}") String host, @Value("${REDIS_PORT:6379}") int port,
+			StringRedisTemplate redis,
 			@Value("${BRANCH_CACHE_ENV:local}") String environment) {
 		this.db = db;
 		this.staff = staff;
 		this.branches = branches;
 		this.json = json;
-		this.host = host;
-		this.port = port;
+		this.redis = redis;
 		this.environment = environment;
 	}
 
@@ -85,12 +83,12 @@ class BranchDirectory {
 		var revision = db.sql("SELECT revision FROM organization.directory_revision").query(UUID.class).single();
 		String key = environment + ":branches:" + revision + ":" + unit + ":" + page + ":"
 				+ json.writeValueAsString(List.of(status, city));
-		try (var redis = new Jedis(host, port, 300)) {
-			var cached = redis.get(key);
+		try {
+			var cached = redis.opsForValue().get(key);
 			if (cached != null) {
 				return json.readTree(cached);
 			}
-		} catch (JedisException | JacksonException ignored) {
+		} catch (DataAccessException | JacksonException ignored) {
 			// Directory reads can proceed without Redis.
 		}
 		var rows = db.sql(DIRECTORY + """
@@ -98,9 +96,9 @@ class BranchDirectory {
 				AND (?='' OR lower(b.city)=lower(?)) ORDER BY b.branch_code LIMIT 20 OFFSET ?
 				""").params(unit, unit, status, status, city, city, page * 20).query().listOfRows();
 		JsonNode result = json.valueToTree(rows);
-		try (var redis = new Jedis(host, port, 300)) {
-			redis.setex(key, 60, result.toString());
-		} catch (JedisException ignored) {
+		try {
+			redis.opsForValue().set(key, result.toString(), java.time.Duration.ofSeconds(60));
+		} catch (DataAccessException ignored) {
 			// Cache writes are optional.
 		}
 		return result;
