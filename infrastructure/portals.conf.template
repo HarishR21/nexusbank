@@ -22,10 +22,17 @@ server {
     listen 4201;
     root /srv/$portal;
 
+    # Only gateways and health probes fetch the Angular entry file directly.
+    location = /index.html {
+        if ($remote_addr != 127.0.0.1) { return 302 /; }
+        add_header Cache-Control "no-store";
+    }
+    location = /dashboard { return 302 /access; }
     location ~ ^/(access$|auth/|oauth2/|api/|$) {
         proxy_pass http://127.0.0.1:$bff;
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
+        add_header Cache-Control "no-store" always;
         proxy_redirect off;
         proxy_buffer_size 16k;
         proxy_buffers 8 16k;

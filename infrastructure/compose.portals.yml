@@ -1,4 +1,4 @@
-# Only local.ps1 -Profile full loads this override. Both BFFs share Nginx's
+# local.ps1 uses this override for the default portals and full profiles. Both BFFs share Nginx's
 # network namespace so browser-facing OIDC discovery works on loopback too.
 x-gateway: &gateway
   build:
