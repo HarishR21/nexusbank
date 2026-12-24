@@ -11,6 +11,7 @@ if (!/^nb-test-[a-f0-9]{32}$/.test(project)) throw Error('Disposable project req
 process.chdir(resolve(import.meta.dirname, '..'));
 const children = [];
 let stage = 'startup';
+let journey = 'setup';
 const fixture = resolve('../backend/keycloak/providers/email-otp/target', project+'.json');
 const identities = ['applicant','customer'].map(name => ({
   id:crypto.randomUUID(), username:name+'@example.invalid', email:name+'@example.invalid',
@@ -86,10 +87,12 @@ try {
     "('"+crypto.randomUUID()+"','"+owner+"',NULL,'"+env.CUSTOMER_ISSUER+"','"+identities[0].id+"','NOT_ACTIVATED'),"+
     "('"+crypto.randomUUID()+"',NULL,'"+customer+"','"+env.CUSTOMER_ISSUER+"','"+identities[1].id+"','ACTIVE');");
   for(const user of identities) {
+    journey = user===identities[0] ? 'applicant' : 'registered customer';
+    stage = 'anonymous session';
     await exercise(user,kc,mail,sql,customer);
   }
 } catch(error) {
-  console.error('Identity check failed at', stage);
+  console.error('Identity check failed at', journey, stage);
   console.error('Identity check failed:',error.code||error.status||error.message.split('\n')[0].replace(/https?:\S+/g,'[url]').slice(0,100));
   const logs=compose('logs','--tail','150','keycloak');
   for (const line of logs.split('\n').filter(v => v.includes('ExecutionExceptionHandler') && v.includes('ERROR: ')).slice(-6)) {
@@ -145,11 +148,17 @@ async function exercise(user,kc,mail,sql,customerId){
   const passwordPage=await request(action(login),new URLSearchParams({username:user.email,password:user.credentials[0].value}));
   check(passwordPage.text.includes('Six-digit'),'email challenge '+passwordPage.status);
   check((await request('/api/v1/me')).status===401,'session before OTP');
-  const messages=await (await fetch(mail+'/api/v1/messages')).json();
-  const message=messages.messages.find(m=>m.To[0].Address===user.email);
+  stage = 'email delivery';
+  let message;
+  for (let attempt=0; attempt<20 && !message; attempt++) {
+    if (attempt) await sleep(250);
+    const messages=await (await fetch(mail+'/api/v1/messages',{signal:AbortSignal.timeout(2000)})).json();
+    message=messages.messages.find(m=>m.To.some(recipient=>recipient.Address===user.email));
+  }
   check(message,'mail delivery');
   const code=(await (await fetch(mail+'/api/v1/message/'+message.ID)).json()).Text.match(/\b\d{6}\b/)?.[0];
   check(code,'expected six digits');
+  stage = 'invalid email challenge';
   const wrong=await request(action(passwordPage),new URLSearchParams({code:code==='000000'?'111111':'000000'}));
   check(wrong.text.includes('Invalid or expired'),'wrong code rejection');
   const customer=user===identities[1];
@@ -162,15 +171,18 @@ async function exercise(user,kc,mail,sql,customerId){
     const invalid=await submit(page,{totpSecret:input(page,'totpSecret'),totp:'invalid',userLabel:'Test'});
     check(invalid.text.includes('totpSecret'),'invalid enrollment accepted');
     check((await request('/api/v1/me')).status===401,'session before enrollment');
+    stage = 'authenticator confirmation';
     const totpSecret=input(invalid,'totpSecret');
     const setup=await submit(invalid,{totpSecret,totp:appCode(totpSecret),userLabel:'Test'});
     stage = 'recovery enrollment';
     const generatedRecoveryAuthnCodes=input(setup,'generatedRecoveryAuthnCodes');
     codes=generatedRecoveryAuthnCodes.split(',');
     check(codes.length===10 && new Set(codes).size===10,'recovery set size');
+    stage = 'recovery confirmation';
     page=await submit(setup,{generatedRecoveryAuthnCodes,generatedAt:input(setup,'generatedAt'),
       userLabel:'Test recovery',confirm:'on'});
   }
+  stage = 'portal callback';
   check(page.status===200 && page.text.includes('app-root'),'portal callback '+page.status);
   stage = 'access lookup';
   const me=await request('/api/v1/me');
