@@ -34,7 +34,12 @@ x-portal: &portal
   CORE_SERVICE_URL: http://backend:8081
 
 services:
+  redis:
+    profiles: !reset []
+  mailpit:
+    profiles: !reset []
   keycloak:
+    profiles: !reset []
     environment:
       KC_HOSTNAME: http://127.0.0.1:${LOCAL_KEYCLOAK_PORT:-8090}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${LOCAL_BOOTSTRAP_PASSWORD:+local-bootstrap}
@@ -67,6 +72,7 @@ services:
       STAFF_CLIENT_SECRET: ${STAFF_CLIENT_SECRET:-}
 
   customer-service:
+    profiles: !reset []
     environment:
       SPRING_PROFILES_ACTIVE: dev,identity
       PORTAL_INTERNAL_ISSUER: http://keycloak:8080/realms/customers
@@ -74,6 +80,7 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/customers/protocol/openid-connect/certs
 
   api-gateway:
+    profiles: !reset []
     <<: *gateway
     ports: !reset []
     environment:

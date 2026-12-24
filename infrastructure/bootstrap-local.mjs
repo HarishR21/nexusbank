@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Only the developer's local Compose project. Never accept a remote admin URL.
 function compose(args, input) {
   return execFileSync('docker', ['compose', '-p', 'infrastructure', '-f', 'compose.yml',
-    '-f', 'compose.portals.yml', '--profile', 'full', ...args], {
+    '-f', 'compose.override.yml', '--profile', 'full', ...args], {
     cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8', input,
     stdio: ['pipe', 'pipe', 'pipe'],
   }).trim();
@@ -76,12 +77,34 @@ async function bootstrap() {
     return method === 'GET' ? response.json() : response;
   }
 
-  // Import skips existing realms. Check live settings before issuing staff invitations.
-  const staffRealm = await admin('employees');
-  if (staffRealm.otpPolicyType !== 'totp' || staffRealm.otpPolicyDigits !== 6 ||
-      staffRealm.otpPolicyPeriod !== 30 || staffRealm.otpPolicyAlgorithm !== 'HmacSHA1' ||
-      staffRealm.otpPolicyCodeReusable !== false) {
-    throw new Error('Check the employees realm OTP policy against employees-realm.json before inviting staff.');
+  // Import skips existing realms. Only the explicit local policy command can change them.
+  const sync = process.argv.includes('--sync-policies');
+  for (const name of ['employees','customers']) {
+    const defaults = JSON.parse(readFileSync(new URL('../backend/keycloak/realms/'+name+'-realm.json',import.meta.url)));
+    const keys = ['otpPolicyType','otpPolicyPeriod','otpPolicyDigits','otpPolicyAlgorithm',
+      'otpPolicyInitialCounter','otpPolicyLookAheadWindow','otpPolicyCodeReusable'];
+    let actual = await admin(name);
+    if (sync) {
+      const policy = actual.passwordPolicy || '';
+      const previous = defaults.passwordPolicy.replace(' and nexusScreen(undefined)','');
+      if (policy!==previous && policy!==defaults.passwordPolicy) {
+        throw new Error('Custom password policy detected in '+name+'. Reconcile it manually.');
+      }
+      const update = Object.fromEntries(keys.map(key=>[key,defaults[key]]));
+      await admin(name,'PUT',{...update,passwordPolicy:defaults.passwordPolicy});
+      actual = await admin(name);
+    }
+    if (keys.some(key=>actual[key]!==defaults[key])) {
+      throw new Error('Review the '+name+' OTP policy against the realm file before provisioning.');
+    }
+    if (!actual.passwordPolicy?.includes('nexusScreen')) {
+      if (sync) throw new Error('Password screening unavailable for '+name);
+      console.warn(name+' has not enabled the new password screen. See the local upgrade guide.');
+    }
+  }
+  if (sync) {
+    console.log('Local realm policies checked. No accounts or invitations were provisioned.');
+    return;
   }
 
   // Explicit local operator setup. Never rotate or grant rights to a different existing client.

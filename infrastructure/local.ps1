@@ -43,7 +43,7 @@ function Invoke-LocalCompose {
 }
 
 if ($Down -or ($PSCmdlet.ParameterSetName -eq 'Profiles' -and ($Profile -contains 'full' -or $Profile -contains 'portals'))) {
-    $compose += @('-f',"$PSScriptRoot/compose.portals.yml")
+    $compose += @('-f',"$PSScriptRoot/compose.override.yml")
 }
 if ($Down) {
     Invoke-LocalCompose down
