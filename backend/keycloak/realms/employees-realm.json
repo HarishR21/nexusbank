@@ -13,7 +13,7 @@
   "resetCredentialsFlow": "protected-reset",
   "actionTokenGeneratedByUserLifespan": 900,
   "eventsListeners": ["nexus-security"],
-  "passwordPolicy": "length(15) and notUsername(undefined) and notEmail(undefined) and passwordBlacklist(nexusbank.txt)",
+  "passwordPolicy": "length(15) and notUsername(undefined) and notEmail(undefined) and passwordBlacklist(nexusbank.txt) and nexusScreen(undefined)",
   "bruteForceProtected": true,
   "failureFactor": 5,
   "permanentLockout": false,

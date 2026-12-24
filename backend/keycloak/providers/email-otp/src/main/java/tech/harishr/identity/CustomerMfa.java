@@ -73,7 +73,7 @@ final class CustomerMfa {
         user.setSingleAttribute(REPLACING, "true");
         enroll(ctx);
         remove(user, OTP);
-        ctx.getEvent().detail("mfa_change", "replace");
+        ctx.getEvent().clone().event(org.keycloak.events.EventType.REMOVE_TOTP).success();
     }
 
     // Bind the form to the credential that existed when this tab started MFA.
@@ -135,7 +135,7 @@ final class CustomerMfa {
             user.removeRequiredAction(UserModel.RequiredAction.CONFIGURE_RECOVERY_AUTHN_CODES);
             remove(user, CODES);
             remove(user, OTP);
-            ctx.getEvent().detail("mfa_change", "email");
+            ctx.getEvent().clone().event(org.keycloak.events.EventType.REMOVE_TOTP).success();
         } else if ("regenerate".equals(change)) {
             requireEnabled(ctx, UserModel.RequiredAction.CONFIGURE_RECOVERY_AUTHN_CODES);
             user.addRequiredAction(UserModel.RequiredAction.CONFIGURE_RECOVERY_AUTHN_CODES);
