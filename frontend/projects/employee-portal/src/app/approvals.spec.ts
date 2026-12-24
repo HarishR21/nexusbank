@@ -26,3 +26,29 @@ it('refreshes a competing claim using the task and revision the reviewer inspect
   expect(component.message()).toContain('refreshed');
   http.verify();
 });
+
+it('uses the returned task and revision to resubmit corrected evidence', () => {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  const http = TestBed.inject(HttpTestingController);
+  const fixture = TestBed.createComponent(Approvals);
+  fixture.componentRef.setInput('employee', 'NB-1');
+  fixture.componentRef.setInput('operations', false);
+  const component = fixture.componentInstance;
+  const base = '/api/v1/staff/approvals';
+  http.expectOne(base + '?status=PENDING&page=0').flush([]);
+  component.inspect('a');
+  http.expectOne(base + '/a').flush({
+    item: { id: 'a', task: null, returned_task: 'old', revision: 3, status: 'RETURNED', editable: true },
+    events: [], diagram: '',
+  });
+  component.act(component.detail()!.item, 'REVISE', ' Weekend cover ', '0123');
+  const update = http.expectOne(base + '/a/revisions');
+  expect(update.request.method).toBe('POST');
+  expect(update.request.body).toEqual({
+    task: 'old', revision: 3, amendment: 'Weekend cover', destination: '0123',
+  });
+  update.flush(null);
+  http.expectOne(base + '?status=SUBMITTED&page=0').flush([]);
+  expect(component.detail()).toBeNull();
+  http.verify();
+});

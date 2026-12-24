@@ -105,6 +105,16 @@ class ApprovalTests {
 	@Test
 	@org.springframework.transaction.annotation.Transactional
 	void destinationApprovalCreatesANewIndependentOperationsTask() {
+		transfer(false);
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void materialCorrectionInvalidatesTheClaimAndBothStages() {
+		transfer(true);
+	}
+
+	private void transfer(boolean correct) {
 		var om = manager();
 		var sender = employee("BM");
 		var receiver = employee("BM");
@@ -133,8 +143,115 @@ class ApprovalTests {
 		var second = (String)next.get("task");
 		assertThat(second).isNotEqualTo(first);
 		approvals.act(om,id,new Command(second,1,Action.CLAIM,null,null));
+		if (correct) {
+			approvals.act(om,id,new Command(second,1,Action.RETURN,"Clarify coverage",null));
+			assertThat(approvals.list(sender,Approvals.Queue.CORRECTIONS,0)).hasSize(1);
+			approvals.revise(sender,id,new Approvals.Revision(second,1,"Weekend coverage",null));
+			var fresh = approvals.list(receiver,Approvals.Queue.PENDING,0).getFirst();
+			assertThat(fresh.get("revision")).isEqualTo(2);
+			assertThat(fresh.get("previous_id")).isEqualTo(id);
+			assertThat(fresh.get("deadline")).isEqualTo(row.get("deadline"));
+			assertThat(fresh.get("owner_id")).isNull();
+			assertThat(fresh.get("task")).isNotIn(first,second);
+			assertThat(fresh.get("status")).isEqualTo("PENDING");
+			assertThat(attempt(om,id,new Command(second,1,Action.APPROVE,null,null))).isEqualTo(409);
+			assertThat(db.sql("SELECT branch_id FROM organization.employees WHERE id=?")
+					.param(UUID.fromString(teller.getSubject())).query(UUID.class).single()).isEqualTo(source);
+			return;
+		}
 		approvals.act(om,id,new Command(second,1,Action.APPROVE,null,null));
 		assertThat(approvals.list(sender,Approvals.Queue.SUBMITTED,0).getFirst().get("execution")).isEqualTo("EXECUTED");
+	}
+
+	private UUID application(Jwt maker) {
+		var reference = db.sql("""
+				INSERT INTO organization.staff_requests(submitted_by,role_code,first_name,last_name,email,
+				mobile,designation,joining_date) VALUES (?,'OM','Test','Manager',?,'000','Manager',current_date)
+				RETURNING id
+				""").params(UUID.fromString(maker.getSubject()),UUID.randomUUID()+"@example.invalid").query(UUID.class).single();
+		workflows.open(reference);
+		return db.sql("SELECT id FROM workflow.requests WHERE reference=?").param(reference).query(UUID.class).single();
+	}
+
+	private List<String> events(UUID id) {
+		return db.sql("SELECT action FROM workflow.events WHERE request_id=? ORDER BY id")
+				.param(id).query(String.class).list();
+	}
+
+	private void age(UUID id, int elapsed) {
+		db.sql("""
+				UPDATE workflow.requests SET submitted=now()-? * interval '1 minute',
+				deadline=now()+(100-?) * interval '1 minute' WHERE id=?
+				""").params(elapsed,elapsed,id).update();
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void startupCatchesMissedThresholdsOnceAndExpiresAClaim() {
+		var maker = manager();
+		var checker = manager();
+		var id = application(maker);
+		var task = db.sql("SELECT task FROM workflow.requests WHERE id=?").param(id).query(String.class).single();
+		approvals.act(checker,id,new Command(task,1,Action.CLAIM,null,null));
+		age(id,55);
+		workflows.catchUp();
+		assertThat(events(id)).containsExactly("CLAIM","REMINDER");
+		age(id,85);
+		workflows.importPending();
+		assertThat(events(id)).containsExactly("CLAIM","REMINDER","ESCALATED");
+		assertThat(approvals.list(checker,Approvals.Queue.ESCALATIONS,0)).anyMatch(r -> id.equals(r.get("id")));
+		age(id,105);
+		workflows.importPending();
+		workflows.importPending();
+		assertThat(events(id)).containsExactly("CLAIM","REMINDER","ESCALATED","EXPIRED");
+		assertThat(engine.getTaskService().createTaskQuery().taskId(task).count()).isZero();
+		assertThat(db.sql("""
+				SELECT s.status FROM organization.staff_requests s JOIN workflow.requests w ON w.reference=s.id
+				WHERE w.id=?
+				""").param(id).query(String.class).single()).isEqualTo("EXPIRED");
+		assertThat(attempt(checker,id,new Command(task,1,Action.APPROVE,null,null))).isEqualTo(409);
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void offlineExpiryReleasesOnlyThePendingAppointmentObligation() {
+		var om = manager();
+		var maker = employee("BM");
+		var branch = unit();
+		assign(maker,branch,om,true);
+		var reference = db.sql("""
+				INSERT INTO organization.staff_requests(submitted_by,branch_id,role_code,first_name,last_name,email,
+				mobile,designation,joining_date) VALUES (?,?,'BO','Test','Officer',?,'000','Officer',current_date)
+				RETURNING id
+				""").params(UUID.fromString(maker.getSubject()),branch,UUID.randomUUID()+"@example.invalid")
+				.query(UUID.class).single();
+		workflows.open(reference);
+		var id = db.sql("SELECT id FROM workflow.requests WHERE reference=?").param(reference).query(UUID.class).single();
+		var outstanding = "SELECT count(*) FROM organization.branch_obligations WHERE branch_id=? AND resolved_at IS NULL";
+		db.sql("INSERT INTO organization.branch_obligations(branch_id,kind,reference) VALUES (?,'ACCOUNT',?)")
+				.params(branch,UUID.randomUUID()).update();
+		assertThat(db.sql(outstanding).param(branch).query(Long.class).single()).isEqualTo(2L);
+		age(id,110);
+		workflows.importPending();
+		assertThat(events(id)).containsExactly("REMINDER","ESCALATED","EXPIRED");
+		assertThat(db.sql(outstanding).param(branch).query(Long.class).single()).isOne();
+		assertThat(db.sql("SELECT resolved_at IS NOT NULL FROM organization.branch_obligations WHERE reference=?")
+				.param(reference).query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void cancellationClosesReturnedWorkAndPreservesFeedback() {
+		var maker = manager();
+		var checker = manager();
+		var id = application(maker);
+		var task = db.sql("SELECT task FROM workflow.requests WHERE id=?").param(id).query(String.class).single();
+		approvals.act(checker,id,new Command(task,1,Action.CLAIM,null,null));
+		approvals.act(checker,id,new Command(task,1,Action.RETURN,"Confirm designation",null));
+		approvals.act(maker,id,new Command(task,1,Action.CANCEL,"Position withdrawn",null));
+		workflows.importPending();
+		assertThat(events(id)).containsExactly("CLAIM","RETURN","CANCEL");
+		assertThat(approvals.list(maker,Approvals.Queue.CORRECTIONS,0)).isEmpty();
 	}
 
 	@Test

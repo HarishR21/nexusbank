@@ -95,7 +95,7 @@ class Approvals {
 		var actor = staff.resolve(token);
 		// Verified recovery records may also arrive outside the staff portal.
 		if (status==Queue.PENDING) {
-			workflows.importPending();
+			workflows.open(null);
 		}
 		String filter = switch (status) {
 			case PENDING -> "live AND eligible";

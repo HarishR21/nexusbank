@@ -1,13 +1,13 @@
 package tech.harishr.nexusbank.core.approval;
 
-import java.util.Map;
+import java.util.HashMap;
 
 import javax.sql.DataSource;
 
 import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.delegate.JavaDelegate;
-import org.springframework.beans.factory.ObjectProvider;
 import org.flowable.spring.SpringProcessEngineConfiguration;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,7 +29,9 @@ class WorkflowConfiguration {
 		config.setDisableIdmEngine(true);
 		config.setDisableEventRegistry(true);
 		JavaDelegate sweep = execution -> workflows.getObject().catchUp();
-		config.setBeans(Map.of("deadlineSweep",sweep));
+		var delegates = new HashMap<Object,Object>();
+		delegates.put("deadlineSweep",sweep);
+		config.setBeans(delegates);
 		config.setAsyncExecutorCorePoolSize(1);
 		config.setAsyncExecutorMaxPoolSize(1);
 		config.setAsyncExecutorActivate(true);
