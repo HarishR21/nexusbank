@@ -7,6 +7,8 @@ import type Canvas from 'diagram-js/lib/core/Canvas';
 interface RequestItem {
   id: string;
   reference: string;
+  previous_id: string | null;
+  mine: boolean;
   revision: number;
   task: string | null;
   node: string;
@@ -123,12 +125,16 @@ export class Approvals {
   act(item: RequestItem, action: string, reason = '', recipient = '') {
     if (this.busy()) return;
     this.busy.set(true);
-    this.http.post(base + '/' + item.id, {
-      task: item.task ?? item.returned_task, revision: item.revision, action, reason: reason.trim(), recipient: recipient.trim(),
-    }).subscribe({
+    const revision = { task: item.task ?? item.returned_task, revision: item.revision };
+    const revising = action === 'REVISE';
+    const body = revising
+      ? { ...revision, amendment: reason.trim(), destination: recipient.trim() }
+      : { ...revision, action, reason: reason.trim(), recipient: recipient.trim() };
+    this.http.post(base + '/' + item.id + (revising ? '/revisions' : ''), body).subscribe({
       next: () => {
         this.busy.set(false);
         if (action === 'CLAIM') this.inspect(item.id);
+        else if (revising) this.load('Submitted', 0, 'Submitted a new revision for independent review.');
         else this.load(this.queue(), this.page(), 'Action recorded. Check History for the outcome.');
       },
       error: error => {

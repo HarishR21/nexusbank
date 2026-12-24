@@ -33,6 +33,7 @@ import tech.harishr.nexusbank.core.identity.StaffAccess.Access;
 import tech.harishr.nexusbank.core.organization.BranchClosure;
 import tech.harishr.nexusbank.core.staffing.Appointments;
 import tech.harishr.nexusbank.core.staffing.TransferDecisions;
+import tech.harishr.nexusbank.core.staffing.Transfers;
 
 @RestController
 @Profile("employee")
@@ -46,9 +47,11 @@ class Approvals {
 	private final Appointments appointments;
 	private final TransferDecisions transfers;
 	private final BranchClosure closures;
+	private final Transfers submissions;
 
 	Approvals(JdbcClient db, ProcessEngine engine, WorkflowTasks workflows, StaffAccess staff,
-			Appointments appointments, TransferDecisions transfers, BranchClosure closures) {
+			Appointments appointments, TransferDecisions transfers, BranchClosure closures, Transfers submissions) {
+		this.submissions = submissions;
 		this.db = db;
 		this.engine = engine;
 		this.workflows = workflows;
@@ -224,6 +227,74 @@ class Approvals {
 		if (reason.isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
+	}
+
+	record Revision(@NotBlank String task, int revision, @NotBlank @Size(max=500) String amendment,
+			@Size(max=4) String destination) {}
+
+	@PostMapping("/{id}/revisions")
+	void revise(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Revision change) {
+		var actor = staff.resolve(token);
+		var row = request(id,actor,true);
+		String amendment = change.amendment().strip();
+		requireMaker(row,change.task(),change.revision(),amendment);
+		var reference = (UUID)row.get("reference");
+		workflows.stop(id,actor.id(),"SUPERSEDE","SUPERSEDED",amendment);
+		switch ((String)row.get("kind")) {
+			case "APPOINTMENT" -> {
+				if (amendment.length()>100 || db.sql("""
+						UPDATE organization.staff_requests SET designation=? WHERE id=? AND submitted_by=?
+						AND status='PENDING' AND designation<>?
+						""").params(amendment,reference,actor.id(),amendment).update()!=1) {
+					throw conflict();
+				}
+			}
+			case "CLOSURE" -> {
+				if (db.sql("""
+						UPDATE organization.branch_closures c SET reason=? WHERE id=? AND requested_by=?
+						AND decision IS NULL AND reason<>? AND EXISTS (SELECT FROM organization.employee_assignments a
+							WHERE a.id=c.appointment_id AND a.ended_at IS NULL AND a.employee_id=c.requested_by)
+						""").params(amendment,reference,actor.id(),amendment).update()!=1) {
+					throw conflict();
+				}
+			}
+			case "DESTINATION","OPERATIONS" -> {
+				replaceTransfer(token,id,reference,actor,amendment,change.destination());
+				return;
+			}
+			case "OVERRIDE" -> {
+				// The original override justification remains part of the evidence.
+			}
+			default -> throw conflict();
+		}
+		workflows.restart(id,actor.id(),amendment);
+	}
+
+	record Replacement(UUID employee, UUID assignment, UUID destination) {}
+
+	private void replaceTransfer(Jwt token, UUID id, UUID reference, Access actor, String reason, String code) {
+		var move = db.sql("""
+				UPDATE organization.employee_transfers t SET stage='CANCELLED',version=version+1
+				FROM organization.branches b WHERE t.id=? AND t.requested_by=? AND t.source_branch_id=?
+				AND t.stage IN ('DESTINATION','OPERATIONS') AND t.expires_at>clock_timestamp()
+				AND (CASE WHEN nullif(?, '') IS NULL THEN b.id=t.destination_branch_id ELSE b.branch_code=? END)
+				AND (t.reason<>? OR b.id<>t.destination_branch_id)
+				RETURNING t.employee_id AS employee,t.source_assignment_id AS assignment,b.id AS destination
+				""").params(reference,actor.id(),actor.branchId(),code,code,reason)
+				.query(Replacement.class).optional().orElseThrow(Approvals::conflict);
+		var next = submissions.submit(token,move.employee(),
+				new Transfers.Request(move.assignment(),move.destination(),reason)).get("id");
+		var review = db.sql("""
+				UPDATE workflow.requests fresh SET previous_id=old.id,revision=old.revision+1,
+					submitted=old.submitted,deadline=old.deadline
+				FROM workflow.requests old WHERE old.id=? AND fresh.reference=? AND old.deadline>clock_timestamp()
+				RETURNING fresh.id
+				""").params(id,next).query(UUID.class).optional().orElseThrow(Approvals::conflict);
+		db.sql("""
+				UPDATE organization.employee_transfers SET expires_at=(SELECT deadline FROM workflow.requests WHERE id=?)
+				WHERE id=?
+				""").params(id,next).update();
+		workflows.log(review,actor.id(),"RESUBMIT",null,reason);
 	}
 
 	private void decide(Jwt token, UUID id, Map<String,Object> row, boolean approve, String reason) {

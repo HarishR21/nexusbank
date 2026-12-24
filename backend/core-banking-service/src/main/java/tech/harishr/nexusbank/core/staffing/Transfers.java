@@ -31,7 +31,7 @@ import tech.harishr.nexusbank.core.identity.StaffAccess;
 @Profile("employee")
 @Transactional
 @RequestMapping("/internal/v1/staff")
-class Transfers {
+public class Transfers {
 	private final JdbcClient db;
 	private final StaffAccess staff;
 
@@ -43,7 +43,7 @@ class Transfers {
 		this.staff = staff;
 	}
 
-	record Request(@NotNull UUID assignment, @NotNull UUID destination, @NotBlank @Size(max=500) String reason) {}
+	public record Request(@NotNull UUID assignment, @NotNull UUID destination, @NotBlank @Size(max=500) String reason) {}
 
 	@GetMapping("/destinations")
 	List<Map<String,Object>> destinations(@AuthenticationPrincipal Jwt token) {
@@ -57,7 +57,7 @@ class Transfers {
 	}
 
 	@PostMapping("/employees/{employee}/transfers")
-	Map<String,UUID> submit(@AuthenticationPrincipal Jwt token, @PathVariable UUID employee,
+	public Map<String,UUID> submit(@AuthenticationPrincipal Jwt token, @PathVariable UUID employee,
 			@Valid @RequestBody Request input) {
 		var actor = staff.resolve(token);
 		var source = StaffRequests.scope(actor);

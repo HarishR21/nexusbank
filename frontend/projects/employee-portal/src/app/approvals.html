@@ -37,7 +37,21 @@
         <li>{{ event.recorded | date:'medium' }} · {{ event.actor }} · {{ event.action }} {{ event.recipient }} {{ event.reason }}</li>
       } @empty { <li>Awaiting the first claim.</li> }
     </ol>
+    @if (item.previous_id && (item.mine || operations())) {
+      <button [disabled]="busy()" (click)="inspect(item.previous_id)">Inspect previous revision</button>
+    }
     @if (item.editable) {
+      <h4>Revise request</h4>
+      <p>Submitting changes restarts approval. The original deadline still applies.</p>
+      @let transfer = item.kind === 'DESTINATION' || item.kind === 'OPERATIONS';
+      <label>{{ item.kind === 'APPOINTMENT' ? 'Corrected designation' : item.kind === 'OVERRIDE' ? 'Revised justification' : 'Revised reason' }}
+        <textarea #change (input)="0" [maxLength]="item.kind === 'APPOINTMENT' ? 100 : 500"></textarea>
+      </label>
+      <label [hidden]="!transfer">New destination branch code (leave blank to keep current)
+        <input #destination inputmode="numeric" maxlength="4" (input)="0" />
+      </label>
+      <button [disabled]="busy() || !change.value.trim() || (!!destination.value && destination.value.length !== 4)"
+        (click)="act(item,'REVISE',change.value,destination.value)">Resubmit for review</button>
       <label>Reason for cancellation<textarea #withdraw (input)="0" maxlength="500"></textarea></label>
       <button [disabled]="busy() || !withdraw.value.trim()" (click)="act(item,'CANCEL',withdraw.value)">Cancel request</button>
     }

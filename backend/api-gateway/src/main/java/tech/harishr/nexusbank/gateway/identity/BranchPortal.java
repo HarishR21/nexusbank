@@ -28,7 +28,8 @@ class BranchPortal {
 		this.clients = clients;
 	}
 
-	@RequestMapping(path = {"/api/v1/staff/approvals", "/api/v1/staff/approvals/{id:[a-fA-F0-9-]+}",
+	@RequestMapping(path = {"/api/v1/staff/approvals/{id:[a-fA-F0-9-]+}/revisions",
+			"/api/v1/staff/approvals", "/api/v1/staff/approvals/{id:[a-fA-F0-9-]+}",
 			"/api/v1/staff/requests", "/api/v1/staff/employees",
 			"/api/v1/staff/destinations", "/api/v1/staff/transfers", "/api/v1/staff/transfers/{id:[a-fA-F0-9-]+}",
 			"/api/v1/staff/employees/{id:[a-fA-F0-9-]+}/transfers", "/api/v1/staff/transfers/{id:[a-fA-F0-9-]+}/decision",

@@ -35,18 +35,44 @@ public class WorkflowTasks {
 		var created = db.sql("""
 				INSERT INTO workflow.requests(reference,revision,kind,maker,requester,branch,subject,evidence,
 				submitted,deadline,role,scope,business_version)
-				SELECT s.* FROM workflow.sources s WHERE (?::uuid IS NULL OR s.reference=?) AND NOT EXISTS
-				(SELECT FROM workflow.requests w WHERE w.reference=s.reference AND w.revision=s.revision)
+				SELECT s.reference,coalesce((SELECT max(w.revision)+1 FROM workflow.requests w
+					WHERE w.reference=s.reference),s.revision),s.kind,s.maker,s.requester,s.branch,s.subject,
+					s.evidence,s.submitted,s.deadline,s.role,s.scope,s.business_version
+				FROM workflow.sources s WHERE (?::uuid IS NULL OR s.reference=?) AND NOT EXISTS
+				(SELECT FROM workflow.requests w WHERE w.reference=s.reference
+					AND (s.kind<>'OVERRIDE' OR w.kind='OVERRIDE'))
 				ORDER BY s.reference ON CONFLICT DO NOTHING RETURNING id,kind
 				""").params(reference,reference).query(Start.class).list();
 		for (var start : created) {
-			String key = "DESTINATION".equals(start.kind()) ? "transfer" : "review";
-			var process = engine.getRuntimeService().startProcessInstanceByKey(key,start.id().toString());
-			var task = engine.getTaskService().createTaskQuery().processInstanceId(process.getId()).singleResult();
-			db.sql("UPDATE workflow.requests SET definition=?,instance=?,task=?,node=? WHERE id=?")
+			launch(start);
+		}
+	}
+
+	private void launch(Start start) {
+		String key = "DESTINATION".equals(start.kind()) ? "transfer" : "review";
+		var process = engine.getRuntimeService().startProcessInstanceByKey(key,start.id().toString());
+		var task = engine.getTaskService().createTaskQuery().processInstanceId(process.getId()).singleResult();
+		db.sql("UPDATE workflow.requests SET definition=?,instance=?,task=?,node=? WHERE id=?")
 					.params(process.getProcessDefinitionId(),process.getId(),task.getId(),task.getTaskDefinitionKey(),
 							start.id()).update();
-		}
+	}
+
+	// Rebuild the snapshot from the business record. Never carry a checker or a task to a new revision.
+	void restart(UUID previous, UUID actor, String amendment) {
+		var next = db.sql("""
+				INSERT INTO workflow.requests(reference,revision,kind,maker,requester,branch,subject,evidence,
+						submitted,deadline,role,scope,business_version,previous_id)
+				SELECT s.reference,w.revision+1,s.kind,s.maker,s.requester,s.branch,s.subject,
+					CASE WHEN s.kind='OVERRIDE' THEN s.evidence || ' / Amended justification: ' || ? ELSE s.evidence END,
+					w.submitted,w.deadline,s.role,s.scope,s.business_version,w.id
+				FROM workflow.requests w JOIN workflow.sources s ON s.reference=w.reference
+				WHERE w.id=? AND w.deadline>clock_timestamp() AND s.maker=? AND s.kind=w.kind
+				RETURNING id,kind
+				""").params(amendment,previous,actor).query(Start.class).optional()
+				.orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+						org.springframework.http.HttpStatus.CONFLICT));
+		launch(next);
+		log(next.id(),actor,"RESUBMIT",null,amendment);
 	}
 
 	public void cancel(UUID reference, UUID actor, String reason) {
