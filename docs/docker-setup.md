@@ -35,8 +35,8 @@ Run all remaining commands from `infrastructure/`.
 ```powershell
 .\set-service-passwords.ps1 -Path .env
 docker compose config --quiet
-docker compose up --build -d
-docker compose ps
+# For a fresh realm follow the authenticated local setup below first.
+.\local.ps1 -Build
 ```
 
 The first build can take several minutes. PostgreSQL should become healthy before the backend starts. Allow Spring Boot a few more seconds to finish startup.
@@ -47,6 +47,7 @@ From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the lo
 
 | Command | What starts on a stopped stack |
 |---|---|
+| `.\local.ps1 -Build` | Default authenticated portals, Core, Customer Service, both gateways and identity dependencies |
 | `.\local.ps1 -Profile infra` | PostgreSQL alone |
 | `.\local.ps1 -Profile minimal -Build` | Rebuild Core and both portals, then start them with PostgreSQL and provisioning |
 | `.\local.ps1 -Profile frontend` | Same selection as minimal because Nginx depends on Core |
@@ -58,7 +59,7 @@ From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the lo
 | `.\local.ps1 -Profile full -Build` | All five Java applications, both portals and the identity stack |
 | `.\local.ps1 -Down` | Remove this local project's containers and network, retaining the volume |
 
-Before the first full or identity run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The full helper selects [authenticated portals](#authenticated-local-portals). The default stack and raw Compose file retain preview routing.
+Before the first local run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The full helper selects [authenticated portals](#authenticated-local-portals). The default local helper starts authenticated portals. Explicit minimal retains preview routing.
 
 The helper passes explicit service targets. Raw Compose profiles are additive. For example, `docker compose --profile payments up -d` includes the default stack, while `.\local.ps1 -Profile payments` requests only the simulator and its dependencies. Raw Compose supports banking, payments, communications, identity and full. Use `-Build` to rebuild selected applications after source changes.
 
@@ -149,7 +150,13 @@ docker compose up -d
 
 ## Authenticated local portals
 
-Run from infrastructure in Windows PowerShell with Node installed. The full helper layers [compose.portals.yml](../infrastructure/compose.portals.yml) over local Compose. Nginx serves Angular assets and routes login, callbacks, access and API calls to two Gateway processes with distinct cookies and Redis namespaces. Both processes share the frontend network namespace so the loopback issuer resolves through Nginx inside Docker. Core validates customer payment requests separately from staff requests. Jenkins and raw Compose retain their existing configuration. Stop a running preview with `.\local.ps1 -Down` before switching modes. This retains volumes.
+Use `.\local.ps1 -Build` for the authenticated local application on an existing installation. Bare `docker compose up --build -d` also loads the authenticated override. Only use `.\local.ps1 -Profile minimal` for the preview. For new installations follow the bootstrap procedure below. Open the customer portal at http://127.0.0.1:4200/ and the staff portal at http://127.0.0.1:4201/. Use the configured ports if customized.
+
+### Existing local realm upgrade
+
+Keycloak skips existing realms on import. Rebuild the provider before enabling the new password policy. In an operator session with the original local administrator environment already available, run `node .\bootstrap-local.mjs --sync-policies` to align both realms' OTP settings and enable offline password screening. This explicit command exits before account provisioning. It refuses to overwrite a custom password policy. It preserves users and does not rotate passwords. Remove the administrator environment after use. See the [verification guide](05-delivery/portal-verification.md).
+
+Run from infrastructure in Windows PowerShell with Node installed. The default and full profiles layer [compose.override.yml](../infrastructure/compose.override.yml) over local Compose. Nginx serves Angular assets and routes login, callbacks, access and API calls to two Gateway processes with distinct cookies and Redis namespaces. Both processes share the frontend network namespace so the loopback issuer resolves through Nginx inside Docker. Core validates customer payment requests separately from staff requests. Plain Compose loads this override automatically. Jenkins uses a separate deployment file. Stop a running preview with `.\local.ps1 -Down` before switching modes. This retains volumes.
 
 For a **fresh local Keycloak database**, choose a private local administrator password at the prompt below. Keycloak creates the temporary master administrator local-bootstrap on first initialization. Keep the password in a password manager. On an existing volume use the existing master administrator and set `$env:LOCAL_BOOTSTRAP_USERNAME` to its username first. Startup skips existing realms. A missing administrator or stale realm needs operator reconciliation before setup. Never erase an existing volume to retry.
 

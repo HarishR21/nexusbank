@@ -1,5 +1,13 @@
 # Implementation status
 
+## 24 December 2026 · Local E02 and E03 integration
+
+On feature/us03-01-bootstrap-administration, 78060f3 qualified the transfer version update. Disposable backend verification passed through V019 with 41 tests, restart and database permission checks. Both Angular production builds and 33 tests passed. These checks preceded the final login routing change.
+
+589dfd6 directs the customer root to hosted login. c6a802d adds provider logout. c06ca96 adds ten-code enrollment, OTP settings, password screening and alerts. dcc8e03 loads both authenticated gateways by default. Docker built both gateway images. After Compose reported readiness, fresh Chrome contexts at 127.0.0.1 ports 4200 and 4201 reached the customers and employees realm forms respectively, each with visible username and password fields and HTTP 200. The separate browser suite using the earlier host JAR stopped at the sign-in link. The Docker check ended before entering credentials. See the [portal checks](portal-verification.md) and test harness in 586f5f1.
+
+The disposable applicant journey passed. Registered customer testing reached enrollment and payment verification, then failed to reach replacement enrollment after invalid MFA attempts and a recovery code. Keep identity acceptance open pending recovery, invitation replay, browser and session evidence. No shared rollout or merge was performed.
+
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
 24 December 2026 on feature/us03-01-bootstrap-administration from fc68392. Local development contains E01 through 37de286. E02 and E03 merge and deployment status remain unconfirmed.

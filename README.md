@@ -6,7 +6,7 @@ NexusBank is a multi-branch retail banking simulation built around two Angular p
 
 ## Implementation plan
 
-The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The [identity and access phase](docs/05-delivery/taiga-backlog.md#e02-identity-and-access) starts with an [isolated customer sign-in flow](backend/keycloak/README.md) using Keycloak, Redis and Mailpit. Normal Compose startup still opens the previews. The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
+The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The [identity and access phase](docs/05-delivery/taiga-backlog.md#e02-identity-and-access) starts with an [isolated customer sign-in flow](backend/keycloak/README.md) using Keycloak, Redis and Mailpit. The [local launcher](docs/docker-setup.md#authenticated-local-portals) starts both authenticated portals by default. Bare Compose and the explicit minimal profile retain the previews. The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
 
 ## Planned banking workflows
 
@@ -76,7 +76,7 @@ For all local services, run `.\local.ps1 -Profile full -Build` from `infrastruct
 
 For a smaller session, start from a stopped local stack and run `.\local.ps1 -Profile payments` from `infrastructure/` to start only the simulator and its database prerequisites. Use `.\local.ps1 -Down` to keep its volume when finished.
 
-For the default stack, open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to explore the portal previews. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
+For the default stack, open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to open the respective Keycloak login pages. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
 
 See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [frontend](docs/frontend-setup.md) and [backend](docs/backend-setup.md) guides for development outside Docker. The [Jenkins guide](docs/jenkins.md) covers testing, publishing and branch-based deployment.
 
