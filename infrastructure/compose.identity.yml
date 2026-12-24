@@ -18,6 +18,7 @@ services:
     volumes:
       - ../backend/keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro
       - ../backend/keycloak/providers/email-otp/target/nexusbank-email-1.jar:/opt/keycloak/providers/nexusbank-email.jar:ro
+      - ${STAFF_IMPORT:-../backend/keycloak/realms/employees-realm.json}:/opt/keycloak/data/import/employees-realm.json:ro
       - ${REALM_IMPORT:-../backend/keycloak/realms/customers-realm.json}:/opt/keycloak/data/import/customers-realm.json:ro
     environment:
       KC_DB: postgres
@@ -25,5 +26,7 @@ services:
       KC_DB_USERNAME: keycloak_user
       KC_DB_PASSWORD: ${KEYCLOAK_USER_PASSWORD:?}
       CUSTOMER_CLIENT_SECRET: ${CUSTOMER_CLIENT_SECRET:?}
+      EMPLOYEE_ORIGIN: ${EMPLOYEE_ORIGIN:?}
+      EMPLOYEE_CLIENT_SECRET: ${EMPLOYEE_CLIENT_SECRET:?}
       CUSTOMER_ORIGIN: ${CUSTOMER_ORIGIN:?}
-      JAVA_OPTS_APPEND: "-XX:ActiveProcessorCount=2 -Xmx384m"
+      JAVA_OPTS_APPEND: "-XX:ActiveProcessorCount=2 -Xmx384m -XX:TieredStopAtLevel=1"
