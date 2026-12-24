@@ -158,7 +158,7 @@ public class WorkflowTasks {
 				""").params(actor,action,recipient,reason,id).update();
 	}
 
-	void complete(UUID id, String instance, String task, String status, String execution, String failure) {
+	void complete(UUID id, String instance, String task, String status) {
 		boolean advance = "PARTIALLY_APPROVED".equals(status);
 		engine.getTaskService().complete(task,Map.of("advance",advance));
 		var next = engine.getTaskService().createTaskQuery().processInstanceId(instance).singleResult();
@@ -172,8 +172,8 @@ public class WorkflowTasks {
 					""").params(status,next.getId(),next.getTaskDefinitionKey(),id).update();
 		} else {
 			db.sql("""
-					UPDATE workflow.requests SET status=?,owner_id=NULL,task=NULL,execution=?,failure=? WHERE id=?
-					""").params(status,execution,failure,id).update();
+					UPDATE workflow.requests SET status=?,owner_id=NULL,task=NULL WHERE id=?
+					""").params(status,id).update();
 		}
 	}
 }

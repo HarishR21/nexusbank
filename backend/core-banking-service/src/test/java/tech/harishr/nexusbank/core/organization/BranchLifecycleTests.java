@@ -45,7 +45,8 @@ class BranchLifecycleTests {
 		when(staff.resolve(token)).thenReturn(operations);
 		var branches = new Branches(db,staff);
 		var directory = new BranchDirectory(db,staff,branches,null,null,"test");
-		var closure = new BranchClosure(db,branches,staff,org.mockito.Mockito.mock(tech.harishr.nexusbank.core.approval.WorkflowTasks.class));
+		var closure = new BranchClosure(db,branches,staff,org.mockito.Mockito.mock(tech.harishr.nexusbank.core.approval.WorkflowTasks.class),
+				new tech.harishr.nexusbank.core.approval.Execution(db));
 		var id = branches.create(token,new Branches.Details("Branch","Road","City","State","123456",null)).get("id");
 		assertThatThrownBy(() -> directory.transition(token,id,new BranchDirectory.Transition(0L,"ACTIVE","Open")))
 				.isInstanceOf(ResponseStatusException.class);

@@ -1,5 +1,6 @@
 package tech.harishr.nexusbank.core.organization;
 
+import tech.harishr.nexusbank.core.approval.Execution;
 import tech.harishr.nexusbank.core.approval.WorkflowTasks;
 
 import java.util.List;
@@ -36,8 +37,10 @@ public class BranchClosure {
 	private final StaffAccess staff;
 
 	private final WorkflowTasks workflows;
+	private final Execution execution;
 
-	BranchClosure(JdbcClient db, Branches branches, StaffAccess staff, WorkflowTasks workflows) {
+	BranchClosure(JdbcClient db, Branches branches, StaffAccess staff, WorkflowTasks workflows, Execution execution) {
+		this.execution = execution;
 		this.workflows = workflows;
 		this.db = db;
 		this.branches = branches;
@@ -114,11 +117,16 @@ public class BranchClosure {
 		if (!"CLOSING".equals(branch.status()) || branch.appointment() == null || !blockers(id).isEmpty()) {
 			throw Branches.conflict();
 		}
-		db.sql("""
+		var reference = db.sql("""
 				SELECT id FROM organization.branch_closures WHERE branch_id=? AND decision='APPROVED'
 				AND appointment_id=? FOR UPDATE
 				""").params(id, branch.appointment()).query(UUID.class).optional().orElseThrow(Branches::conflict);
-		branches.endAppointment(branch.appointment());
+		execution.confirmClosure(reference,actor.id(),input.reason(),
+				() -> finish(id,branch.appointment(),actor.id(),input.reason()));
+	}
+
+	private void finish(UUID id, UUID appointment, UUID actor, String reason) {
+		branches.endAppointment(appointment);
 		if (db.sql("""
 				UPDATE organization.branches SET status='CLOSED',closed_at=now(),version=version+1
 				WHERE id=? AND NOT EXISTS (SELECT FROM organization.employees WHERE branch_id=?)
@@ -126,6 +134,6 @@ public class BranchClosure {
 				""").params(id, id, id).update() != 1) {
 			throw Branches.conflict();
 		}
-		branches.history(id, "CLOSING", "CLOSED", actor.id(), input.reason());
+		branches.history(id, "CLOSING", "CLOSED", actor, reason);
 	}
 }

@@ -48,9 +48,11 @@ class Approvals {
 	private final TransferDecisions transfers;
 	private final BranchClosure closures;
 	private final Transfers submissions;
+	private final Execution execution;
 
 	Approvals(JdbcClient db, ProcessEngine engine, WorkflowTasks workflows, StaffAccess staff,
-			Appointments appointments, TransferDecisions transfers, BranchClosure closures, Transfers submissions) {
+			Appointments appointments, TransferDecisions transfers, BranchClosure closures, Transfers submissions, Execution execution) {
+		this.execution = execution;
 		this.submissions = submissions;
 		this.db = db;
 		this.engine = engine;
@@ -216,7 +218,7 @@ class Approvals {
 			db.sql("UPDATE workflow.requests SET owner_id=? WHERE id=?").params(recipient,id).update();
 			return;
 		}
-		decide(token,id,row,command.action()==Action.APPROVE,reason);
+		decide(token,actor.id(),id,row,command.action()==Action.APPROVE,reason);
 	}
 
 	private void requireMaker(Map<String,Object> row, String task, int revision, String reason) {
@@ -297,12 +299,24 @@ class Approvals {
 		workflows.log(review,actor.id(),"RESUBMIT",null,reason);
 	}
 
-	private void decide(Jwt token, UUID id, Map<String,Object> row, boolean approve, String reason) {
+	private void decide(Jwt token, UUID actor, UUID id, Map<String,Object> row, boolean approve, String reason) {
+		String kind = (String)row.get("kind");
+		boolean partial = approve && "DESTINATION".equals(kind) && "reviewTask".equals(row.get("node"));
+		String status = !approve ? "REJECTED" : partial ? "PARTIALLY_APPROVED" : "APPROVED";
+		workflows.complete(id,(String)row.get("instance"),(String)row.get("task"),status);
+		if (!approve || partial) {
+			applyDecision(token,row,approve,reason,partial);
+		} else if ("CLOSURE".equals(kind)) {
+			applyDecision(token,row,true,reason,false);
+			execution.begin(id,actor,Execution.Mode.CONFIRMATION,() -> null);
+		} else {
+			execution.begin(id,actor,Execution.Mode.AUTOMATIC,() -> applyDecision(token,row,true,reason,false));
+		}
+	}
+
+	private String applyDecision(Jwt token, Map<String,Object> row, boolean approve, String reason, boolean partial) {
 		var reference = (UUID)row.get("reference");
 		var version = (Long)row.get("business_version");
-		String status = approve ? "APPROVED" : "REJECTED";
-		String execution = null;
-		String failure = null;
 		switch ((String)row.get("kind")) {
 			case "APPOINTMENT" -> appointments.decide(token,reference,new Appointments.Decision(approve,reason));
 			case "CLOSURE" -> closures.decide(token,(UUID)row.get("branch"),approve ? "approve" : "reject",
@@ -314,21 +328,21 @@ class Approvals {
 			}
 			case "DESTINATION","OPERATIONS","OVERRIDE" -> {
 				var action = approve ? TransferDecisions.Action.APPROVE : TransferDecisions.Action.REJECT;
-				var result = transfers.decide(token,reference,new TransferDecisions.Decision(version,action,reason));
-				String stage = result.get("stage");
-				if ("OPERATIONS".equals(stage)) {
-					status = "PARTIALLY_APPROVED";
-				} else if (approve) {
-					execution = stage;
-					if ("FAILED".equals(stage)) {
-						failure = db.sql("SELECT failure_reason FROM organization.employee_transfers WHERE id=?")
-								.param(reference).query(String.class).single();
-					}
+				String stage = transfers.decide(token,reference,new TransferDecisions.Decision(version,action,reason)).get("stage");
+				if (partial != "OPERATIONS".equals(stage)) {
+					throw conflict();
+				}
+				if ("FAILED".equals(stage)) {
+					return db.sql("SELECT failure_reason FROM organization.employee_transfers WHERE id=?")
+							.param(reference).query(String.class).single();
+				}
+				if (approve && !partial && !"EXECUTED".equals(stage)) {
+					throw conflict();
 				}
 			}
 			default -> throw conflict();
 		}
-		workflows.complete(id,(String)row.get("instance"),(String)row.get("task"),status,execution,failure);
+		return null;
 	}
 
 	private static ResponseStatusException conflict() {
