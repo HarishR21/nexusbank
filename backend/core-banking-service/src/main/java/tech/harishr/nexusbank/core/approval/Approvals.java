@@ -1,0 +1,230 @@
+package tech.harishr.nexusbank.core.approval;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import org.flowable.engine.ProcessEngine;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import tech.harishr.nexusbank.core.identity.StaffAccess;
+import tech.harishr.nexusbank.core.identity.StaffAccess.Access;
+import tech.harishr.nexusbank.core.organization.BranchClosure;
+import tech.harishr.nexusbank.core.staffing.Appointments;
+import tech.harishr.nexusbank.core.staffing.TransferDecisions;
+
+@RestController
+@Profile("employee")
+@RequestMapping("/internal/v1/staff/approvals")
+@Transactional
+class Approvals {
+	private final JdbcClient db;
+	private final ProcessEngine engine;
+	private final WorkflowTasks workflows;
+	private final StaffAccess staff;
+	private final Appointments appointments;
+	private final TransferDecisions transfers;
+	private final BranchClosure closures;
+
+	Approvals(JdbcClient db, ProcessEngine engine, WorkflowTasks workflows, StaffAccess staff,
+			Appointments appointments, TransferDecisions transfers, BranchClosure closures) {
+		this.db = db;
+		this.engine = engine;
+		this.workflows = workflows;
+		this.staff = staff;
+		this.appointments = appointments;
+		this.transfers = transfers;
+		this.closures = closures;
+	}
+
+	enum Queue { PENDING, SUBMITTED, HISTORY, FAILED }
+	enum Action { CLAIM, REASSIGN, APPROVE, REJECT }
+	record Command(@NotBlank String task, int revision, @NotNull Action action,
+			@Size(max=500) String reason, String recipient) {}
+
+	private static final String SELECT = """
+			SELECT w.*,m.employee_number AS submitted_by,o.employee_number AS owner,
+				w.deadline>clock_timestamp() AND w.task IS NOT NULL AS live,
+				w.maker=:actor OR w.requester=:actor AS mine,
+				w.role=:role AND w.scope IS NOT DISTINCT FROM CAST(:branch AS uuid)
+				AND w.maker<>:actor AND w.requester<>:actor AND w.subject IS DISTINCT FROM :actor
+				AND NOT EXISTS (SELECT FROM organization.transfer_decisions d WHERE d.transfer_id=w.reference
+					AND d.actor_id=:actor) AS eligible
+			FROM workflow.requests w JOIN organization.employees m ON m.id=w.maker
+			LEFT JOIN organization.employees o ON o.id=w.owner_id
+			""";
+
+	private JdbcClient.StatementSpec scoped(String sql, Access actor) {
+		if (!actor.permittedActions().contains("APPROVE_STAFF_RECOVERY")
+				|| ("BM".equals(actor.role()) && actor.branchId()==null)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		return db.sql(sql).param("actor",actor.id()).param("role",actor.role()).param("branch",actor.branchId());
+	}
+
+	@GetMapping
+	List<Map<String,Object>> list(@AuthenticationPrincipal Jwt token,
+			@RequestParam(defaultValue="PENDING") Queue status, @RequestParam(defaultValue="0") int page) {
+		var actor = staff.resolve(token);
+		// Verified recovery records may also arrive outside the staff portal.
+		if (status==Queue.PENDING) {
+			workflows.importPending();
+		}
+		String filter = switch (status) {
+			case PENDING -> "live AND eligible";
+			case SUBMITTED -> "mine";
+			case FAILED -> "execution='FAILED' AND (mine OR :role='OM')";
+			case HISTORY -> "NOT live AND (mine OR :role='OM' OR scope=:branch OR branch=:branch)";
+		};
+		return scoped("SELECT * FROM ("+SELECT+") q WHERE "+filter+
+				(status==Queue.PENDING ? " ORDER BY deadline,id" : " ORDER BY submitted DESC,id")+
+				" LIMIT 20 OFFSET :offset",actor).param("offset",20L*Math.max(0,page)).query().listOfRows();
+	}
+
+	private Map<String,Object> request(UUID id, Access actor, boolean lock) {
+		var row = scoped(SELECT+" WHERE w.id=:id"+(lock ? " FOR UPDATE OF w" : ""),actor)
+				.param("id",id).query().optionalRow().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		boolean visible = Boolean.TRUE.equals(row.get("mine")) || Boolean.TRUE.equals(row.get("eligible"))
+				|| "OM".equals(actor.role()) || actor.branchId().equals(row.get("branch"))
+				|| actor.branchId().equals(row.get("scope"));
+		if (!visible) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		return row;
+	}
+
+	@GetMapping("/{id}")
+	Map<String,Object> detail(@AuthenticationPrincipal Jwt token, @PathVariable UUID id) throws IOException {
+		var actor = staff.resolve(token);
+		var row = request(id,actor,false);
+		var events = db.sql("""
+				SELECT e.node,e.action,e.reason,e.recorded,a.employee_number AS actor,b.employee_number AS recipient
+				FROM workflow.events e JOIN organization.employees a ON a.id=e.actor
+				LEFT JOIN organization.employees b ON b.id=e.recipient WHERE request_id=? ORDER BY e.id
+				""").param(id).query().listOfRows();
+		String xml;
+		try (var model = engine.getRepositoryService().getProcessModel((String)row.get("definition"))) {
+			xml = new String(model.readAllBytes(),StandardCharsets.UTF_8);
+		}
+		return Map.of("item",row,"events",events,"diagram",xml);
+	}
+
+	@PostMapping("/{id}")
+	void act(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Command command) {
+		var actor = staff.resolve(token);
+		var row = request(id,actor,true);
+		if (!command.task().equals(row.get("task")) || !Objects.equals(command.revision(),row.get("revision"))
+				|| !Boolean.TRUE.equals(row.get("live"))) {
+			throw conflict();
+		}
+		if (!Boolean.TRUE.equals(row.get("eligible"))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		var tasks = engine.getTaskService();
+		var task = tasks.createTaskQuery().taskId(command.task()).singleResult();
+		UUID owner = (UUID)row.get("owner_id");
+		if (task==null || !Objects.equals(task.getAssignee(),Objects.toString(owner,null))) {
+			throw conflict();
+		}
+		String reason = command.reason()==null ? "" : command.reason().strip();
+		if ((command.action()==Action.REJECT || command.action()==Action.REASSIGN
+				|| command.action()==Action.APPROVE && "CLOSURE".equals(row.get("kind"))) && reason.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
+		UUID recipient = null;
+		switch (command.action()) {
+			case CLAIM -> {
+				if (owner!=null) {
+					throw conflict();
+				}
+				recipient = actor.id();
+				tasks.claim(task.getId(),recipient.toString());
+			}
+			case REASSIGN -> {
+				if (owner==null || !"OM".equals(actor.role())) {
+					throw conflict();
+				}
+				recipient = db.sql("""
+						SELECT e.id FROM organization.employees e JOIN organization.employee_identities i
+						ON i.employee_id=e.id WHERE e.employee_number=? AND e.employed AND e.role_code='OM'
+						AND e.branch_id IS NULL AND i.activation_status='ACTIVE' AND e.id<>?
+						""").params(command.recipient(),owner).query(UUID.class).optional().orElseThrow(Approvals::conflict);
+				var target = new Access(recipient,command.recipient(),"OM",null);
+				if (!Boolean.TRUE.equals(request(id,target,false).get("eligible"))) {
+					throw conflict();
+				}
+				tasks.setAssignee(task.getId(),recipient.toString());
+			}
+			case APPROVE, REJECT -> {
+				if (!actor.id().equals(owner)) {
+					throw conflict();
+				}
+			}
+		}
+		workflows.log(id,actor.id(),command.action().name(),recipient,reason);
+		if (recipient!=null) {
+			db.sql("UPDATE workflow.requests SET owner_id=? WHERE id=?").params(recipient,id).update();
+			return;
+		}
+		decide(token,id,row,command.action()==Action.APPROVE,reason);
+	}
+
+	private void decide(Jwt token, UUID id, Map<String,Object> row, boolean approve, String reason) {
+		var reference = (UUID)row.get("reference");
+		var version = (Long)row.get("business_version");
+		String status = approve ? "APPROVED" : "REJECTED";
+		String execution = null;
+		String failure = null;
+		switch ((String)row.get("kind")) {
+			case "APPOINTMENT" -> appointments.decide(token,reference,new Appointments.Decision(approve,reason));
+			case "CLOSURE" -> closures.decide(token,(UUID)row.get("branch"),approve ? "approve" : "reject",
+					new BranchClosure.Action(version,reason,reference));
+			case "RECOVERY" -> {
+				if (approve) {
+					staff.approve(reference,token);
+				}
+			}
+			case "DESTINATION","OPERATIONS","OVERRIDE" -> {
+				var action = approve ? TransferDecisions.Action.APPROVE : TransferDecisions.Action.REJECT;
+				var result = transfers.decide(token,reference,new TransferDecisions.Decision(version,action,reason));
+				String stage = result.get("stage");
+				if ("OPERATIONS".equals(stage)) {
+					status = "PARTIALLY_APPROVED";
+				} else if (approve) {
+					execution = stage;
+					if ("FAILED".equals(stage)) {
+						failure = db.sql("SELECT failure_reason FROM organization.employee_transfers WHERE id=?")
+								.param(reference).query(String.class).single();
+					}
+				}
+			}
+			default -> throw conflict();
+		}
+		workflows.complete(id,(String)row.get("instance"),(String)row.get("task"),status,execution,failure);
+	}
+
+	private static ResponseStatusException conflict() {
+		return new ResponseStatusException(HttpStatus.CONFLICT);
+	}
+}

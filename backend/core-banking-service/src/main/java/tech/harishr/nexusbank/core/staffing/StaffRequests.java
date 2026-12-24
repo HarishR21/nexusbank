@@ -1,5 +1,7 @@
 package tech.harishr.nexusbank.core.staffing;
 
+import tech.harishr.nexusbank.core.approval.WorkflowTasks;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +40,10 @@ class StaffRequests {
 	private final StaffAccess staff;
 	private final Appointments appointments;
 
-	StaffRequests(JdbcClient db, StaffAccess staff, Appointments appointments) {
+	private final WorkflowTasks workflows;
+
+	StaffRequests(JdbcClient db, StaffAccess staff, Appointments appointments, WorkflowTasks workflows) {
+		this.workflows = workflows;
 		this.appointments = appointments;
 		this.db = db;
 		this.staff = staff;
@@ -99,6 +104,8 @@ class StaffRequests {
 				.query(UUID.class).optional().orElseThrow(StaffRequests::conflict);
 		if (Appointments.direct(input.role())) {
 			appointments.process(id, actor.id(), new Appointments.Decision(true, "Direct OM appointment"));
+		} else {
+			workflows.open(id);
 		}
 		return Map.of("id", id);
 	}

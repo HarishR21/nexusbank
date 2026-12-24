@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+ xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="urn:nexusbank:approval">
+ <process id="review" isExecutable="true">
+  <startEvent id="start"/>
+  <userTask id="reviewTask" name="Independent review"/>
+  <endEvent id="end"/>
+  <sequenceFlow id="f0" sourceRef="start" targetRef="reviewTask"/>
+  <sequenceFlow id="f1" sourceRef="reviewTask" targetRef="end"/>
+ </process>
+ <bpmndi:BPMNDiagram id="diagram">
+  <bpmndi:BPMNPlane id="plane" bpmnElement="review">
+   <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="30" y="72" width="36" height="36"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="reviewTask_di" bpmnElement="reviewTask"><dc:Bounds x="110" y="50" width="120" height="80"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="285" y="72" width="36" height="36"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNEdge id="line0" bpmnElement="f0"><di:waypoint x="66" y="90"/><di:waypoint x="110" y="90"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="line1" bpmnElement="f1"><di:waypoint x="230" y="90"/><di:waypoint x="285" y="90"/></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane>
+ </bpmndi:BPMNDiagram>
+</definitions>

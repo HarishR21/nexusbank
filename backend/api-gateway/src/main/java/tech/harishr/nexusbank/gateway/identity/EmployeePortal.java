@@ -8,12 +8,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.web.server.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
@@ -57,15 +54,5 @@ class EmployeePortal {
 			@Value("${EMPLOYEE_STATIC}index.html") Resource index) {
 		Mono<CsrfToken> csrf = exchange.getRequiredAttribute(CsrfToken.class.getName());
 		return csrf.thenReturn(index);
-	}
-
-	@PostMapping("/api/v1/staff-recoveries/{id}/approve")
-	Mono<ResponseEntity<Void>> approve(@PathVariable UUID id, OAuth2AuthenticationToken user, ServerWebExchange exchange) {
-		return access(user, exchange).filter(view -> view.permittedActions().contains("APPROVE_STAFF_RECOVERY"))
-				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)))
-				.then(clients.bearer(user, exchange)).flatMap(token -> core.post().uri("/internal/v1/staff-recoveries/{id}/approve", id)
-				.headers(h -> h.setBearerAuth(token)).retrieve()
-				.onStatus(s -> s.isError(), r -> Mono.just(new ResponseStatusException(r.statusCode())))
-				.toBodilessEntity().map(response -> ResponseEntity.noContent().build()));
 	}
 }

@@ -53,7 +53,7 @@ class StaffingTests {
 		when(access.resolve(token)).thenReturn(new StaffAccess.Access(bm,"BM1","BM",branch));
 		var events = new ArrayList<Object>();
 		var appointments = new Appointments(db,access,events::add);
-		var requests = new StaffRequests(db,access,appointments);
+		var requests = new StaffRequests(db,access,appointments,org.mockito.Mockito.mock(tech.harishr.nexusbank.core.approval.WorkflowTasks.class));
 		var input = new StaffRequests.Application("Test","Teller","teller@example.invalid","9999999999",
 				"Teller",LocalDate.now(),"TELLER");
 		var id = requests.submit(token,input).get("id");

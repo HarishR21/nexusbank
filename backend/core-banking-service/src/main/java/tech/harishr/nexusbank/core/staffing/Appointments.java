@@ -27,7 +27,7 @@ import tech.harishr.nexusbank.core.identity.StaffAccess;
 @Profile("employee")
 @Transactional
 @RequestMapping("/internal/v1/staff/requests")
-class Appointments {
+public class Appointments {
 	private final JdbcClient db;
 	private final StaffAccess staff;
 	private final ApplicationEventPublisher events;
@@ -39,7 +39,7 @@ class Appointments {
 	}
 
 	record Invitation(UUID employee, UUID approval) {}
-	record Decision(@NotNull Boolean approve, @Size(max=500) String comment) {}
+	public record Decision(@NotNull Boolean approve, @Size(max=500) String comment) {}
 	record Pending(UUID maker, UUID branch, String role, String email) {}
 
 	static boolean direct(String role) {
@@ -52,8 +52,7 @@ class Appointments {
 		}
 	}
 
-	@PostMapping("/{id}/decision")
-	void decide(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Decision decision) {
+	public void decide(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Decision decision) {
 		var actor = staff.resolve(token);
 		requireOperations(actor);
 		process(id, actor.id(), decision);

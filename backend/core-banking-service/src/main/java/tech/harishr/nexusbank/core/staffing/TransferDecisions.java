@@ -1,5 +1,7 @@
 package tech.harishr.nexusbank.core.staffing;
 
+import tech.harishr.nexusbank.core.approval.WorkflowTasks;
+
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Set;
@@ -27,23 +29,42 @@ import tech.harishr.nexusbank.core.identity.StaffAccess;
 @RestController
 @Profile("employee")
 @RequestMapping("/internal/v1/staff/transfers")
-class TransferDecisions {
+public class TransferDecisions {
 	private final JdbcClient db;
 	private final StaffAccess staff;
 
-	TransferDecisions(JdbcClient db, StaffAccess staff) {
+	private final WorkflowTasks workflows;
+
+	TransferDecisions(JdbcClient db, StaffAccess staff, WorkflowTasks workflows) {
+		this.workflows = workflows;
 		this.db = db;
 		this.staff = staff;
 	}
 
-	enum Action { APPROVE, REJECT, CANCEL, OVERRIDE }
-	record Decision(@NotNull Long version, @NotNull Action action, @Size(max=500) String reason) {}
+	public enum Action { APPROVE, REJECT, CANCEL, OVERRIDE }
+	public record Decision(@NotNull Long version, @NotNull Action action, @Size(max=500) String reason) {}
 	record Move(UUID employee, UUID assignment, UUID source, UUID destination, UUID maker,
 			UUID sender, UUID receiver, String stage, String reason) {}
 
 	@PostMapping("/{id}/decision")
 	@Transactional
-	Map<String,String> decide(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
+	Map<String,String> change(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
+			@Valid @RequestBody Decision input) {
+		if (input.action()!=Action.OVERRIDE && input.action()!=Action.CANCEL) {
+			throw denied();
+		}
+		if (input.action()==Action.CANCEL) {
+			workflows.cancel(id,staff.resolve(token).id(),input.reason());
+		}
+		var result = decide(token,id,input);
+		if (input.action()==Action.OVERRIDE) {
+			workflows.open(id);
+		}
+		return result;
+	}
+
+	@Transactional
+	public Map<String,String> decide(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
 			@Valid @RequestBody Decision input) {
 		var actor = staff.resolve(token);
 		var scope = StaffRequests.scope(actor);

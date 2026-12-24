@@ -1,5 +1,7 @@
 package tech.harishr.nexusbank.core.organization;
 
+import tech.harishr.nexusbank.core.approval.WorkflowTasks;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,12 +30,15 @@ import tech.harishr.nexusbank.core.identity.StaffAccess;
 @Profile("employee")
 @RequestMapping("/internal/v1/branches/{id}")
 @Transactional
-class BranchClosure {
+public class BranchClosure {
 	private final JdbcClient db;
 	private final Branches branches;
 	private final StaffAccess staff;
 
-	BranchClosure(JdbcClient db, Branches branches, StaffAccess staff) {
+	private final WorkflowTasks workflows;
+
+	BranchClosure(JdbcClient db, Branches branches, StaffAccess staff, WorkflowTasks workflows) {
+		this.workflows = workflows;
 		this.db = db;
 		this.branches = branches;
 		this.staff = staff;
@@ -56,7 +61,7 @@ class BranchClosure {
 				""").param(id).query().listOfRows());
 	}
 
-	record Action(@NotNull Long version, @NotBlank @Size(max=500) String reason, UUID requestId) {}
+	public record Action(@NotNull Long version, @NotBlank @Size(max=500) String reason, UUID requestId) {}
 
 	@PostMapping("/closure-requests")
 	void request(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Action input) {
@@ -68,17 +73,16 @@ class BranchClosure {
 		if (!actor.id().equals(branch.manager()) || !List.of("ACTIVE","SUSPENDED").contains(branch.status())) {
 			throw Branches.conflict();
 		}
-		if (db.sql("""
+		var reference = db.sql("""
 				INSERT INTO organization.branch_closures(branch_id,appointment_id,requested_by,reason)
-				VALUES (?,?,?,?) ON CONFLICT DO NOTHING
-				""").params(id, branch.appointment(), actor.id(), input.reason()).update() != 1) {
-			throw Branches.conflict();
-		}
+				VALUES (?,?,?,?) ON CONFLICT DO NOTHING RETURNING id
+				""").params(id, branch.appointment(), actor.id(), input.reason()).query(UUID.class)
+				.optional().orElseThrow(Branches::conflict);
 		db.sql("UPDATE organization.branches SET version=version+1 WHERE id=?").param(id).update();
+		workflows.open(reference);
 	}
 
-	@PostMapping("/{decision:approve|reject}")
-	void decide(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @PathVariable String decision,
+	public void decide(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @PathVariable String decision,
 			@Valid @RequestBody Action input) {
 		var actor = branches.operations(token);
 		var branch = branches.lock(id, input.version());

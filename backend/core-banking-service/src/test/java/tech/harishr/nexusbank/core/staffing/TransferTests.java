@@ -80,8 +80,8 @@ class TransferTests {
 
 	@BeforeEach
 	void setup() {
-		transfers = new Transfers(db,staff);
-		decisions = new TransferDecisions(db,staff);
+		transfers = new Transfers(db,staff,org.mockito.Mockito.mock(tech.harishr.nexusbank.core.approval.WorkflowTasks.class));
+		decisions = new TransferDecisions(db,staff,org.mockito.Mockito.mock(tech.harishr.nexusbank.core.approval.WorkflowTasks.class));
 		source = branch();
 		destination = branch();
 		operations = employee("OM");

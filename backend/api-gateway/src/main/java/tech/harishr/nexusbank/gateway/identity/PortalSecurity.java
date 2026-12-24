@@ -77,7 +77,7 @@ class PortalSecurity {
 					.pathMatchers("employee".equals(registration) ? "/api/v1/staff/**" : "/api/v1/me").authenticated()
 					.pathMatchers("/api/v1/me", "/api/v1/me/sessions", "/api/v1/me/sessions/*",
 							"/api/v1/me/login-history", "employee".equals(registration)
-							? "/api/v1/staff-recoveries/*/approve" : "/api/v1/banking-dashboard")
+							? "/api/v1/me" : "/api/v1/banking-dashboard")
 					.authenticated().anyExchange().denyAll())
 					.exceptionHandling(e -> e.authenticationEntryPoint((exchange, failure) -> {
 						exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);

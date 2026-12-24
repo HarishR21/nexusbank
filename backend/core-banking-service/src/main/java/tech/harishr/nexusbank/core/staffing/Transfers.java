@@ -1,5 +1,7 @@
 package tech.harishr.nexusbank.core.staffing;
 
+import tech.harishr.nexusbank.core.approval.WorkflowTasks;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,7 +35,10 @@ class Transfers {
 	private final JdbcClient db;
 	private final StaffAccess staff;
 
-	Transfers(JdbcClient db, StaffAccess staff) {
+	private final WorkflowTasks workflows;
+
+	Transfers(JdbcClient db, StaffAccess staff, WorkflowTasks workflows) {
+		this.workflows = workflows;
 		this.db = db;
 		this.staff = staff;
 	}
@@ -81,6 +86,7 @@ class Transfers {
 				INSERT INTO organization.transfer_decisions(transfer_id,stage,action,actor_id,reason)
 				VALUES (?,'SOURCE','SUBMIT',?,?)
 				""").params(id,actor.id(),input.reason()).update();
+		workflows.open(id);
 		return Map.of("id",id);
 	}
 
