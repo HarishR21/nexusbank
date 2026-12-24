@@ -70,6 +70,16 @@ class Approvals {
 
 	private static final String SELECT = """
 			SELECT w.*,m.employee_number AS submitted_by,o.employee_number AS owner,
+				(SELECT count(*) FROM workflow.execution_attempts a WHERE a.request_id=w.id) AS attempt,
+				coalesce(w.execution='FAILED' AND w.status='APPROVED' AND w.deadline>clock_timestamp()
+					AND EXISTS (SELECT FROM workflow.execution_attempts a WHERE a.request_id=w.id AND a.outcome='FAILED')
+					AND w.kind IN ('DESTINATION','OPERATIONS','OVERRIDE') AND :role='OM'
+					AND w.maker<>:actor AND w.requester<>:actor AND w.subject<>:actor
+					AND NOT EXISTS (SELECT FROM organization.transfer_decisions d WHERE d.transfer_id=w.reference
+						AND d.actor_id=:actor AND d.stage NOT IN ('OPERATIONS','OVERRIDE'))
+					AND NOT EXISTS (SELECT FROM organization.employee_transfers t
+						WHERE t.employee_id=w.subject AND t.id<>w.reference AND t.requested_at >=
+						(SELECT requested_at FROM organization.employee_transfers WHERE id=w.reference)),false) AS retryable,
 				w.deadline>clock_timestamp() AND w.task IS NOT NULL AS live,
 				w.maker=:actor OR w.requester=:actor AS mine,
 				w.maker=:actor AND w.kind<>'RECOVERY' AND (w.kind='OVERRIDE' AND :role='OM'
@@ -138,7 +148,29 @@ class Approvals {
 		try (var model = engine.getRepositoryService().getProcessModel((String)row.get("definition"))) {
 			xml = new String(model.readAllBytes(),StandardCharsets.UTF_8);
 		}
-		return Map.of("item",row,"events",events,"diagram",xml);
+		var attempts = db.sql("""
+				SELECT a.attempt,a.recorded,a.outcome,a.failure,a.reason,e.employee_number AS actor
+				FROM workflow.execution_attempts a LEFT JOIN organization.employees e ON e.id=a.actor
+				WHERE a.request_id=? ORDER BY a.attempt
+				""").param(id).query().listOfRows();
+		return Map.of("item",row,"events",events,"diagram",xml,"attempts",attempts);
+	}
+
+	record Retry(int revision, int attempt, @NotBlank @Size(max=500) String reason) {}
+
+	@PostMapping("/{id}/retry")
+	Map<String,String> retry(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Retry input) {
+		var actor = staff.resolve(token);
+		if (!"OM".equals(actor.role())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+		}
+		var row = request(id,actor,true);
+		if (!Boolean.TRUE.equals(row.get("retryable")) || !Objects.equals(row.get("revision"),input.revision())) {
+			throw conflict();
+		}
+		var outcome = execution.retry(id,actor.id(),input.attempt(),input.reason().strip(),
+				() -> transfers.retry(token,(UUID)row.get("reference"),(Long)row.get("business_version")));
+		return Map.of("execution",outcome);
 	}
 
 	@PostMapping("/{id}")

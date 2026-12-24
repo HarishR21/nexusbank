@@ -52,3 +52,28 @@ it('uses the returned task and revision to resubmit corrected evidence', () => {
   expect(component.detail()).toBeNull();
   http.verify();
 });
+
+it('retries an observed failed attempt only once and refreshes the queue after conflict', () => {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  const http = TestBed.inject(HttpTestingController);
+  const fixture = TestBed.createComponent(Approvals);
+  fixture.componentRef.setInput('employee', 'NB-2');
+  fixture.componentRef.setInput('operations', true);
+  const component = fixture.componentInstance;
+  const base = '/api/v1/staff/approvals';
+  http.expectOne(base + '?status=PENDING&page=0').flush([]);
+  component.load('Failed', 0);
+  const failed = base + '?status=FAILED&page=0';
+  http.expectOne(failed).flush([{ id: 'a', revision: 2, attempt: 3, retryable: true }]);
+  const row = component.rows()[0];
+  component.retry(row, '   ');
+  component.retry(row, ' Drawer closed ');
+  component.retry(row, 'Double click');
+  const call = http.expectOne(base + '/a/retry');
+  expect(call.request.body).toEqual({ revision: 2, attempt: 3, reason: 'Drawer closed' });
+  call.flush({}, { status: 409, statusText: 'Conflict' });
+  http.expectOne(failed).flush([]);
+  expect(component.rows()).toEqual([]);
+  expect(component.message()).toContain('History');
+  http.verify();
+});

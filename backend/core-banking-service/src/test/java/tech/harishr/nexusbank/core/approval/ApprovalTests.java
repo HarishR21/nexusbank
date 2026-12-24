@@ -23,6 +23,7 @@ import tech.harishr.nexusbank.core.approval.Approvals.Command;
 import tech.harishr.nexusbank.core.identity.StaffAccess;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest(properties = {
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.when;
 class ApprovalTests {
 	@Autowired private JdbcClient db;
 	@Autowired private Approvals approvals;
+	@Autowired private Execution execution;
 	@Autowired private WorkflowTasks workflows;
 	@Autowired private TransactionTemplate transactions;
 	@Autowired private ProcessEngine engine;
@@ -105,16 +107,24 @@ class ApprovalTests {
 	@Test
 	@org.springframework.transaction.annotation.Transactional
 	void destinationApprovalCreatesANewIndependentOperationsTask() {
-		transfer(false);
+		transfer(Scenario.SUCCESS);
 	}
 
 	@Test
 	@org.springframework.transaction.annotation.Transactional
 	void materialCorrectionInvalidatesTheClaimAndBothStages() {
-		transfer(true);
+		transfer(Scenario.CORRECTION);
 	}
 
-	private void transfer(boolean correct) {
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void retryRechecksCashSessionAndMovesTheApprovedEmployeeOnlyOnce() {
+		transfer(Scenario.RETRY);
+	}
+
+	enum Scenario { SUCCESS, CORRECTION, RETRY }
+
+	private void transfer(Scenario scenario) {
 		var om = manager();
 		var sender = employee("BM");
 		var receiver = employee("BM");
@@ -143,7 +153,7 @@ class ApprovalTests {
 		var second = (String)next.get("task");
 		assertThat(second).isNotEqualTo(first);
 		approvals.act(om,id,new Command(second,1,Action.CLAIM,null,null));
-		if (correct) {
+		if (scenario==Scenario.CORRECTION) {
 			approvals.act(om,id,new Command(second,1,Action.RETURN,"Clarify coverage",null));
 			assertThat(approvals.list(sender,Approvals.Queue.CORRECTIONS,0)).hasSize(1);
 			approvals.revise(sender,id,new Approvals.Revision(second,1,"Weekend coverage",null));
@@ -159,8 +169,83 @@ class ApprovalTests {
 					.param(UUID.fromString(teller.getSubject())).query(UUID.class).single()).isEqualTo(source);
 			return;
 		}
+		if (scenario==Scenario.RETRY) {
+			db.sql("""
+					INSERT INTO organization.branch_obligations(branch_id,kind,reference,assignment_id)
+					VALUES (?,'CASH_SESSION',?,?)
+					""").params(source,reference,assignment).update();
+		}
 		approvals.act(om,id,new Command(second,1,Action.APPROVE,null,null));
+		if (scenario==Scenario.RETRY) {
+			var failed = approvals.list(om,Approvals.Queue.FAILED,0).stream()
+					.filter(x -> id.equals(x.get("id"))).findFirst().orElseThrow();
+			assertThat(failed.get("status")).isEqualTo("APPROVED");
+			assertThat(failed.get("failure")).isEqualTo("CASH_SESSION");
+			assertThat(approvals.retry(om,id,new Approvals.Retry(1,1,"Check drawer")))
+					.containsEntry("execution","FAILED");
+			db.sql("UPDATE organization.branch_obligations SET resolved_at=now() WHERE reference=?")
+					.param(reference).update();
+			var retry = new Approvals.Retry(1,2,"Drawer closed");
+			assertThat(approvals.retry(om,id,retry)).containsEntry("execution","EXECUTED");
+			assertThatThrownBy(() -> approvals.retry(om,id,retry)).isInstanceOf(ResponseStatusException.class);
+			assertThat(db.sql("SELECT outcome FROM workflow.execution_attempts WHERE request_id=? ORDER BY attempt")
+					.param(id).query(String.class).list()).containsExactly("FAILED","FAILED","EXECUTED");
+			assertThat(db.sql("SELECT count(*) FROM integration.employee_transfer_outbox WHERE transfer_id=?")
+					.param(reference).query(Long.class).single()).isOne();
+			assertThat(db.sql("SELECT count(*) FROM organization.transfer_decisions WHERE transfer_id=?")
+					.param(reference).query(Long.class).single()).isEqualTo(2L);
+		}
 		assertThat(approvals.list(sender,Approvals.Queue.SUBMITTED,0).getFirst().get("execution")).isEqualTo("EXECUTED");
+	}
+
+	private UUID approvedFixture(UUID actor) {
+		return db.sql("""
+				INSERT INTO workflow.requests(reference,revision,kind,maker,requester,evidence,
+				submitted,deadline,role,business_version,status)
+				VALUES (?,1,'SYNTHETIC',?,?,'Synthetic instruction',now(),now()+interval '1 hour','OM',0,'APPROVED')
+				RETURNING id
+				""").params(UUID.randomUUID(),actor,actor).query(UUID.class).single();
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void newlyFrozenDebitStaysApprovedWithoutPostingAndCannotReplay() {
+		var actor = UUID.fromString(manager().getSubject());
+		var id = approvedFixture(UUID.randomUUID());
+		var frozen = new java.util.concurrent.atomic.AtomicBoolean(true);
+		var postings = new java.util.concurrent.atomic.AtomicInteger();
+		java.util.function.Supplier<String> debit = () -> {
+			if (frozen.get()) {
+				return "DEBIT_FROZEN";
+			}
+			postings.incrementAndGet();
+			return null;
+		};
+		execution.begin(id,actor,Execution.Mode.AUTOMATIC,debit);
+		assertThat(postings.get()).isZero();
+		assertThat(db.sql("SELECT status,execution,failure FROM workflow.requests WHERE id=?")
+				.param(id).query().singleRow()).containsEntry("status","APPROVED")
+				.containsEntry("execution","FAILED").containsEntry("failure","DEBIT_FROZEN");
+		frozen.set(false);
+		assertThat(execution.retry(id,actor,1,"Freeze lifted",debit)).isEqualTo("EXECUTED");
+		assertThatThrownBy(() -> execution.retry(id,actor,1,"Replay",debit)).isInstanceOf(ResponseStatusException.class);
+		assertThat(postings.get()).isOne();
+	}
+
+	@Test
+	@org.springframework.transaction.annotation.Transactional
+	void physicalConfirmationNeverRunsOnApprovalOrReplay() {
+		var actor = UUID.fromString(manager().getSubject());
+		var id = approvedFixture(UUID.randomUUID());
+		var handovers = new java.util.concurrent.atomic.AtomicInteger();
+		execution.begin(id,actor,Execution.Mode.CONFIRMATION,() -> {
+			throw new AssertionError("Physical work cannot run automatically");
+		});
+		assertThat(handovers.get()).isZero();
+		execution.confirm(id,actor,"Count verified",handovers::incrementAndGet);
+		assertThatThrownBy(() -> execution.confirm(id,actor,"Duplicate",handovers::incrementAndGet))
+				.isInstanceOf(ResponseStatusException.class);
+		assertThat(handovers.get()).isOne();
 	}
 
 	private UUID application(Jwt maker) {

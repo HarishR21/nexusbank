@@ -48,7 +48,7 @@ public class Execution {
 
 	String retry(UUID id, UUID actor, int attempt, String reason, Supplier<String> revalidate) {
 		var state = lock(id,"FAILED");
-		if (attempt!=state.attempt()) {
+		if (attempt<1 || attempt!=state.attempt() || reason==null || reason.isBlank()) {
 			throw conflict();
 		}
 		return finish(id,actor,state,reason,revalidate.get());

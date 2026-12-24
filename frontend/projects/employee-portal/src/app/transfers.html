@@ -29,7 +29,7 @@
     <details>
       <summary>{{ row.employee_number }} · {{ row.source }} → {{ row.destination }} · {{ row.stage }}</summary>
       <p>{{ row.role_code }} · {{ row.reason }}</p>
-      @if (row.failure_reason) { <p>Blocked by {{ row.failure_reason }}. Resolve the issue and submit a new request.</p> }
+      @if (row.failure_reason) { <p>Blocked by {{ row.failure_reason }}. Resolve the issue and check Approvals → Failed for retry eligibility.</p> }
       <button (click)="history(row.id)">View decisions</button>
       @if (selected() === row.id) {
         <ol>

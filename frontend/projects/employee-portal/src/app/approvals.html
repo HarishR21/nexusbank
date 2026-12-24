@@ -37,6 +37,25 @@
         <li>{{ event.recorded | date:'medium' }} · {{ event.actor }} · {{ event.action }} {{ event.recipient }} {{ event.reason }}</li>
       } @empty { <li>Awaiting the first claim.</li> }
     </ol>
+    @if (item.execution) {
+      <h4>Execution history</h4>
+      @if (item.execution === 'AWAITING_CONFIRMATION') {
+        <p>Complete the branch closure checklist in Branches to confirm closure.</p>
+      } @else if (item.execution === 'RECONCILIATION') {
+        <p>Operations must verify the original outcome before any further action.</p>
+      }
+      <ol>
+        @for (attempt of data.attempts; track attempt.attempt) {
+          <li>{{ attempt.recorded | date:'medium' }} · {{ attempt.actor || 'System' }} ·
+            {{ attempt.outcome }} {{ attempt.failure }} {{ attempt.reason }}</li>
+        }
+      </ol>
+      @if (item.retryable && operations()) {
+        <p>Resolve the blocker first. The retry uses the original employee, assignment and destination.</p>
+        <label>Reason for retry<textarea #retryNote maxlength="500" (input)="0"></textarea></label>
+        <button [disabled]="busy() || !retryNote.value.trim()" (click)="retry(item,retryNote.value)">Recheck and retry transfer</button>
+      }
+    }
     @if (item.previous_id && (item.mine || operations())) {
       <button [disabled]="busy()" (click)="inspect(item.previous_id)">Inspect previous revision</button>
     }

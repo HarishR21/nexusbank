@@ -26,6 +26,8 @@ interface RequestItem {
   submitted: string;
   deadline: string;
   status: string;
+  retryable: boolean;
+  attempt: number;
   execution: string | null;
   failure: string | null;
 }
@@ -37,7 +39,15 @@ interface Entry {
   recorded: string;
   node: string;
 }
-interface Detail { item: RequestItem; events: Entry[]; diagram: string }
+interface Attempt {
+  attempt: number;
+  recorded: string;
+  actor: string | null;
+  outcome: string;
+  failure: string | null;
+  reason: string | null;
+}
+interface Detail { item: RequestItem; events: Entry[]; diagram: string; attempts: Attempt[] }
 
 const base = '/api/v1/staff/approvals';
 
@@ -119,6 +129,25 @@ export class Approvals {
     this.http.get<Detail>(base + '/' + id).subscribe({
       next: data => { this.detail.set(data); this.busy.set(false); },
       error: () => { this.busy.set(false); this.message.set('Unable to open this request. Refresh the queue.'); },
+    });
+  }
+
+  retry(item: RequestItem, reason: string) {
+    if (this.busy() || !item.retryable || !reason.trim()) return;
+    this.busy.set(true);
+    this.http.post<{ execution: string }>(base + '/' + item.id + '/retry', {
+      revision: item.revision, attempt: item.attempt, reason: reason.trim(),
+    }).subscribe({
+      next: result => {
+        this.busy.set(false);
+        this.load(this.queue(), this.page(), result.execution === 'EXECUTED'
+          ? 'Transfer completed. The employee must sign in again.'
+          : 'Transfer remains blocked. Inspect the latest attempt before retrying.');
+      },
+      error: () => {
+        this.busy.set(false);
+        this.load(this.queue(), this.page(), 'Retry could not be confirmed. Check History before taking further action.');
+      },
     });
   }
 
