@@ -29,6 +29,8 @@ class BranchPortal {
 	}
 
 	@RequestMapping(path = {"/api/v1/staff/requests", "/api/v1/staff/employees",
+			"/api/v1/staff/destinations", "/api/v1/staff/transfers", "/api/v1/staff/transfers/{id:[a-fA-F0-9-]+}",
+			"/api/v1/staff/employees/{id:[a-fA-F0-9-]+}/transfers", "/api/v1/staff/transfers/{id:[a-fA-F0-9-]+}/decision",
 			"/api/v1/staff/requests/{id:[a-fA-F0-9-]+}/{action:decision|retry}",
 			"/api/v1/staff/employees/{id:[a-fA-F0-9-]+}/status", "/api/v1/branches", "/api/v1/branches/eligible-managers",
 			"/api/v1/branches/{id:[a-fA-F0-9-]+}", "/api/v1/branches/{id:[a-fA-F0-9-]+}/{action:[a-z-]+}"},

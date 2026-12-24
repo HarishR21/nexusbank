@@ -44,10 +44,12 @@ class StaffDirectory {
 		var branch = StaffRequests.scope(staff.resolve(token));
 		return db.sql("""
 				SELECT e.id,e.employee_number,e.role_code,e.email,e.version,b.branch_code,r.first_name,r.last_name,
+				a.id AS assignment,
 				coalesce(e.departure,i.activation_status,'AWAITING_INVITATION') AS status
 				FROM organization.employees e LEFT JOIN organization.employee_identities i ON i.employee_id=e.id
 				LEFT JOIN organization.staff_requests r ON r.id=e.approval_id
 				LEFT JOIN organization.branches b ON b.id=e.branch_id
+				LEFT JOIN organization.employee_assignments a ON a.employee_id=e.id AND a.ended_at IS NULL
 				WHERE (?::uuid IS NULL OR e.branch_id=?) ORDER BY e.employee_number
 				""").params(branch, branch).query().listOfRows();
 	}
