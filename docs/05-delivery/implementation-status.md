@@ -26,6 +26,12 @@ Combined #81 and #85 verification on Windows PowerShell with disposable PostgreS
 
 The running authenticated stack still predates #81. No live upgrade or browser review performed. Staff recovery role checks and simulated provider logout, OTP removal and setup invitation passed. Still exercise a verified request through the UI with real Keycloak revocation, fresh MFA and audit history, plus reassignment, closure, failure and old-session browser journeys. Keep the registered customer issue and remaining [E02 acceptance work](taiga-backlog.md#identity-acceptance-before-e03-closes) open through US03-07. Timers and corrections are next in US03-06.
 
+### US03-06 Correct and expire requests, 24 December 2026
+
+Story #89 on feature/us03-01-bootstrap-administration. #90 (b8d7a6f) adds reasoned return, withdrawal, reminder and escalation events, a Flowable timer and startup catch-up. #91 (fc7176e) links replacement reviews and invalidates prior claims, preserving the original deadline. #92 (bc35cc1) adds scenarios for missed thresholds, obligation release, stale transfer decisions, cancellations and portal resubmission. See [employee corrections](../04-modules/08-approvals/README.md#corrections-and-deadlines).
+
+Windows source and staged diff review only. No build, migration, test run, service restart or deployment for #89. Batch with US03-07. Verify V017 and V018 on fresh and existing databases, timer deployment, offline catch-up after a real restart, dashboard feedback and concurrent resubmission. The tests simulate missed deadlines using stored timestamps. Notifications are in the approval inbox. Monetary amount edits and financial hold release need the future owning workflows. The E02 checklist remains open, including customer login diagnostics, MFA and session alerts, password screening, lockout, reset replay, Redis failure and browser sessions.
+
 ### E03 batch verification on Windows, 23 December 2026
 
 - Both Angular production builds passed. Employee 9 and customer 21 existing tests passed. These tests do not establish browser acceptance of the new screens.
