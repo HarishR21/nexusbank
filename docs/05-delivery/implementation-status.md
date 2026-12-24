@@ -32,6 +32,14 @@ Story #89 on feature/us03-01-bootstrap-administration. #90 (b8d7a6f) adds reason
 
 Windows source and staged diff review only. No build, migration, test run, service restart or deployment for #89. Batch with US03-07. Verify V017 and V018 on fresh and existing databases, timer deployment, offline catch-up after a real restart, dashboard feedback and concurrent resubmission. The tests simulate missed deadlines using stored timestamps. Notifications are in the approval inbox. Monetary amount edits and financial hold release need the future owning workflows. The E02 checklist remains open, including customer login diagnostics, MFA and session alerts, password screening, lockout, reset replay, Redis failure and browser sessions.
 
+### US03-07 Execute approved work, 24 December 2026
+
+Story #93 on feature/us03-01-bootstrap-administration. #94 (2f2ca46) adds V019, locked transfer retry and fresh checks of original approvals, managers, assignments, duties and superseding transfers. #95 (9790e88) records automatic execution separately from confirmation and integrates the branch checklist. #96 (38c7ff5) adds [execution history and controlled retry](../04-modules/08-approvals/README.md#execution-and-retry), with synthetic frozen debit, physical confirmation, duplicate submission and transfer cases. 01a1086 adds payment verification rollback, concurrent use, edited amount and expiry scenarios plus stage diagnostics for the identity suite.
+
+Windows implementation and local commits only at developer request. No builds, migrations, tests, service changes or deployment for this story. US03-06 and US03-07 remain unverified. The earlier employee gateway redirect import fix ab9a2bc also needs a confirmed build. No actual cash handover or ledger posting exists yet. The execution result for appointment creation excludes asynchronous invitation delivery. Provider-side recovery effects cannot roll back with PostgreSQL. Reconcile uncertain provider outcomes before repeating an action.
+
+All seven E03 stories have local code. E02 and E03 remain open for the [acceptance checklist](taiga-backlog.md#identity-acceptance-before-e03-closes), including the unresolved registered customer journey, live recovery and session controls, payment proof consumption, restart and browser verification. The default Compose preview still differs from authenticated full mode.
+
 ### E03 batch verification on Windows, 23 December 2026
 
 - Both Angular production builds passed. Employee 9 and customer 21 existing tests passed. These tests do not establish browser acceptance of the new screens.
