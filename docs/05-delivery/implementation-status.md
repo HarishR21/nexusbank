@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us03-01-bootstrap-administration from fc68392. Local development contains E01 through 37de286. E02 and E03 merge and deployment status remain unconfirmed.
+24 December 2026 on feature/us03-01-bootstrap-administration from fc68392. Local development contains E01 through 37de286. E02 and E03 merge and deployment status remain unconfirmed.
 
 ## E03 Organization and approvals
 
@@ -14,9 +14,17 @@ US03-03 #77 implemented locally on the same branch. #78 (a9199a0) scopes creatio
 
 ### US03-04 Transfer an employee, 24 December 2026
 
-Story #81 on feature/us03-01-bootstrap-administration from 3133315. #82 (a113d90) records the source assignment and both managers with scoped request and review history. #83 (30a7d6f) adds [independent decisions and execution](../04-modules/02-organization-employees/contracts.md#us03-04-employee-transfers), atomic assignment boundaries, outbox, access revocation and the employee UI. #84 (e9beae4) adds PostgreSQL scenarios for approval, rejection, cancellation, stale managers, open drawers and prior access. Reviewed source and staged diffs on Windows. Build, migration and runtime checks for this story await the next batch. The running stack was not rebuilt. Verify V013 and V014, transaction races, expiry, both reviewer roles, event uniqueness and fresh sign-in after reassignment. Next planned story is US03-05 Review approval requests.
+Story #81 on feature/us03-01-bootstrap-administration from 3133315. #82 (a113d90) records the source assignment and both managers with scoped request and review history. #83 (30a7d6f) adds [independent decisions and execution](../04-modules/02-organization-employees/contracts.md#us03-04-employee-transfers), atomic assignment boundaries, outbox, access revocation and the employee UI. #84 (e9beae4) adds PostgreSQL scenarios for approval, rejection, cancellation, stale managers, open drawers and prior access. Reviewed source and staged diffs on Windows. See the combined US03-04 and US03-05 verification below.
 
 Local setup evidence from before #81 supersedes the earlier startup notes. After 6d3afcf, local authenticated startup reached healthy gateways, both sign-in forms loaded and four invitations reached Mailpit. The developer confirmed staff authenticator setup after the live realm correction in 3133315. E02 remains open. Still verify replay, real staff session replacement and notification, recovery approvals, transfer and manager changes with old sessions, customer MFA and transaction verification before E03 closes. See the [identity checklist](taiga-backlog.md#identity-acceptance-before-e03-closes).
+
+### US03-05 Review approval requests, 24 December 2026
+
+Story #85 on the same local branch. #86 (aeaa8ee) embeds Flowable and routes appointment, closure, transfer and verified recovery reviews through the claimed task API. #87 (100b4f6) adds the [employee inbox](../04-modules/08-approvals/README.md#employee-review-inbox) and read-only workflow viewer. #88 (62c6c2a) fixes the JDBC row lookup and adds concurrency, rollback, sequential review and portal conflict coverage.
+
+Combined #81 and #85 verification on Windows PowerShell with disposable PostgreSQL through V016. Core Maven verify passed with 23 Core tests and 3 shared tests. The gateway passed 2 tests in the initial build before the Core compilation fix. The employee production build and 10 tests passed. Two concurrent claims and repeated simultaneous decisions each produced one winner and one conflict. A forced rollback restored the task and business state. A maker could not claim or approve. Destination acceptance created a distinct OM task before execution. Transfer tests cover independent override, session invalidation and outbox uniqueness.
+
+The running authenticated stack still predates #81. No live upgrade or browser review performed. Staff recovery role checks and simulated provider logout, OTP removal and setup invitation passed. Still exercise a verified request through the UI with real Keycloak revocation, fresh MFA and audit history, plus reassignment, closure, failure and old-session browser journeys. Keep the registered customer issue and remaining [E02 acceptance work](taiga-backlog.md#identity-acceptance-before-e03-closes) open through US03-07. Timers and corrections are next in US03-06.
 
 ### E03 batch verification on Windows, 23 December 2026
 

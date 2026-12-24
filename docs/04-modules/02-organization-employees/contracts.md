@@ -85,7 +85,7 @@ The [employee dashboard](../../../frontend/projects/employee-portal/src/app/staf
 | Endpoint | Rule |
 |---|---|
 | GET or POST /requests | BM submission is scoped to the current assignment and limited to BO or TELLER. OMs directly appoint BMs, risk analysts and auditors. An additional OM needs independent review. |
-| POST /requests/{id}/decision | OM decision under a row lock. Reject with a reason. Approval rechecks the current branch appointment, records one employee and exchanges pending work for a staffing obligation. |
+| POST /approvals/{id} | OM decision under a row lock. Reject with a reason. Approval rechecks the current branch appointment, records one employee and exchanges pending work for a staffing obligation. |
 | POST /requests/{id}/retry | OM only. Retry an approved appointment with no identity. The original approval reference also identifies the invitation. |
 | GET /employees | OM bank-wide or assigned BM within branch. |
 | POST /employees/{id}/status | OM only, with version, reason and target. No self-deactivation. Preserve two active OMs and an assigned manager during operation and handover. |
@@ -94,10 +94,12 @@ The employee number retains the E02 generated NB format. Role and assignment cha
 
 ## US03-04 employee transfers
 
+With US03-05, use the [approval inbox](../08-approvals/README.md#employee-review-inbox) for both checker stages. The transfer decision route accepts only source cancellation and OM override proposals.
+
 The [employee screen](../../../frontend/projects/employee-portal/src/app/transfers.html) uses the staff BFF under `/api/v1/staff`. The current local endpoints group the proposed operations as follows.
 
 - GET `destinations` lists other active retail branches with active manager identities. POST `employees/{id}/transfers` accepts the current assignment ID, destination ID and reason. [Core](../../../backend/core-banking-service/src/main/java/tech/harishr/nexusbank/core/staffing/Transfers.java) derives the source from the BM session. Only active officers and tellers qualify. A source may hand over staff while closing.
-- GET `transfers` and `transfers/{id}` show scoped requests and their decision history. POST `transfers/{id}/decision` accepts a version, action and optional approval comment. A rejection, cancellation or override requires a reason. Requests use the three-day employee deadline. Expired requests become non-actionable on read and are retired when resubmitting. Automated expiry and reminders belong to US03-06.
+- GET `transfers` and `transfers/{id}` show scoped requests and their decision history. POST `transfers/{id}/decision` accepts a version, CANCEL or OVERRIDE and a required reason. Requests use the three-day employee deadline. Expired requests become non-actionable on read and are retired when resubmitting. Automated expiry and reminders belong to US03-06.
 - The destination BM accepts or declines. Acceptance leaves the employee at the source pending OM approval. An OM may propose an override of a destination rejection only. The original rejection remains linked and a different OM decides the proposal. The source BM may cancel a pending transfer. A new submission supersedes an earlier declined request.
 - [Final approval](../../../backend/core-banking-service/src/main/java/tech/harishr/nexusbank/core/staffing/TransferDecisions.java) checks both appointments and revalidates the current employee, assignment, destination and unresolved duties. A business blocker records FAILED and leaves the original assignment in place. Submit a new request after resolving the cause. A database error rolls back the transaction. Success records both assignment boundaries at the same instant, invokes E02 access invalidation and stores one unpublished employee.transferred event. Kafka publication follows in E04.
 - Duty owners must populate `organization.branch_obligations.assignment_id` when opening employee work. Until cash integration supplies that reference, an unassigned open CASH_SESSION blocks any teller departure from its branch. Cash session creation and resolution remain future teller functionality.

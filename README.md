@@ -2,7 +2,7 @@
 
 NexusBank is a multi-branch retail banking simulation built around two Angular portals and a shared Java backend. The project explores how customer actions, employee approvals and financial records interact across a bank. All identities, funds and external payments are simulated.
 
-**Project status** — The navigable portal previews, backend skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. Banking workflows await implementation.
+**Project status** — The navigable portal previews, backend skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. The authenticated employee dashboard supports branch administration, staffing, transfers and [independent approval reviews](docs/04-modules/08-approvals/README.md#employee-review-inbox). Customer banking transactions remain planned.
 
 ## Implementation plan
 
