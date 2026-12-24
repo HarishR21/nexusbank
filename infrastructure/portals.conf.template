@@ -27,7 +27,7 @@ server {
         if ($remote_addr != 127.0.0.1) { return 302 /; }
         add_header Cache-Control "no-store";
     }
-    location = /dashboard { return 302 /access; }
+    location ~ ^/(dashboard|home)/?$ { return 302 /; }
     location ~ ^/(access$|auth/|oauth2/|api/|$) {
         proxy_pass http://127.0.0.1:$bff;
         proxy_set_header Host $http_host;
