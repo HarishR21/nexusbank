@@ -15,6 +15,10 @@ interface RequestItem {
   role: string;
   eligible: boolean;
   live: boolean;
+  editable: boolean;
+  returned_task: string | null;
+  reminded: boolean;
+  escalated: boolean;
   evidence: string;
   submitted_by: string;
   submitted: string;
@@ -57,7 +61,7 @@ export class Approvals {
   operations = input.required<boolean>();
   private http = inject(HttpClient);
   private diagram = viewChild<ElementRef<HTMLElement>>('diagram');
-  readonly queues = ['Pending', 'Submitted', 'History', 'Failed'];
+  readonly queues = ['Pending', 'Submitted', 'Corrections', 'Partial', 'Escalations', 'History', 'Failed'];
   queue = signal('Pending');
   page = signal(0);
   rows = signal<RequestItem[]>([]);
@@ -120,7 +124,7 @@ export class Approvals {
     if (this.busy()) return;
     this.busy.set(true);
     this.http.post(base + '/' + item.id, {
-      task: item.task, revision: item.revision, action, reason: reason.trim(), recipient: recipient.trim(),
+      task: item.task ?? item.returned_task, revision: item.revision, action, reason: reason.trim(), recipient: recipient.trim(),
     }).subscribe({
       next: () => {
         this.busy.set(false);

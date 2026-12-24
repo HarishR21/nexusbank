@@ -10,6 +10,7 @@
   <p>
     <button [disabled]="busy()" (click)="inspect(row.id)">Inspect {{ row.kind }}</button>
     {{ row.evidence }} · {{ row.status }} {{ row.execution }} · Due {{ row.deadline | date:'medium' }}
+    @if (row.escalated) { · Escalated } @else if (row.reminded) { · Reminder }
     @if (row.live) { · {{ row.owner || 'Unclaimed' }} }
   </p>
 } @empty { @if (!busy() && !message()) { <p>No requests in this queue.</p> } }
@@ -36,6 +37,10 @@
         <li>{{ event.recorded | date:'medium' }} · {{ event.actor }} · {{ event.action }} {{ event.recipient }} {{ event.reason }}</li>
       } @empty { <li>Awaiting the first claim.</li> }
     </ol>
+    @if (item.editable) {
+      <label>Reason for cancellation<textarea #withdraw (input)="0" maxlength="500"></textarea></label>
+      <button [disabled]="busy() || !withdraw.value.trim()" (click)="act(item,'CANCEL',withdraw.value)">Cancel request</button>
+    }
     @if (item.eligible && item.live) {
       @if (!item.owner) {
         <button [disabled]="busy()" (click)="act(item,'CLAIM')">Claim review</button>
@@ -46,6 +51,12 @@
           <button [disabled]="busy() || (item.kind === 'CLOSURE' && !note.value.trim())"
             (click)="act(item,'APPROVE',note.value)">Approve</button>
           <button [disabled]="busy() || !note.value.trim()" (click)="act(item,'REJECT',note.value)">Reject with reason</button>
+          @if (item.kind !== 'RECOVERY') {
+            <button [disabled]="busy() || !note.value.trim()" (click)="act(item,'RETURN',note.value)">Return for correction</button>
+          }
+          @if (!item.escalated) {
+            <button [disabled]="busy() || !note.value.trim()" (click)="act(item,'ESCALATE',note.value)">Escalate to Operations</button>
+          }
         }
         @if (operations()) {
           <label>New reviewer employee ID<input (input)="0" #recipient /></label>

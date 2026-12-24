@@ -58,8 +58,8 @@ class Approvals {
 		this.closures = closures;
 	}
 
-	enum Queue { PENDING, SUBMITTED, HISTORY, FAILED }
-	enum Action { CLAIM, REASSIGN, APPROVE, REJECT }
+	enum Queue { PENDING, SUBMITTED, CORRECTIONS, PARTIAL, ESCALATIONS, HISTORY, FAILED }
+	enum Action { CLAIM, REASSIGN, APPROVE, REJECT, RETURN, CANCEL, ESCALATE }
 	record Command(@NotBlank String task, int revision, @NotNull Action action,
 			@Size(max=500) String reason, String recipient) {}
 
@@ -67,6 +67,9 @@ class Approvals {
 			SELECT w.*,m.employee_number AS submitted_by,o.employee_number AS owner,
 				w.deadline>clock_timestamp() AND w.task IS NOT NULL AS live,
 				w.maker=:actor OR w.requester=:actor AS mine,
+				w.maker=:actor AND w.kind<>'RECOVERY' AND (w.kind='OVERRIDE' AND :role='OM'
+					OR w.kind<>'OVERRIDE' AND w.branch IS NOT DISTINCT FROM CAST(:branch AS uuid))
+					AND w.deadline>clock_timestamp() AND (w.task IS NOT NULL OR w.status='RETURNED') AS editable,
 				w.role=:role AND w.scope IS NOT DISTINCT FROM CAST(:branch AS uuid)
 				AND w.maker<>:actor AND w.requester<>:actor AND w.subject IS DISTINCT FROM :actor
 				AND NOT EXISTS (SELECT FROM organization.transfer_decisions d WHERE d.transfer_id=w.reference
@@ -94,6 +97,9 @@ class Approvals {
 		String filter = switch (status) {
 			case PENDING -> "live AND eligible";
 			case SUBMITTED -> "mine";
+			case CORRECTIONS -> "editable AND status='RETURNED'";
+			case PARTIAL -> "live AND status='PARTIALLY_APPROVED' AND (eligible OR mine)";
+			case ESCALATIONS -> "escalated AND :role='OM' AND (live OR status='RETURNED')";
 			case FAILED -> "execution='FAILED' AND (mine OR :role='OM')";
 			case HISTORY -> "NOT live AND (mine OR :role='OM' OR scope=:branch OR branch=:branch)";
 		};
@@ -119,8 +125,8 @@ class Approvals {
 		var actor = staff.resolve(token);
 		var row = request(id,actor,false);
 		var events = db.sql("""
-				SELECT e.node,e.action,e.reason,e.recorded,a.employee_number AS actor,b.employee_number AS recipient
-				FROM workflow.events e JOIN organization.employees a ON a.id=e.actor
+				SELECT e.node,e.action,e.reason,e.recorded,coalesce(a.employee_number,'System') AS actor,b.employee_number AS recipient
+				FROM workflow.events e LEFT JOIN organization.employees a ON a.id=e.actor
 				LEFT JOIN organization.employees b ON b.id=e.recipient WHERE request_id=? ORDER BY e.id
 				""").param(id).query().listOfRows();
 		String xml;
@@ -134,6 +140,12 @@ class Approvals {
 	void act(@AuthenticationPrincipal Jwt token, @PathVariable UUID id, @Valid @RequestBody Command command) {
 		var actor = staff.resolve(token);
 		var row = request(id,actor,true);
+		String reason = command.reason()==null ? "" : command.reason().strip();
+		if (command.action()==Action.CANCEL) {
+			requireMaker(row,command.task(),command.revision(),reason);
+			workflows.withdraw(id,actor.id(),reason);
+			return;
+		}
 		if (!command.task().equals(row.get("task")) || !Objects.equals(command.revision(),row.get("revision"))
 				|| !Boolean.TRUE.equals(row.get("live"))) {
 			throw conflict();
@@ -147,8 +159,8 @@ class Approvals {
 		if (task==null || !Objects.equals(task.getAssignee(),Objects.toString(owner,null))) {
 			throw conflict();
 		}
-		String reason = command.reason()==null ? "" : command.reason().strip();
-		if ((command.action()==Action.REJECT || command.action()==Action.REASSIGN
+		if ((command.action()==Action.RETURN || command.action()==Action.ESCALATE
+				|| command.action()==Action.REJECT || command.action()==Action.REASSIGN
 				|| command.action()==Action.APPROVE && "CLOSURE".equals(row.get("kind"))) && reason.isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
@@ -176,11 +188,25 @@ class Approvals {
 				}
 				tasks.setAssignee(task.getId(),recipient.toString());
 			}
-			case APPROVE, REJECT -> {
+			case RETURN, ESCALATE, APPROVE, REJECT -> {
 				if (!actor.id().equals(owner)) {
 					throw conflict();
 				}
 			}
+		}
+		if (command.action()==Action.RETURN) {
+			if ("RECOVERY".equals(row.get("kind"))) {
+				throw conflict();
+			}
+			workflows.stop(id,actor.id(),"RETURN","RETURNED",reason);
+			return;
+		}
+		if (command.action()==Action.ESCALATE) {
+			if (Boolean.TRUE.equals(row.get("escalated"))) {
+				throw conflict();
+			}
+			workflows.alert(id,actor.id(),true,reason);
+			return;
 		}
 		workflows.log(id,actor.id(),command.action().name(),recipient,reason);
 		if (recipient!=null) {
@@ -188,6 +214,16 @@ class Approvals {
 			return;
 		}
 		decide(token,id,row,command.action()==Action.APPROVE,reason);
+	}
+
+	private void requireMaker(Map<String,Object> row, String task, int revision, String reason) {
+		if (!Boolean.TRUE.equals(row.get("editable")) || !Objects.equals(row.get("revision"),revision)
+				|| !task.equals(row.get("task")==null ? row.get("returned_task") : row.get("task"))) {
+			throw conflict();
+		}
+		if (reason.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
 	}
 
 	private void decide(Jwt token, UUID id, Map<String,Object> row, boolean approve, String reason) {
