@@ -104,7 +104,7 @@ class Approvals {
 
 	private Map<String,Object> request(UUID id, Access actor, boolean lock) {
 		var row = scoped(SELECT+" WHERE w.id=:id"+(lock ? " FOR UPDATE OF w" : ""),actor)
-				.param("id",id).query().optionalRow().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+				.param("id",id).query().listOfRows().stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		boolean visible = Boolean.TRUE.equals(row.get("mine")) || Boolean.TRUE.equals(row.get("eligible"))
 				|| "OM".equals(actor.role()) || actor.branchId().equals(row.get("branch"))
 				|| actor.branchId().equals(row.get("scope"));
