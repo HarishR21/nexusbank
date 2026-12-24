@@ -53,9 +53,7 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
           <p>{{ row.email }} · {{ row.mobile }}</p>
           <p>{{ row.comment }} {{ row.activation_status }}</p>
           @if (operations() && row.status === 'PENDING') {
-            <label>Decision notes<input #notes maxlength="500" /></label>
-            <button (click)="send('requests/'+row.id+'/decision', {approve:true, comment:notes.value})">Approve and invite</button>
-            <button (click)="reject(row.id, notes.value)">Reject with reason</button>
+            <p>Review this request in Approvals.</p>
           }
           @if (operations() && row.status === 'APPROVED' && !row.activation_status) {
             <button (click)="send('requests/'+row.id+'/retry', {})">Retry invitation</button>
@@ -127,10 +125,6 @@ export class Staffing {
 
   submit() { this.send('requests', this.app); }
 
-  reject(id: string, reason: string) {
-    if (!reason.trim()) return this.message.set('Enter a rejection reason.');
-    this.send('requests/' + id + '/decision', {approve:false, comment:reason});
-  }
 
   change(row: Employee, target: string, reason: string) {
     if (!reason.trim()) return this.message.set('Enter a status change reason.');

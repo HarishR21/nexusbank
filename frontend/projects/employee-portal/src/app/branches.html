@@ -86,10 +86,7 @@
         @for (request of checks.requests; track request.id) {
           <p>{{ request.reason }} · {{ request.decision || 'Awaiting decision' }} {{ request.decision_reason }}</p>
           @if (!request.decision && operations()) {
-            <div class="fields">
-              <button [disabled]="!reason.trim()" (click)="act('approve', { requestId: request.id })">Approve handover</button>
-              <button [disabled]="!reason.trim()" (click)="act('reject', { requestId: request.id })">Reject</button>
-            </div>
+            <p>Review this handover in Approvals.</p>
           }
         }
         @if (!operations() && (b.status === 'ACTIVE' || b.status === 'SUSPENDED') &&

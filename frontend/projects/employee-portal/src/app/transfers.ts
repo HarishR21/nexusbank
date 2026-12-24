@@ -103,8 +103,8 @@ export class Transfers implements OnInit {
     });
   }
 
-  act(row: Transfer, action: string, note: string) {
-    if (action !== 'APPROVE' && !note.trim()) {
+  act(row: Transfer, action: 'CANCEL' | 'OVERRIDE', note: string) {
+    if (!note.trim()) {
       this.message.set('Enter a reason for this decision.');
       return;
     }
