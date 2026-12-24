@@ -67,6 +67,40 @@ class EmployeeSessionTests {
 	}
 
 	@Test
+	void replacedManagerCannotReadTheOldBranchWithAnEarlierLogin() {
+		var outgoing = UUID.randomUUID();
+		var incoming = UUID.randomUUID();
+		var om = UUID.randomUUID();
+		var unit = db.sql("""
+				INSERT INTO organization.branches(name,address,city,state,postal_code)
+				VALUES ('Test','Road','City','State','123456') RETURNING id
+				""").query(UUID.class).single();
+		for (var id : new UUID[]{outgoing,incoming,om}) {
+			db.sql("INSERT INTO organization.employees(id,email,role_code,approval_id) VALUES (?,?,?,?)")
+					.params(id,id+"@example.invalid",id.equals(om) ? "OM" : "BM",UUID.randomUUID()).update();
+		}
+		db.sql("""
+				INSERT INTO organization.employee_assignments(employee_id,branch_id,manager,assigned_by,reason)
+				VALUES (?,?,true,?,'Initial appointment')
+				""").params(outgoing,unit,om).update();
+		db.sql("""
+				INSERT INTO organization.employee_identities(id,employee_id,identity_issuer,identity_subject,activation_status,valid_after)
+				VALUES (?,?,'https://example.invalid/realms/employees',?,'ACTIVE',now()-interval '1 hour')
+				""").params(UUID.randomUUID(),outgoing,outgoing.toString()).update();
+		var previous = login(outgoing,Instant.now().minusSeconds(30).toEpochMilli());
+		assertThat(directory.list(previous)).hasSize(1);
+		db.sql("UPDATE organization.employee_assignments SET ended_at=clock_timestamp() WHERE employee_id=?")
+				.param(outgoing).update();
+		db.sql("""
+				INSERT INTO organization.employee_assignments(employee_id,branch_id,manager,assigned_by,reason)
+				VALUES (?,?,true,?,'Replacement')
+				""").params(incoming,unit,om).update();
+		assertThat(db.sql("SELECT end_reason FROM organization.portal_sessions WHERE subject=?")
+				.param(outgoing.toString()).query(String.class).single()).isEqualTo("ACCESS_CHANGED");
+		assertThatThrownBy(() -> directory.list(previous)).isInstanceOf(ResponseStatusException.class);
+	}
+
+	@Test
 	void consumeOnceReplacePriorSessionAndDenySuspendedStaff() {
 		var employee = UUID.randomUUID();
 		var manager = UUID.randomUUID();
