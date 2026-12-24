@@ -308,7 +308,7 @@ class Approvals {
 
 	private void replaceTransfer(Jwt token, UUID id, UUID reference, Access actor, String reason, String code) {
 		var move = db.sql("""
-				UPDATE organization.employee_transfers t SET stage='CANCELLED',version=version+1
+				UPDATE organization.employee_transfers t SET stage='CANCELLED',version=t.version+1
 				FROM organization.branches b WHERE t.id=? AND t.requested_by=? AND t.source_branch_id=?
 				AND t.stage IN ('DESTINATION','OPERATIONS') AND t.expires_at>clock_timestamp()
 				AND (CASE WHEN nullif(?, '') IS NULL THEN b.id=t.destination_branch_id ELSE b.branch_code=? END)
