@@ -37,7 +37,7 @@ services:
   keycloak:
     environment:
       KC_HOSTNAME: http://127.0.0.1:${LOCAL_KEYCLOAK_PORT:-8090}
-      KC_BOOTSTRAP_ADMIN_USERNAME: local-bootstrap
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${LOCAL_BOOTSTRAP_PASSWORD:+local-bootstrap}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${LOCAL_BOOTSTRAP_PASSWORD:-}
 
   frontend:

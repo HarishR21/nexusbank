@@ -199,3 +199,21 @@ With the local administrator environment set as above, run `node .\bootstrap-loc
 2. In a separate browser profile sign in as an OM, review the appointment and approve it or reject with a reason. An approval creates one employee and assignment, then triggers delivery. An approved record without an identity offers **Retry invitation**. Reconcile unexpected or already activated Keycloak accounts manually.
 3. Use Mailpit to complete email verification, password setup and authenticator enrollment within 24 hours. Sign in on the employee portal. Refresh staff as the OM to check activation. A BM from another branch should see neither this request nor the new employee.
 4. Try a reasoned suspension and verify the previous session cannot perform another operation. Reinstate with a fresh login. Use only disposable staff to check resignation and termination. Neither is reversible through this workflow.
+
+### Restart with a saved local staff secret
+
+For the Windows setup that already has a DPAPI-encrypted `local-setup.clixml` and an initialized administrator, use the same Windows account and machine. From infrastructure, the following restores only the staff client secret for the full startup command. It keeps existing volumes and skips administrator creation. Do not copy the file into the repo.
+
+```powershell
+$setup = Import-Clixml -LiteralPath "$env:LOCALAPPDATA\NexusBank\local-setup.clixml"
+$previous = $env:STAFF_CLIENT_SECRET
+try {
+    $env:STAFF_CLIENT_SECRET = [Net.NetworkCredential]::new('', $setup.Staff).Password
+    .\local.ps1 -Profile full
+} finally {
+    $env:STAFF_CLIENT_SECRET = $previous
+    Remove-Variable setup
+}
+```
+
+Activate each synthetic account from Mailpit in a separate browser profile. Complete the first employee sign-in within 24 hours. Use the employee portal to appoint the activated BM, then sign in again as that BM to pick up branch access.
