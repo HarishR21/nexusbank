@@ -147,13 +147,54 @@ public class TransferDecisions {
 		return new ResponseStatusException(HttpStatus.FORBIDDEN);
 	}
 
+	// The caller holds the approval lock. Never insert another decision or change the instruction.
+	@Transactional
+	public String retry(Jwt token, UUID id, long approvedVersion) {
+		var actor = staff.resolve(token);
+		Appointments.requireOperations(actor);
+		var move = db.sql("""
+				SELECT employee_id AS employee,source_assignment_id AS assignment,source_branch_id AS source,
+				destination_branch_id AS destination,requested_by AS maker,source_manager_assignment AS sender,
+				destination_manager_assignment AS receiver,stage,reason FROM organization.employee_transfers t
+				WHERE t.id=? AND stage='FAILED' AND version=? AND expires_at>clock_timestamp()
+				AND destination_assignment_id IS NULL AND executed_at IS NULL
+				AND EXISTS (SELECT FROM organization.transfer_decisions d WHERE d.transfer_id=t.id
+					AND d.stage IN ('OPERATIONS','OVERRIDE') AND d.action='APPROVE')
+				AND NOT EXISTS (SELECT FROM organization.transfer_decisions d WHERE d.transfer_id=t.id
+					AND d.actor_id=? AND d.stage NOT IN ('OPERATIONS','OVERRIDE'))
+				AND NOT EXISTS (SELECT FROM integration.employee_transfer_outbox o WHERE o.transfer_id=t.id)
+				FOR UPDATE OF t
+				""").params(id,approvedVersion+1,actor.id()).query(Move.class).optional()
+				.orElseThrow(StaffRequests::conflict);
+		if (actor.id().equals(move.maker()) || actor.id().equals(move.employee())) {
+			throw denied();
+		}
+		Transfers.lockBranches(db,move.source(),move.destination());
+		if (db.sql("""
+				SELECT EXISTS (SELECT FROM organization.employee_transfers t
+				WHERE employee_id=? AND id<>? AND requested_at >=
+				(SELECT requested_at FROM organization.employee_transfers WHERE id=?))
+				""").params(move.employee(),id,id).query(Boolean.class).single()) {
+			throw StaffRequests.conflict();
+		}
+		String failure = blocker(move);
+		if (failure==null) {
+			execute(id,move,actor.id());
+		} else {
+			db.sql("UPDATE organization.employee_transfers SET failure_reason=? WHERE id=?")
+					.params(failure,id).update();
+		}
+		return failure;
+	}
+
 	private String blocker(Move move) {
 		var managers = db.sql("""
 				SELECT a.id FROM organization.employee_assignments a JOIN organization.employees e ON e.id=a.employee_id
 				JOIN organization.employee_identities i ON i.employee_id=e.id
-				WHERE a.id IN (?,?) AND a.manager AND a.ended_at IS NULL AND e.employed AND i.activation_status='ACTIVE'
+				WHERE ((a.id=? AND a.branch_id=? AND a.employee_id=?) OR (a.id=? AND a.branch_id=?))
+				AND e.role_code='BM' AND a.manager AND a.ended_at IS NULL AND e.employed AND i.activation_status='ACTIVE'
 				ORDER BY a.id FOR UPDATE OF a,e,i
-				""").params(move.sender(),move.receiver()).query(UUID.class).list();
+				""").params(move.sender(),move.source(),move.maker(),move.receiver(),move.destination()).query(UUID.class).list();
 		if (managers.size()!=2) {
 			return "MANAGER_CHANGED";
 		}
@@ -180,7 +221,7 @@ public class TransferDecisions {
 				VALUES (?,?,false,?,?,?) RETURNING id
 				""").params(move.employee(),move.destination(),at,actor,move.reason()).query(UUID.class).single();
 		if (db.sql("""
-				UPDATE organization.employee_transfers SET stage='EXECUTED',executed_at=?,destination_assignment_id=?,
+				UPDATE organization.employee_transfers SET stage='EXECUTED',failure_reason=NULL,executed_at=?,destination_assignment_id=?,
 				version=version+1 WHERE id=? AND expires_at>clock_timestamp()
 				""").params(at,assignment,id).update()!=1) {
 			throw StaffRequests.conflict();
