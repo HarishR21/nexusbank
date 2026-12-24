@@ -94,4 +94,4 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 
 ### Local branch administration
 
-On the E03 feature branch, the authenticated Employee Portal includes retail branch setup, manager appointments, lifecycle history and a closure checklist. See [local manager setup](docs/docker-setup.md#optional-branch-manager) and [integration boundaries](docs/04-modules/02-organization-employees/contracts.md#us03-02-implementation). Runtime verification is pending.
+On the E03 feature branch, the authenticated Employee Portal includes retail branch setup, manager appointments, lifecycle history, a closure checklist and [employee transfers](docs/04-modules/02-organization-employees/contracts.md#us03-04-employee-transfers). See [local manager setup](docs/docker-setup.md#optional-branch-manager) and [integration boundaries](docs/04-modules/02-organization-employees/contracts.md#us03-02-implementation). Runtime verification is pending.
