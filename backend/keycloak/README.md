@@ -14,6 +14,8 @@ Compose enables recovery codes. Existing imported realms are skipped on restart.
 
 ## Employee activation
 
+Before inviting staff, check the employees realm OTP policy against the import file. Use TOTP, HmacSHA1, six digits, a 30-second period, a look-ahead window of one and no code reuse. An incomplete import can leave a zero period and cause division by zero during mobile setup. Correct the live policy through Keycloak administration. Restarting skips existing realms. Refresh the setup page and scan the current QR code after correcting the policy.
+
 The separate [employees realm](realms/employees-realm.json) uses a confidential client, staff theme and mandatory TOTP. No employee registration or customer recovery flow is exposed. The local Compose setup now needs EMPLOYEE_CLIENT_SECRET in addition to CUSTOMER_CLIENT_SECRET. The existing set-service-passwords.ps1 script fills missing local values. Minimal Compose defaults to the employee preview on port 4201. The [full local helper](../../docs/docker-setup.md#authenticated-local-portals) connects both gateways and includes separate local bootstrap instructions. For the integrated flow use the employee Gateway in place of that preview on the registered origin. A running Keycloak container alone does not connect the Angular preview.
 
 1. Use synthetic records only. Until staffing and verification workflows exist, a trusted database operator supplies approved organization.employees rows with UUID, approval_id, work email, role_code, branch_id and employment status. BO, TELLER and BM require an assigned branch. OM, RISK_ANALYST and AUDITOR are head-office roles. Read the generated employee_number from Core Banking.

@@ -76,6 +76,14 @@ async function bootstrap() {
     return method === 'GET' ? response.json() : response;
   }
 
+  // Import skips existing realms. Check live settings before issuing staff invitations.
+  const staffRealm = await admin('employees');
+  if (staffRealm.otpPolicyType !== 'totp' || staffRealm.otpPolicyDigits !== 6 ||
+      staffRealm.otpPolicyPeriod !== 30 || staffRealm.otpPolicyAlgorithm !== 'HmacSHA1' ||
+      staffRealm.otpPolicyCodeReusable !== false) {
+    throw new Error('Check the employees realm OTP policy against employees-realm.json before inviting staff.');
+  }
+
   // Explicit local operator setup. Never rotate or grant rights to a different existing client.
   if (process.argv.includes('--staff')) {
     const secret = process.env.STAFF_CLIENT_SECRET;
