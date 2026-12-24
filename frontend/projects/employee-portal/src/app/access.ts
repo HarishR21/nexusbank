@@ -31,7 +31,8 @@ interface Staff {
         }
         @if (employee.permittedActions.includes('MANAGE_STAFF') ||
             (employee.branchId && employee.permittedActions.includes('REQUEST_STAFF'))) {
-          <nb-staffing [operations]="employee.permittedActions.includes('MANAGE_STAFF')" [current]="employee.employeeNumber" />
+          <nb-staffing [operations]="employee.permittedActions.includes('MANAGE_STAFF')" [current]="employee.employeeNumber"
+            [branch]="employee.branchId" />
         }
         @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {
           <h2>Authenticator recovery</h2>

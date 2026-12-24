@@ -1,0 +1,59 @@
+<h2>Employee transfers</h2>
+<p role="status">{{ busy() ? 'Updating transfers…' : message() }}</p>
+<fieldset [disabled]="busy()">
+  @if (branch()) {
+    <details>
+      <summary>Request a transfer</summary>
+      <label>Officer or teller
+        <select [(ngModel)]="employee">
+          <option value="">Select an employee</option>
+          @for (person of eligible(); track person.id) {
+            <option [value]="person.id">{{ person.employee_number }} · {{ person.email }}</option>
+          }
+        </select>
+      </label>
+      <label>Receiving branch
+        <select [(ngModel)]="destination">
+          <option value="">Select an active branch</option>
+          @for (unit of destinations(); track unit.id) {
+            <option [value]="unit.id">{{ unit.branch_code }} · {{ unit.name }}</option>
+          }
+        </select>
+      </label>
+      <label>Reason<textarea [(ngModel)]="reason" maxlength="500"></textarea></label>
+      <button (click)="submit()" [disabled]="!employee || !destination || !reason.trim()">Send for review</button>
+    </details>
+  }
+  <button (click)="refresh()">Refresh transfers</button>
+  @for (row of rows(); track row.id) {
+    <details>
+      <summary>{{ row.employee_number }} · {{ row.source }} → {{ row.destination }} · {{ row.stage }}</summary>
+      <p>{{ row.role_code }} · {{ row.reason }}</p>
+      @if (row.failure_reason) { <p>Blocked by {{ row.failure_reason }}. Resolve the issue and submit a new request.</p> }
+      <button (click)="history(row.id)">View decisions</button>
+      @if (selected() === row.id) {
+        <ol>
+          @for (entry of timeline(); track $index) {
+            <li>{{ entry.decided_at }} · {{ entry.employee_number }} · {{ entry.action }} {{ entry.reason }}</li>
+          }
+        </ol>
+      }
+      @let receiving = row.stage === 'DESTINATION' && branch() === row.destination_branch_id;
+      @let finalReview = !branch() && (row.stage === 'OPERATIONS' || (row.stage === 'OVERRIDE' && !row.proposed));
+      @let cancel = row.maker && ['DESTINATION','OPERATIONS','OVERRIDE'].includes(row.stage);
+      @let override = !branch() && row.stage === 'DECLINED';
+      @if (row.live && (receiving || finalReview || cancel || override)) {
+        <label>Reason (optional for approval)<textarea #note maxlength="500"></textarea></label>
+        @if (receiving || finalReview) {
+          <button (click)="act(row,'APPROVE',note.value)">{{ receiving ? 'Accept for operations review' : 'Approve and transfer' }}</button>
+          <button class="negative" (click)="act(row,'REJECT',note.value)">Reject</button>
+        }
+        @if (cancel) { <button (click)="act(row,'CANCEL',note.value)">Cancel request</button> }
+        @if (override) {
+          <p>A different Operations Manager must review the override.</p>
+          <button (click)="act(row,'OVERRIDE',note.value)">Propose override</button>
+        }
+      }
+    </details>
+  } @empty { <p>No transfers in scope.</p> }
+</fieldset>

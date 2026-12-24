@@ -2,13 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { Transfers } from './transfers';
 
 interface RequestRow {
   id: string; role_code: string; first_name: string; last_name: string; branch_code: string | null;
   email: string; mobile: string; joining_date: string; designation: string; status: string;
   activation_status: string | null; comment: string | null;
 }
-interface Employee {
+export interface Employee {
+  assignment: string | null;
   id: string; employee_number: string; email: string; role_code: string;
   branch_code: string | null; status: string; version: number;
 }
@@ -17,7 +19,7 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
 
 @Component({
   selector: 'nb-staffing',
-  imports: [FormsModule],
+  imports: [FormsModule, Transfers],
   template: `
     <h2>Staff appointments</h2>
     <p role="status">{{ busy() ? 'Updating staff…' : message() }}</p>
@@ -79,6 +81,7 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
         </details>
       }
     </fieldset>
+    <nb-transfers [branch]="branch()" [employees]="employees()" (changed)="load()" />
   `,
   styles: `
     fieldset { border: none; padding: 0; min-width: 0; }
@@ -93,6 +96,7 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
 export class Staffing {
   readonly operations = input.required<boolean>();
   readonly current = input.required<string>();
+  readonly branch = input.required<string | null>();
   private readonly http = inject(HttpClient);
   readonly requests = signal<RequestRow[]>([]);
   readonly employees = signal<Employee[]>([]);
