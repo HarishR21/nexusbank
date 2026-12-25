@@ -18,6 +18,7 @@ import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttrib
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
 import org.springframework.session.data.redis.config.annotation.web.server.EnableRedisWebSession;
 import org.springframework.web.server.session.CookieWebSessionIdResolver;
+import org.springframework.web.server.ResponseStatusException;
 
 @Configuration(proxyBeanMethods = false)
 class PortalSecurity {
@@ -63,11 +64,13 @@ class PortalSecurity {
 		}
 
 		@Bean
-		SecurityWebFilterChain customer(ServerHttpSecurity http, WebSessionServerOAuth2AuthorizedClientRepository clients) {
+		SecurityWebFilterChain portal(ServerHttpSecurity http, WebSessionServerOAuth2AuthorizedClientRepository clients,
+				SessionPortal sessions) {
 			return http.authorizeExchange(a -> a
 					.pathMatchers("/", "/access", "/*.js", "/*.css", "/favicon.ico", "/actuator/health",
 							"/auth/login", "/auth/callback", "/oauth2/authorization/" + registration).permitAll()
-					.pathMatchers("/api/v1/me", "employee".equals(registration)
+					.pathMatchers("/api/v1/me", "/api/v1/me/sessions", "/api/v1/me/sessions/*",
+							"/api/v1/me/login-history", "employee".equals(registration)
 							? "/api/v1/staff-recoveries/*/approve" : "/api/v1/banking-dashboard")
 					.authenticated().anyExchange().denyAll())
 					.exceptionHandling(e -> e.authenticationEntryPoint((exchange, failure) -> {
@@ -80,7 +83,12 @@ class PortalSecurity {
 					.oauth2Login(o -> o.authorizedClientRepository(clients)
 							.authenticationMatcher(ServerWebExchangeMatchers.pathMatchers("/auth/callback"))
 							.authenticationSuccessHandler(new RedirectServerAuthenticationSuccessHandler("/access")))
-					.logout(l -> l.logoutUrl("/auth/logout").logoutHandler(new WebSessionServerLogoutHandler())
+					.logout(l -> l.logoutUrl("/auth/logout").logoutHandler((exchange, authentication) ->
+							sessions.logout(authentication, exchange.getExchange())
+									.onErrorResume(ResponseStatusException.class, error ->
+											error.getStatusCode().value() == 401 ? reactor.core.publisher.Mono.empty()
+													: reactor.core.publisher.Mono.error(error))
+									.then(new WebSessionServerLogoutHandler().logout(exchange, authentication)))
 							.logoutSuccessHandler((exchange, authentication) -> {
 								exchange.getExchange().getResponse().setStatusCode(HttpStatus.NO_CONTENT);
 								return exchange.getExchange().getResponse().setComplete();

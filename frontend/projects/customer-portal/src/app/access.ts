@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { PortalError, Session } from '@nb/core';
+import { PortalError, Session, SessionControls } from '@nb/core';
 
 interface AccessView {
   nextScreen: 'APPLICATION_STATUS' | 'BANKING' | 'RESTRICTED';
@@ -9,6 +9,7 @@ interface AccessView {
 
 @Component({
   selector: 'app-root',
+  imports: [SessionControls],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -40,6 +41,9 @@ interface AccessView {
           <p role="alert">Session unavailable. Please try again.</p>
           <a href="/access">Retry</a>
         }
+      }
+      @if (authorized()) {
+        <nb-session-controls />
       }
       @if (screen() !== 'public' && screen() !== 'loading') {
         <button (click)="logout()">Sign out</button>
@@ -74,10 +78,16 @@ export class Access {
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
   protected readonly screen = signal<string>('loading');
+  protected readonly authorized = signal(false);
 
   constructor() {
     this.http.get<AccessView>('/api/v1/me').subscribe({
-      next: (view) => this.screen.set(view.nextScreen),
+      next: (view) => {
+        this.authorized.set(view.permittedActions.includes('MANAGE_OWN_SESSIONS'));
+        const needed = view.nextScreen === 'BANKING' ? 'VIEW_BANKING_DASHBOARD' : 'VIEW_OWN_APPLICATION';
+        this.screen.set(view.nextScreen === 'RESTRICTED' || view.permittedActions.includes(needed)
+          ? view.nextScreen : 'denied');
+      },
       error: (error: PortalError) => {
         this.screen.set(
           error.status === 401 ? 'public' : error.status === 403 ? 'denied' : 'error',
@@ -90,7 +100,7 @@ export class Access {
     this.screen.set('loading');
     this.http.post('/auth/logout', null).subscribe({
       next: () => {
-        this.session.end();
+        this.session.signedOut();
         location.replace('/access');
       },
       error: () => this.screen.set('error'),

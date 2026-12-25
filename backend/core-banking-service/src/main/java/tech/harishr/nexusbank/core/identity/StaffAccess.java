@@ -2,6 +2,8 @@ package tech.harishr.nexusbank.core.identity;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
+import tech.harishr.nexusbank.common.security.PortalSessions;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -18,16 +20,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @Profile("employee")
-class StaffAccess {
+class StaffAccess extends PortalSessions {
 	private final JdbcClient db;
 	private final StaffInvitations invitations;
 
 	StaffAccess(JdbcClient db, StaffInvitations invitations) {
+		super(db, true);
 		this.db = db;
 		this.invitations = invitations;
 	}
 
 	record Access(UUID id, String employeeNumber, String role, UUID branchId) {
+		@com.fasterxml.jackson.annotation.JsonProperty("permittedActions")
+		public List<String> permittedActions() {
+			return switch (role) {
+				case "BM", "OM" -> List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS");
+				case "BO", "TELLER", "AUDITOR", "RISK_ANALYST" -> List.of("VIEW_STAFF_DASHBOARD", "MANAGE_OWN_SESSIONS");
+				default -> throw denied();
+			};
+		}
 		boolean canRecover(Access target) {
 			if (id.equals(target.id)) return false;
 			return switch (target.role) {
@@ -84,8 +95,11 @@ class StaffAccess {
 					version=version+1 WHERE id=?
 					""").params(sid, started, identity).update();
 		}
-		return new Access((UUID) row.get("employee_id"), (String) row.get("employee_number"),
+		admit(token);
+		var actor = new Access((UUID) row.get("employee_id"), (String) row.get("employee_number"),
 				(String) row.get("role_code"), (UUID) row.get("branch_id"));
+		actor.permittedActions();
+		return actor;
 	}
 
 	@PostMapping("/internal/v1/staff-recoveries/{id}/approve")
@@ -112,6 +126,10 @@ class StaffAccess {
 				valid_after=clock_timestamp(),session_id=NULL,updated_at=now(),version=version+1 WHERE id=?
 				""").param(identity).update();
 		invitations.recover(identity, (String) row.get("identity_subject"), id);
+		db.sql("""
+				UPDATE organization.portal_sessions SET ended_at=clock_timestamp(),end_reason='MFA_RECOVERY'
+				WHERE issuer=? AND subject=? AND ended_at IS NULL
+				""").params(token.getIssuer().toString(), row.get("identity_subject")).update();
 	}
 
 	private static ResponseStatusException denied() {

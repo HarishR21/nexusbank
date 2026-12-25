@@ -7,3 +7,5 @@
 !*/target/*.jar
 !libraries/common-web/pom.xml
 !libraries/common-web/src/
+!libraries/common-security/pom.xml
+!libraries/common-security/src/

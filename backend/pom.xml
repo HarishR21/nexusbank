@@ -16,6 +16,7 @@
 
 	<modules>
 		<module>libraries/common-web</module>
+		<module>libraries/common-security</module>
 		<module>api-gateway</module>
 		<module>core-banking-service</module>
 		<module>customer-service</module>

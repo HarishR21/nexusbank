@@ -5,6 +5,8 @@ COPY --chmod=755 mvnw .
 COPY pom.xml .
 COPY libraries/common-web/pom.xml libraries/common-web/
 COPY libraries/common-web/src libraries/common-web/src
+COPY libraries/common-security/pom.xml libraries/common-security/
+COPY libraries/common-security/src libraries/common-security/src
 COPY api-gateway/pom.xml api-gateway/
 COPY core-banking-service/pom.xml core-banking-service/
 COPY customer-service/pom.xml customer-service/

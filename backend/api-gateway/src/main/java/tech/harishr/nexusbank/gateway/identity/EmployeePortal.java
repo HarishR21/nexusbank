@@ -9,9 +9,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.client.web.server.WebSessionServerOAuth2AuthorizedClientRepository;
 import org.springframework.security.web.server.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +24,10 @@ import reactor.core.publisher.Mono;
 @Profile("employee")
 class EmployeePortal {
 	private final WebClient core;
-	private final WebSessionServerOAuth2AuthorizedClientRepository clients;
+	private final SessionPortal clients;
 
 	EmployeePortal(WebClient.Builder builder, @Value("${CORE_SERVICE_URL}") String service,
-			WebSessionServerOAuth2AuthorizedClientRepository clients) {
+			SessionPortal clients) {
 		core = builder.baseUrl(service).build();
 		this.clients = clients;
 	}
@@ -43,20 +41,15 @@ class EmployeePortal {
 		return ResponseEntity.status(302).location(URI.create(path)).build();
 	}
 
-	private Mono<String> bearer(OAuth2AuthenticationToken user, ServerWebExchange exchange) {
-		return clients.<OAuth2AuthorizedClient>loadAuthorizedClient("employee", user, exchange)
-				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED)))
-				.map(client -> client.getAccessToken().getTokenValue());
-	}
-
-	record Access(String employeeNumber, String role, UUID branchId) {}
+	record Access(String employeeNumber, String role, UUID branchId, java.util.List<String> permittedActions) {}
 
 	@GetMapping("/api/v1/me")
 	Mono<Access> access(OAuth2AuthenticationToken user, ServerWebExchange exchange) {
-		return bearer(user, exchange).flatMap(token -> core.get().uri("/internal/v1/identity")
+		return clients.bearer(user, exchange).flatMap(token -> core.get().uri("/internal/v1/identity")
 				.headers(h -> h.setBearerAuth(token)).retrieve()
 				.onStatus(s -> s.isError(), r -> Mono.just(new ResponseStatusException(r.statusCode())))
-				.bodyToMono(Access.class)).switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
+				.bodyToMono(Access.class)).filter(view -> view.permittedActions().contains("VIEW_STAFF_DASHBOARD"))
+				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
 	}
 
 	@GetMapping(value = "/access", produces = MediaType.TEXT_HTML_VALUE)
@@ -68,7 +61,9 @@ class EmployeePortal {
 
 	@PostMapping("/api/v1/staff-recoveries/{id}/approve")
 	Mono<ResponseEntity<Void>> approve(@PathVariable UUID id, OAuth2AuthenticationToken user, ServerWebExchange exchange) {
-		return bearer(user, exchange).flatMap(token -> core.post().uri("/internal/v1/staff-recoveries/{id}/approve", id)
+		return access(user, exchange).filter(view -> view.permittedActions().contains("APPROVE_STAFF_RECOVERY"))
+				.switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)))
+				.then(clients.bearer(user, exchange)).flatMap(token -> core.post().uri("/internal/v1/staff-recoveries/{id}/approve", id)
 				.headers(h -> h.setBearerAuth(token)).retrieve()
 				.onStatus(s -> s.isError(), r -> Mono.just(new ResponseStatusException(r.statusCode())))
 				.toBodilessEntity().map(response -> ResponseEntity.noContent().build()));
