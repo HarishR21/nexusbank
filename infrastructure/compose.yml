@@ -160,7 +160,7 @@ services:
     command:
       - |
         : "$${CUSTOMER_CLIENT_SECRET:?Run set-service-passwords.ps1 -Path .env first}"
-        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
+        exec /opt/keycloak/bin/kc.sh start-dev --features=recovery-codes --import-realm
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/nexusbank_keycloak

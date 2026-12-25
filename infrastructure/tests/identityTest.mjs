@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createServer } from 'node:net';
+import { createHmac } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const project = process.argv[2];
@@ -135,7 +136,22 @@ async function exercise(user,kc,mail,sql){
   check(code,'expected six digits');
   const wrong=await request(action(passwordPage),new URLSearchParams({code:code==='000000'?'111111':'000000'}));
   check(wrong.text.includes('Invalid or expired'),'wrong code rejection');
-  const page=await request(action(wrong),new URLSearchParams({code}));
+  const customer=user===identities[1];
+  const submit=(form,fields)=>request(action(form),new URLSearchParams(fields));
+  let page=await submit(wrong,customer?{code,enroll:'yes'}:{code});
+  let codes;
+  if(customer){
+    const invalid=await submit(page,{totpSecret:input(page,'totpSecret'),totp:'invalid',userLabel:'Test'});
+    check(invalid.text.includes('totpSecret'),'invalid enrollment accepted');
+    check((await request('/api/v1/me')).status===401,'session before enrollment');
+    const totpSecret=input(invalid,'totpSecret');
+    const setup=await submit(invalid,{totpSecret,totp:appCode(totpSecret),userLabel:'Test'});
+    const generatedRecoveryAuthnCodes=input(setup,'generatedRecoveryAuthnCodes');
+    codes=generatedRecoveryAuthnCodes.split(',');
+    check(codes.length===10 && new Set(codes).size===10,'recovery set size');
+    page=await submit(setup,{generatedRecoveryAuthnCodes,generatedAt:input(setup,'generatedAt'),
+      userLabel:'Test recovery',confirm:'on'});
+  }
   check(page.status===200 && page.text.includes('app-root'),'portal callback '+page.status);
   const me=await request('/api/v1/me');
   check(me.status===200,'session status '+me.status);
@@ -154,5 +170,43 @@ async function exercise(user,kc,mail,sql){
   const logout=await request('/auth/logout',new URLSearchParams(),{'X-XSRF-TOKEN':csrf});
   check(logout.status===204,'logout '+logout.status);
   check((await request('/api/v1/me')).status===401,'logout invalidation');
+  if(customer){
+    async function restart(){
+      jar.clear();
+      const prompt=await submit(await request('/auth/login'),{
+        username:user.email,password:user.credentials[0].value
+      });
+      check(prompt.text.includes('value="recover"'),'missing recovery choice');
+      return prompt;
+    }
+    const rejected=await submit(await restart(),{code:'invalid',change:'email'});
+    check(rejected.text.includes('Invalid authenticator code'),'unverified preference change');
+    const recovery=await submit(rejected,{change:'recover'});
+    const invalid=await submit(recovery,{recoveryCodeInput:'invalid'});
+    check(invalid.text.includes('recoveryCodeInput'),'invalid recovery accepted');
+    const replacement=await submit(invalid,{recoveryCodeInput:codes[0]});
+    check(replacement.text.includes('totpSecret'),'replacement enrollment required');
+    // Abandon setup to check consumption before a new set can invalidate the old one.
+    const retry=await submit(await restart(),{change:'recover'});
+    const replay=await submit(retry,{recoveryCodeInput:codes[0]});
+    check(replay.text.includes('recoveryCodeInput'),'recovery replay accepted');
+    check((await request('/api/v1/me')).status===401,'session after replay');
+  }
   console.log(user.lastName,'password, email challenge, authorization and logout passed');
+}
+
+function input(page,name){
+  const tag=page.text.match(/<input\b[^>]*>/gi)?.find(t=>t.includes('name="'+name+'"'));
+  const value=tag?.match(/value="([^"]+)"/)?.[1];
+  check(value,'missing hosted field '+name);
+  return value;
+}
+
+// Keycloak posts the raw setup secret. Keep it in memory for this disposable realm.
+function appCode(secret){
+  const counter=Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
+  const digest=createHmac('sha1',secret).update(counter).digest();
+  const value=digest.readUInt32BE(digest.at(-1)&15)&0x7fffffff;
+  return String(value%1000000).padStart(6,'0');
 }
