@@ -1,6 +1,6 @@
-// The frontend image contains both Angular portals. All other entries are Maven modules.
+// The two gateways share one image. Keycloak packages its own provider.
 def applicationNames() {
-    return ['frontend', 'api-gateway', 'core-banking-service',
+    return ['frontend', 'keycloak', 'api-gateway', 'core-banking-service',
             'customer-service', 'notification-service', 'payment-simulator']
 }
 
@@ -98,7 +98,9 @@ def scanDependencies() {
 
 def buildImages() {
     inBatches('Build') { service ->
-        if (service == 'frontend') {
+        if (service == 'keycloak') {
+            bat "docker build --pull -t ${imageRef(service)} backend/keycloak"
+        } else if (service == 'frontend') {
             bat "docker build --pull -t ${imageRef(service)} frontend"
         } else {
             bat "docker build --pull --target verified --build-arg SERVICE=${service} -t ${imageRef(service)} backend"

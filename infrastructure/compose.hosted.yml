@@ -1,0 +1,41 @@
+# Layer after compose.prod.yml and compose.override.yml for full deployments.
+services:
+  frontend:
+    # Jenkins removes its workspace after each run. Use the revisioned image copy.
+    volumes: !reset []
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["mkdir -p /etc/nginx/templates && cp /srv/portals.conf.template /etc/nginx/templates/default.conf.template && exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+  redis:
+    extends: {file: compose.yml, service: redis}
+    restart: unless-stopped
+  mailpit:
+    extends: {file: compose.yml, service: mailpit}
+    restart: unless-stopped
+  keycloak:
+    extends: {file: compose.yml, service: keycloak}
+    image: harishr21/nexusbank-keycloak:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: deployment-bootstrap
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${DEPLOY_BOOTSTRAP_PASSWORD:?Set DEPLOY_BOOTSTRAP_PASSWORD}
+      CUSTOMER_CLIENT_SECRET: ${CUSTOMER_CLIENT_SECRET:?Set CUSTOMER_CLIENT_SECRET}
+      EMPLOYEE_CLIENT_SECRET: ${EMPLOYEE_CLIENT_SECRET:?Set EMPLOYEE_CLIENT_SECRET}
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-prod},identity,employee
+      STAFF_CLIENT_SECRET: ${STAFF_CLIENT_SECRET:?Set STAFF_CLIENT_SECRET}
+  customer-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-prod},identity
+  api-gateway:
+    build: !reset null
+    environment:
+      CUSTOMER_CLIENT_SECRET: ${CUSTOMER_CLIENT_SECRET:?Set CUSTOMER_CLIENT_SECRET}
+  employee-gateway:
+    image: harishr21/nexusbank-api-gateway:${IMAGE_TAG:?Set IMAGE_TAG}
+    build: !reset null
+    restart: unless-stopped
+    environment:
+      EMPLOYEE_CLIENT_SECRET: ${EMPLOYEE_CLIENT_SECRET:?Set EMPLOYEE_CLIENT_SECRET}
+volumes:
+  redis_data:

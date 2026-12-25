@@ -12,7 +12,7 @@ def ids = [:]
 def names = ci.applicationNames()
 def modules = new File('backend/pom.xml').text.findAll(/<module>(.*?)<\/module>/) { match, name -> name }
 modules = modules.findAll { !it.startsWith('libraries/') }
-assert names.sort(false) == (modules + ['frontend']).sort(false)
+assert names.sort(false) == (modules + ['frontend','keycloak']).sort(false)
 
 ci.binding.variables.putAll([
     env: [TARGET_ENV: 'dev', IMAGE_TAG: 'abcdef012345'],
@@ -55,7 +55,8 @@ new File('backend').eachFileRecurse { file ->
 }
 commands.clear()
 ci.buildImages()
-assert batches == [2, 2, 2]
+assert batches == [2, 2, 2, 1]
+assert commands.count { it.endsWith(' backend/keycloak') } == 1
 assert commands.count { it.contains('--target verified') } == modules.size()
 assert commands.count { it.endsWith(' frontend') } == 1
 modules.each { module ->
@@ -66,8 +67,8 @@ modules.each { module ->
 ids[ci.imageRef('payment-simulator')] = ids[ci.imageRef('customer-service')]
 def scanned = ci.scanImages()
 assert scanned.keySet().toList() == names
-assert commands.count { it.startsWith('docker image save') } == 5
-assert commands.count { it.contains('--input image.tar') && it.contains('--exit-code 0') } == 5
+assert commands.count { it.startsWith('docker image save') } == 6
+assert commands.count { it.contains('--input image.tar') && it.contains('--exit-code 0') } == 6
 ci.pushImages(scanned)
 assert commands.findAll { it.startsWith('docker push') } == names.collect { 'docker push ' + ci.imageRef(it) }
 
@@ -76,10 +77,10 @@ ci.env.NEXUSBANK_IMAGE_PARALLELISM = '1'
 commands.clear()
 batches.clear()
 ci.buildImages()
-assert batches == [1, 1, 1, 1, 1, 1]
+assert batches == [1, 1, 1, 1, 1, 1, 1]
 ci.scanDependencies()
 ci.scanImages()
-assert commands.count { it.contains('--exit-code 1') } == 6
+assert commands.count { it.contains('--exit-code 1') } == 7
 ids[ci.imageRef('frontend')] = 'sha256:' + 'a' * 64
 try {
     ci.pushImages(scanned)

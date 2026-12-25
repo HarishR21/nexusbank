@@ -47,7 +47,7 @@ services:
 
   frontend:
     volumes:
-      - ./portals.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../frontend/portals.conf.template:/etc/nginx/templates/default.conf.template:ro
     environment:
       ISSUER_PORT: ${LOCAL_KEYCLOAK_PORT:-8090}
       NGINX_ENVSUBST_FILTER: ^ISSUER_PORT$

@@ -9,6 +9,7 @@ $state.events = [Collections.Generic.List[string]]::new()
 function docker {
     $global:LASTEXITCODE = 0
     $command = $args -join ' '
+    if ($args[0] -eq 'ps') { return }
     if ($command -match ' ps -q (\S+)$') {
         if ($state.current.ContainsKey($Matches[1])) { return $Matches[1] }
         return
@@ -21,6 +22,7 @@ function docker {
     if ($command -match ' rm --stop --force (.+)$') { $state.events.Add("remove $($Matches[1])"); return }
     if ($command -match ' up -d ') {
         $profile = if ($command -match '--profile full') { 'full' } else { 'minimal' }
+        $state.auth = $command.Contains("compose.hosted.yml")
         $state.events.Add("up $profile $env:IMAGE_TAG $env:CORE_PORT")
         return
     }
@@ -31,7 +33,16 @@ function docker {
     }
     if ($args[-1] -ne 'ps') { throw "Unexpected call $command" }
 }
+function node {
+    $state.events.Add("seed $env:TARGET_ENV")
+    $global:LASTEXITCODE = 0
+}
 function Invoke-WebRequest {
+    if ($state.auth) {
+        $realm = if ($args[-1].EndsWith('00/')) { 'customers' } else { 'employees' }
+        return @{StatusCode=200; Content='name="username" name="password"'; BaseResponse=@{
+            ResponseUri=[uri]"http://127.0.0.1:$env:LOCAL_KEYCLOAK_PORT/realms/$realm/protocol/openid-connect/auth"}}
+    }
     return @{StatusCode=200; Content='<title>CustomerPortal</title><title>EmployeePortal</title>'}
 }
 function Assert-Event([string]$Expected) {
@@ -45,7 +56,7 @@ function Test-Rollback {
 }
 
 $before = @{}
-foreach ($key in 'TARGET_ENV','IMAGE_TAG','DEPLOY_MODE','CORE_PORT','CORE_IMAGE_REPOSITORY','APP_PROFILE','CUSTOMER_PORT','EMPLOYEE_PORT') {
+foreach ($key in 'TARGET_ENV','IMAGE_TAG','DEPLOY_MODE','CORE_PORT','CORE_IMAGE_REPOSITORY','APP_PROFILE','CUSTOMER_PORT','EMPLOYEE_PORT','LOCAL_CUSTOMER_PORT','LOCAL_EMPLOYEE_PORT','LOCAL_MAILPIT_PORT','LOCAL_KEYCLOAK_PORT','NEXUSBANK_CONFIG_DIR') {
     $before[$key] = [Environment]::GetEnvironmentVariable($key)
 }
 try {
@@ -53,12 +64,17 @@ try {
     $env:IMAGE_TAG = '111111111111'
     $env:DEPLOY_MODE = $null
     & $script:deploy
-    Assert-Event "pull $base $optional"
+    Assert-Event "pull $base $optional employee-gateway keycloak mailpit redis"
+    Assert-Event "seed dev"
     Assert-Event 'up full 111111111111 8081'
-    foreach ($service in 'backend 8081','customer-service 8082','notification-service 8083','payment-simulator 8084','api-gateway 8080') {
+    foreach ($service in 'backend 8081','customer-service 8082','notification-service 8083','payment-simulator 8084','127.0.0.1 8180','127.0.0.1 8181') {
         Assert-Event "health $service"
     }
 
+    $env:TARGET_ENV = 'prod'
+    & $script:deploy
+    if ($state.events -contains 'seed prod') { throw 'Production seeded demo accounts' }
+    $env:TARGET_ENV = 'dev'
     $state.oldPort = 8080
     $state.current.backend = 'harishr21/nexusbank-backend:222222222222'
     $state.current.frontend = 'harishr21/nexusbank-frontend:222222222222'

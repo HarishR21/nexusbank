@@ -6,3 +6,4 @@
 !tsconfig.json
 !projects/
 !nginx.conf
+!portals.conf.template

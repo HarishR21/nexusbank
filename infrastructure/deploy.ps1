@@ -11,6 +11,15 @@ $config = if ($env:NEXUSBANK_CONFIG_DIR) { $env:NEXUSBANK_CONFIG_DIR } else { 'C
 $composeArgs = @('compose', '-p', "nexusbank-$env:TARGET_ENV",
     '--env-file', (Join-Path $config ".env.$env:TARGET_ENV"), '-f', "$PSScriptRoot/compose.prod.yml")
 
+$env:NEXUSBANK_CONFIG_DIR = $config
+$env:LOCAL_CUSTOMER_PORT = $env:CUSTOMER_PORT
+$env:LOCAL_EMPLOYEE_PORT = $env:EMPLOYEE_PORT
+$env:LOCAL_KEYCLOAK_PORT = if ($env:TARGET_ENV -eq 'dev') { '8490' } else { '8390' }
+$env:LOCAL_MAILPIT_PORT = if ($env:TARGET_ENV -eq 'dev') { '8425' } else { '8325' }
+$previewArgs = $composeArgs
+$hostedArgs = $composeArgs + @('-f', "$PSScriptRoot/compose.override.yml", '-f', "$PSScriptRoot/compose.hosted.yml")
+$identity = @('employee-gateway','keycloak','mailpit','redis')
+
 function Invoke-NexusCompose {
     docker @composeArgs @args
     if ($LASTEXITCODE) { throw "Compose failed: $args" }
@@ -32,13 +41,29 @@ $all = $base + $optional
 function Test-NexusDeployment([string]$DeploymentMode) {
     foreach ($portal in @{CustomerPortal=$env:CUSTOMER_PORT; EmployeePortal=$env:EMPLOYEE_PORT}.GetEnumerator()) {
         $page = Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$($portal.Value)/"
+        if ($DeploymentMode -eq 'full') {
+            $realm = if ($portal.Key -eq 'CustomerPortal') { 'customers' } else { 'employees' }
+            $expected = "http://127.0.0.1:$env:LOCAL_KEYCLOAK_PORT/realms/$realm/protocol/openid-connect/auth"
+            if ($page.BaseResponse.ResponseUri.GetLeftPart([UriPartial]::Path) -ne $expected -or
+                !$page.Content.Contains('name="username"') -or !$page.Content.Contains('name="password"')) {
+                throw "Hosted login unavailable for $($portal.Key)"
+            }
+            continue
+        }
         if ($page.StatusCode -ne 200 -or !$page.Content.Contains("<title>$($portal.Key)</title>")) {
             throw "Unexpected response for $($portal.Key)"
         }
     }
     $ports = @{backend = $env:CORE_PORT}
-    if ($DeploymentMode -eq 'full') {
+    if ($DeploymentMode -ne 'minimal') {
         foreach ($service in $optional) { $ports[$service] = $extra[$service] }
+    }
+    if ($DeploymentMode -eq 'full') {
+        $ports.Remove('api-gateway')
+        foreach ($port in 8180,8181) {
+            $health = Invoke-NexusCompose exec -T frontend wget -T 10 -qO- "http://127.0.0.1:$port/actuator/health"
+            if (($health | ConvertFrom-Json).status -ne 'UP') { throw "Gateway $port is unhealthy" }
+        }
     }
     foreach ($service in $ports.Keys) {
         $url = "http://${service}:$($ports[$service])/actuator/health"
@@ -49,6 +74,17 @@ function Test-NexusDeployment([string]$DeploymentMode) {
 }
 
 function Start-NexusDeployment([string]$DeploymentMode) {
+    if ($DeploymentMode -ne 'full') {
+        if ($script:hostedActive) {
+            $composeArgs = $hostedArgs
+            Invoke-NexusCompose --profile full rm --stop --force @identity
+            $script:hostedActive = $false
+        }
+        $composeArgs = $previewArgs
+    } else {
+        $composeArgs = $hostedArgs
+        $script:hostedActive = $true
+    }
     Write-Host "Starting $DeploymentMode deployment of $env:IMAGE_TAG"
     if ($DeploymentMode -eq 'minimal') {
         # Disabling a profile alone leaves its previous containers running.
@@ -58,6 +94,10 @@ function Start-NexusDeployment([string]$DeploymentMode) {
         Invoke-NexusCompose --profile full up -d --no-build --wait --wait-timeout 900
     }
     Test-NexusDeployment $DeploymentMode
+    if ($DeploymentMode -eq 'full' -and $env:TARGET_ENV -eq 'dev' -and !$script:restoring) {
+        & node "$PSScriptRoot/bootstrap-local.mjs" --deployment-dev --manager --staff
+        if ($LASTEXITCODE) { throw 'Development identity setup failed' }
+    }
     Invoke-NexusCompose --profile full ps
 }
 
@@ -90,8 +130,23 @@ if ($previous.Count -and (!$previous.backend -or !$previous.frontend -or
     throw 'Existing deployment is incomplete or mismatched. Check running containers.'
 }
 
+$hostedActive = $false
+$restoring = $false
+foreach ($service in 'keycloak','employee-gateway') {
+    $image = docker ps --filter "label=com.docker.compose.project=nexusbank-$env:TARGET_ENV" --filter "label=com.docker.compose.service=$service" --format '{{.Image}}'
+    if ($LASTEXITCODE) { throw 'Unable to inspect identity services' }
+    if ($image) {
+        $repo = if ($service -eq 'employee-gateway') { 'api-gateway' } else { 'keycloak' }
+        if ($previousMode -ne 'full' -or $image -cne "harishr21/nexusbank-$($repo):$($previous.backend)") {
+            throw "Unexpected current $service revision"
+        }
+        $hostedActive = $true
+    }
+}
+if ($previousMode -eq 'full' -and !$hostedActive) { $previousMode = 'legacy' }
 if ($mode -eq 'full') {
-    Invoke-NexusCompose --profile full pull @all
+    $composeArgs = $hostedArgs
+    Invoke-NexusCompose --profile full pull @all @identity
 } else {
     Invoke-NexusCompose pull @base
 }
@@ -105,6 +160,7 @@ try {
         $env:CORE_IMAGE_REPOSITORY = $previousCoreRepository
         $env:CORE_PORT = $previousPort
         Write-Warning "Restoring $previousMode deployment $env:IMAGE_TAG after $failure"
+        $script:restoring = $true
         Start-NexusDeployment $previousMode
     } else {
         Write-Warning 'No different previous deployment available for rollback'
