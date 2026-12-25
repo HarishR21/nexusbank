@@ -21,11 +21,27 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
+import org.springframework.web.server.WebFilterChain;
+import org.springframework.web.server.WebSession;
 import reactor.core.publisher.Mono;
 
 @RestController
 @Profile({"identity", "employee"})
-class SessionPortal {
+class SessionPortal implements WebFilter {
+	@Override
+	public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
+		if (exchange.getRequest().getPath().value().startsWith("/api/v1/")) {
+			exchange.getResponse().beforeCommit(() -> {
+				if (HttpStatus.UNAUTHORIZED.equals(exchange.getResponse().getStatusCode())) {
+					return exchange.getSession().filter(WebSession::isStarted).flatMap(WebSession::invalidate);
+				}
+				return Mono.empty();
+			});
+		}
+		return chain.filter(exchange);
+	}
+
 	private final DefaultReactiveOAuth2AuthorizedClientManager manager;
 	private final String registration;
 	private final WebClient owner;

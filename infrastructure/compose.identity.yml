@@ -16,6 +16,7 @@ services:
     depends_on: [redis, mailpit]
     ports: ["127.0.0.1::8080"]
     volumes:
+      - ../backend/keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro
       - ../backend/keycloak/providers/email-otp/target/nexusbank-email-1.jar:/opt/keycloak/providers/nexusbank-email.jar:ro
       - ${REALM_IMPORT:-../backend/keycloak/realms/customers-realm.json}:/opt/keycloak/data/import/customers-realm.json:ro
     environment:

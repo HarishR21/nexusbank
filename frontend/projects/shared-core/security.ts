@@ -41,6 +41,12 @@ export const mayManageSessions: CanActivateFn = () =>
           }
         </article>
       }
+      <h2>Recent denied sign-ins · last 30 days</h2>
+      @for (timestamp of denials(); track $index) {
+        <p>{{ timestamp | date: 'medium' }} · Denied</p>
+      } @empty {
+        <p>No denied sign-ins to display.</p>
+      }
       <h2>Successful sign-ins · last 30 days</h2>
       @for (item of history(); track item.reference) {
         <p>{{ item.timestamp | date: 'medium' }} · {{ item.endReason || item.outcome }}</p>
@@ -62,6 +68,7 @@ class SecuritySettings {
   private readonly http = inject(HttpClient);
   protected readonly devices = signal<Device[]>([]);
   protected readonly history = signal<Login[]>([]);
+  protected readonly denials = signal<string[]>([]);
   protected readonly cursor = signal<string | null>(null);
   protected readonly message = signal('');
 
@@ -75,11 +82,12 @@ class SecuritySettings {
 
   protected loadHistory() {
     const cursor = this.cursor();
-    this.http.get<{ items: Login[]; nextCursor: string | null }>('/api/v1/me/login-history', {
+    this.http.get<{ items: Login[]; nextCursor: string | null; denials: string[] }>('/api/v1/me/login-history', {
       params: cursor ? { cursor } : {},
     }).subscribe({
       next: (page) => {
         this.history.update((items) => [...items, ...page.items]);
+          if (!cursor) this.denials.set(page.denials);
         this.cursor.set(page.nextCursor);
       },
       error: () => this.message.set('Could not load sign-ins.'),

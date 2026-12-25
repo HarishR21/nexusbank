@@ -176,6 +176,9 @@ async function exercise(user,kc,mail,sql){
     "('"+testRef+"','"+env.CUSTOMER_ISSUER+"','"+user.id+"','"+crypto.randomUUID()+"'),"+
     "('"+foreignRef+"','"+env.CUSTOMER_ISSUER+"','"+otherUser.id+"','"+crypto.randomUUID()+"')");
   const history=JSON.parse((await request('/api/v1/me/login-history')).text);
+  check(history.denials.length>0 && history.denials.every(value=>Number.isFinite(Date.parse(value))),
+    'denied challenge history');
+  check(!JSON.stringify(history).includes(user.email),'history excludes submitted identifiers');
   check(history.items.some(item=>item.reference===current.reference) &&
     !history.items.some(item=>item.reference===foreignRef),'history isolation');
   check((await revoke(foreignRef)).status===404,'foreign session rejection');

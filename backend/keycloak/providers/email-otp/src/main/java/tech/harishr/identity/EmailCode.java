@@ -51,7 +51,7 @@ public class EmailCode implements Authenticator, AuthenticatorFactory {
     }
 
     private void prompt(AuthenticationFlowContext ctx, String error) {
-        var form = ctx.form();
+        var form = ctx.form().setAttribute("passwordReset", this instanceof ResetMfa);
         if (error != null) {
             form.setError(error);
         }
@@ -103,6 +103,7 @@ public class EmailCode implements Authenticator, AuthenticatorFactory {
                 if ("yes".equals(fields.getFirst("enroll"))) CustomerMfa.enroll(ctx);
                 ctx.success();
             } else {
+                ctx.getEvent().clone().user(ctx.getUser()).error("invalid_email_challenge");
                 prompt(ctx,"Invalid or expired code.");
             }
         } catch (RuntimeException unavailable) {

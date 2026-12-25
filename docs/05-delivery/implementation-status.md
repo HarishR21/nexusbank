@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us02-04-session-controls from 8817b8a. Next planned story is US02-05.
+23 December 2026 on feature/us02-05-login-protection from 942c996. Next planned story is US02-06.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 
@@ -40,6 +40,8 @@ US02-02 #48 on Windows. #49 (36888e7) adds hosted enrollment and preference chan
 US02-03 #52 on Windows. #53 (0868bec) adds employee realm, invitation command and Core mappings. #54 (127dd5d) adds TOTP, session checks, Gateway, Angular staff access and independent recovery approval. #55 adds expiry, approval policy and simulated provider tests. No build, service startup or tests run at developer request. See [employee setup and limitations](../../backend/keycloak/README.md#employee-activation). Integration, operator provisioning, durable recovery from provider failures and notifications remain open.
 
 US02-04 #56 on Windows. #57 (5af2765) adds common-security, service-owned session records, history, revocation and Gateway token refresh. #58 (c7fee31) adds permission checks, guarded security settings, deadline warnings and tab messaging. #59 adds disposable HTTP and Angular coverage. No tests, builds or services run at developer request. [Session boundaries](../../backend/keycloak/README.md#portal-sessions) include successful portal admissions only, application-level revocation and pending Keycloak logout. Verify both portals and migrations at E02 completion.
+
+US02-05 #60 on Windows. #61 (f68fe1e) adds login and recovery budgets and temporary lockout. #62 (6a705bd) adds hosted reset with MFA, security mail, provider session removal and live provider checks. #63 adds sanitized provider audit and recent denials in both portals. See [limits and pending checks](../../backend/keycloak/README.md#login-protection-and-recovery). No builds, service startup or tests run. A maintained password blocklist, durable notification delivery and existing realm rollout remain open.
 
 ## Verification recorded during implementation
 
