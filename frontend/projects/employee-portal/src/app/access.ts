@@ -2,8 +2,8 @@ import { Approvals } from './approvals';
 import { Staffing } from './staffing';
 import { Branches } from './branches';
 import { HttpClient } from '@angular/common/http';
-import { Session, SessionControls } from '@nb/core';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Session, Workspace, type Tool } from '@nb/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 interface Staff {
   permittedActions: string[];
@@ -14,53 +14,33 @@ interface Staff {
 
 @Component({
   selector: 'app-root',
-  imports: [Approvals, SessionControls, Branches, Staffing],
+  imports: [Approvals, Workspace, Branches, Staffing],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <main>
-      <strong>NexusBank · Employee portal</strong>
-      @if (staff(); as employee) {
-        <h1>{{ employee.role === 'OM' ? 'Operations Manager' : employee.role }} dashboard</h1>
-        @if (employee.permittedActions.includes('MANAGE_BRANCHES')) {
-          <p>Responsibilities include branch administration, staffing and independent approvals.</p>
-        }
-        <p>Employee ID · {{ employee.employeeNumber }}</p>
-        <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : employee.role === 'BM' ? 'Awaiting branch assignment' : 'Head office' }}</p>
-        @if (employee.permittedActions.includes('MANAGE_BRANCHES') ||
-             (employee.branchId && employee.permittedActions.includes('REQUEST_BRANCH_CLOSURE'))) {
-          <nb-branches [operations]="employee.permittedActions.includes('MANAGE_BRANCHES')" />
-        }
-        @if (employee.permittedActions.includes('MANAGE_STAFF') ||
-            (employee.branchId && employee.permittedActions.includes('REQUEST_STAFF'))) {
-          <nb-staffing [operations]="employee.permittedActions.includes('MANAGE_STAFF')" [current]="employee.employeeNumber"
-            [branch]="employee.branchId" />
-        }
-        @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {
-          <nb-approvals [employee]="employee.employeeNumber" [operations]="employee.role === 'OM'" />
-        }
-        @if (employee.permittedActions.includes('MANAGE_OWN_SESSIONS')) {
-          <nb-session-controls />
-        }
-        <button (click)="logout()">Sign out</button>
-      } @else if (message()) {
-        <a href="/auth/login">Sign in again</a>
-      }
-      <p role="status">{{ message() }}</p>
-    </main>
-  `,
-  styles: `
-    main { max-width: 42rem; margin: 10vh auto; padding: 2rem; background: white; color: #12344a; }
-    strong { color: #006755; }
-    button, input, a { display: block; margin: 1rem 0; padding: 0.75rem; }
-    input { width: 90%; }
-    button { color: white; background: #075649; border: 0; border-radius: 0.4rem; }
-  `,
+  templateUrl: './access.html',
 })
 export class Access {
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
+  protected readonly failed = signal(false);
   protected readonly staff = signal<Staff | null>(null);
   protected readonly message = signal('Checking staff access…');
+
+  protected readonly links = computed<Tool[]>(() => {
+    const user = this.staff();
+    if (!user) return [];
+    const actions = user.permittedActions;
+    const links: Tool[] = [];
+    if (
+      actions.includes('MANAGE_BRANCHES') ||
+      (user.branchId && actions.includes('REQUEST_BRANCH_CLOSURE'))
+    )
+      links.push('branches');
+    if (actions.includes('MANAGE_STAFF') || (user.branchId && actions.includes('REQUEST_STAFF')))
+      links.push('staff');
+    if (actions.includes('APPROVE_STAFF_RECOVERY')) links.push('approvals');
+    if (actions.includes('MANAGE_OWN_SESSIONS')) links.push('security');
+    return links;
+  });
 
   constructor() {
     this.http.get<Staff>('/api/v1/me').subscribe({
@@ -68,13 +48,19 @@ export class Access {
         this.staff.set(staff);
         this.message.set('');
       },
-      error: () => this.message.set('Staff access unavailable. Check activation with your manager.'),
+      error: () => {
+        this.failed.set(true);
+        this.message.set('Staff access unavailable. Check activation with your manager.');
+      },
     });
   }
 
   protected logout() {
     this.http.post('/auth/logout', {}).subscribe({
-      next: () => this.session.signedOut(),
+      next: () => {
+        this.session.signedOut();
+        location.replace('/access');
+      },
       error: () => this.message.set('Sign-out failed. Please retry.'),
     });
   }

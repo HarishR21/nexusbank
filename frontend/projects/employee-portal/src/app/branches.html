@@ -17,7 +17,7 @@
     </nav>
     @for (row of rows(); track row.id) {
       <button class="row" (click)="show(row.id)">
-        <span>{{ row.branch_code }} · {{ row.name }} · {{ row.city }}</span><b>{{ row.status }}</b>
+        <span><strong>{{ row.name }}</strong><br />{{ row.branch_code }} · {{ row.city }}</span><b>{{ row.status }}</b>
       </button>
     } @empty {
       @if (!busy()) { <p>No matching branches.</p> }

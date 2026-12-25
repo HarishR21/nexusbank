@@ -82,7 +82,7 @@ export async function browserChecks({ origin, employee, staff, code, mail, appli
     if (Date.now()%30000>26000) await wait(4200);
     stage('staff callback and permission lookup');
     await verify(page,code());
-    await page.getByRole('heading',{name:'Approvals'}).waitFor();
+    await page.getByRole('heading',{name:'Operations Manager dashboard'}).waitFor();
     stage('staff inbox authorization');
     const inbox = await page.request.get(employee+'/api/v1/staff/approvals');
     if (!inbox.ok() || !Array.isArray(await inbox.json())) throw Error('staff inbox unavailable');
@@ -128,7 +128,7 @@ export async function browserChecks({ origin, employee, staff, code, mail, appli
     }
     if (!alerted) throw Error('replacement alert missing');
     stage('employee browser logout');
-    await tabs(second,employee,'Approvals');
+    await tabs(second,employee,'Operations Manager dashboard');
     console.log('Employee browser email and ID sign-in, replacement, alert, inbox and cross-tab logout passed');
     await resetChecks();
   } catch (error) {

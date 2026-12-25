@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { Transfers } from './transfers';
@@ -61,9 +61,20 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
         </details>
       } @empty { <p>No requests in scope.</p> }
       <h3>Staff directory</h3>
-      @for (row of employees(); track row.id) {
+      <nav aria-label="Staff directory filters">
+        <label>Find staff<input type="search" placeholder="Email, ID, role or branch" [ngModel]="query()" (ngModelChange)="query.set($event); page.set(0)" /></label>
+        <label>Status<select [ngModel]="filter()" (ngModelChange)="filter.set($event); page.set(0)">
+          <option value="">All statuses</option>
+          @for (item of statuses(); track item) { <option>{{ item }}</option> }
+        </select></label>
+        <label>Sort by<select [ngModel]="sort()" (ngModelChange)="sort.set($event); page.set(0)">
+          <option value="employee_number">Employee ID</option><option value="email">Email</option><option value="role_code">Role</option>
+        </select></label>
+      </nav>
+      <p role="status">{{ filtered().length }} employees</p>
+      @for (row of filtered().slice(page()*10, page()*10+10); track row.id) {
         <details>
-          <summary>{{ row.email }} · {{ row.role_code }} · {{ row.status }}</summary>
+          <summary>{{ row.email }} · {{ row.role_code }} <span class="badge">{{ row.status }}</span></summary>
           <p>{{ row.employee_number }} · {{ row.branch_code || 'No retail assignment' }}</p>
           @if (operations() && row.employee_number !== current() &&
                ['ACTIVE','SUSPENDED','INVITATION_PENDING'].includes(row.status)) {
@@ -77,6 +88,13 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
             <button (click)="change(row,'TERMINATED',reason.value)">Terminate</button>
           }
         </details>
+      } @empty { @if (!busy()) { <p>No employees match these filters.</p> } }
+      @if (filtered().length > 10 || page()) {
+        <nav aria-label="Staff directory pages">
+          <button [disabled]="!page()" (click)="page.set(page()-1)">Previous</button>
+          Page {{ page()+1 }}
+          <button [disabled]="(page()+1)*10 >= filtered().length" (click)="page.set(page()+1)">Next</button>
+        </nav>
       }
     </fieldset>
     <nb-transfers [branch]="branch()" [employees]="employees()" (changed)="load()" />
@@ -98,6 +116,18 @@ export class Staffing {
   private readonly http = inject(HttpClient);
   readonly requests = signal<RequestRow[]>([]);
   readonly employees = signal<Employee[]>([]);
+  readonly query = signal('');
+  readonly filter = signal('');
+  readonly sort = signal<'email' | 'employee_number' | 'role_code'>('employee_number');
+  readonly page = signal(0);
+  readonly statuses = computed(() => [...new Set(this.employees().map(row => row.status))].sort());
+  readonly filtered = computed(() => {
+    const key = this.sort();
+    const term = this.query().trim().toLowerCase();
+    return this.employees().filter(row => (!this.filter() || row.status === this.filter()) &&
+      [row.employee_number, row.email, row.role_code, row.branch_code].join(' ').toLowerCase().includes(term))
+      .sort((a,b) => a[key].localeCompare(b[key], undefined, {numeric: true}));
+  });
   readonly message = signal('');
   readonly busy = signal(false);
   app = empty();

@@ -1,4 +1,4 @@
-<h2>Approvals</h2>
+
 <nav aria-label="Approval queues">
   @for (name of queues; track name) {
     <button [disabled]="busy()" [attr.aria-pressed]="queue() === name" (click)="load(name, 0)">{{ name }}</button>
@@ -7,12 +7,12 @@
 </nav>
 <p role="status">{{ busy() ? 'Loading approvals…' : message() }}</p>
 @for (row of rows(); track row.id) {
-  <p>
+  <article>
     <button [disabled]="busy()" (click)="inspect(row.id)">Inspect {{ row.kind }}</button>
     {{ row.evidence }} · {{ row.status }} {{ row.execution }} · Due {{ row.deadline | date:'medium' }}
     @if (row.escalated) { · Escalated } @else if (row.reminded) { · Reminder }
     @if (row.live) { · {{ row.owner || 'Unclaimed' }} }
-  </p>
+  </article>
 } @empty { @if (!busy() && !message()) { <p>No requests in this queue.</p> } }
 @if (page() || rows().length === 20) {
   <button [disabled]="busy() || !page()" (click)="load(queue(), page()-1)">Previous</button>

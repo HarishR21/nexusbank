@@ -1,0 +1,61 @@
+@if (staff(); as employee) {
+  @let role =
+    employee.role === 'OM'
+      ? 'Operations Manager'
+      : employee.role === 'BM'
+        ? 'Branch Manager'
+        : employee.role.replaceAll('_', ' ');
+  <nb-workspace
+    #desk
+    [employee]="true"
+    [links]="links()"
+    [title]="role + ' dashboard'"
+    [identity]="'Employee · ' + employee.employeeNumber"
+    [description]="
+      employee.branchId
+        ? 'Assigned branch · ' + employee.branchId
+        : employee.role === 'BM'
+          ? 'Awaiting branch assignment'
+          : 'Head office'
+    "
+    (logout)="logout()"
+  >
+    @if (message()) {
+      <p role="alert">{{ message() }}</p>
+    }
+    @switch (desk.active()) {
+      @case ('branches') {
+        <nb-branches
+          class="panel"
+          [operations]="employee.permittedActions.includes('MANAGE_BRANCHES')"
+        />
+      }
+      @case ('staff') {
+        <nb-staffing
+          class="panel"
+          [operations]="employee.permittedActions.includes('MANAGE_STAFF')"
+          [current]="employee.employeeNumber"
+          [branch]="employee.branchId"
+        />
+      }
+      @case ('approvals') {
+        <nb-approvals
+          class="panel"
+          [employee]="employee.employeeNumber"
+          [operations]="employee.role === 'OM'"
+        />
+      }
+    }
+  </nb-workspace>
+} @else {
+  <main class="gate">
+    <section>
+      <strong>NexusBank</strong>
+      <h1>Employee portal</h1>
+      <p role="status">{{ message() }}</p>
+      @if (failed()) {
+        <a href="/auth/login">Sign in again</a>
+      }
+    </section>
+  </main>
+}
