@@ -1,0 +1,52 @@
+@if (screen() === 'BANKING' || screen() === 'APPLICATION_STATUS' || screen() === 'RESTRICTED') {
+  <nb-workspace
+    #desk
+    [links]="links()"
+    identity="Personal banking"
+    [title]="
+      screen() === 'BANKING'
+        ? 'Banking dashboard'
+        : screen() === 'APPLICATION_STATUS'
+          ? 'Application status'
+          : 'Restricted access'
+    "
+    [description]="
+      screen() === 'BANKING'
+        ? 'Digital banking is active. Account details are not yet available.'
+        : screen() === 'APPLICATION_STATUS'
+          ? 'Your application needs approval before you can access account services.'
+          : 'Account services are currently restricted. Contact your branch for assistance.'
+    "
+    (logout)="logout()"
+  >
+    @if (desk.active() === 'verify') {
+      <nb-payment-verification class="panel" />
+    }
+  </nb-workspace>
+} @else {
+  <main class="gate">
+    <section>
+      <strong>NexusBank</strong>
+      @switch (screen()) {
+        @case ('loading') {
+          <p role="status">Checking your session…</p>
+        }
+        @case ('public') {
+          <h1>Customer sign-in</h1>
+          <p>Use your verified email address and password to continue.</p>
+          <a href="/auth/login">Sign in</a>
+        }
+        @case ('denied') {
+          <h1>Access denied</h1>
+        }
+        @default {
+          <p role="alert">Session unavailable. Please try again.</p>
+          <a href="/access">Retry</a>
+        }
+      }
+      @if (screen() === 'denied' || screen() === 'error') {
+        <button (click)="logout()">Sign out</button>
+      }
+    </section>
+  </main>
+}
