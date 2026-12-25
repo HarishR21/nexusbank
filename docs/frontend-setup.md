@@ -6,6 +6,12 @@ See the [frontend architecture](03-architecture/frontend-architecture.md) for pl
 
 ## Run an existing checkout
 
+For the signed-in experience use the [authenticated portals](docker-setup.md#authenticated-local-portals). After a change to the portal bundles or Keycloak theme, rebuild the local images with `.\local.ps1 -Build` from infrastructure. Angular development servers show the separate preview.
+
+The gateway returns the signed-in application at `/access`. Its overview and hash navigation come from [Workspace](../frontend/projects/shared-core/workspace.ts). Each portal selects tools from the permissions returned by `/api/v1/me`. The gateway and owning services still authorize each request. Session monitoring stays active while navigating. Choose Security to review sessions, revoke other sessions and inspect sign-ins. MFA changes take place during hosted authentication.
+
+After building both production bundles, run `node workspace-smoke.mjs` from frontend with Chrome installed. This check intercepts requests with synthetic responses and covers both themes, navigation at 360 and 1280 CSS pixels, staff paging, search and restricted views. It cannot verify live credentials or backend authorization. See [portal verification](05-delivery/portal-verification.md) for that separate check.
+
 For the containerized build of both portals, follow the [Docker setup guide](docker-setup.md). Stop the Compose frontend before starting Angular development servers on the same ports.
 
 Use Node.js 24.15.0 or later in the 24.x series and npm 11.16.0. The workspace includes Angular CLI 22.3.1, so you can run the npm scripts without installing the CLI globally.

@@ -1,5 +1,13 @@
 # Implementation status
 
+## 25 December 2026 · Authenticated workspace
+
+Gateway fix bfe480d separates employee reads from JSON decoding after Chrome reproduced HTTP 415 on the approval inbox. Maven verification passed three common web and two gateway tests. On disposable services the HTTP applicant and registered customer journeys passed, including replacement enrollment and recovery replay denial after spacing invalid attempts outside the rapid-login threshold. The same run found the staff inbox failure. A separate Chrome run after the fix passed customer and employee cross-tab logout, staff email and employee ID sign-in, previous session denial, replacement notification, directory and approval reads, single activation consumption, password screening, verified reset, alert and reset replay denial. No shared deployment was performed.
+
+On feature/us03-01-bootstrap-administration, c9d22b9 adds responsive navigation, shared theme selection and hosted login styling. c49a740 adds customer shortcuts and access status. 065b91e separates employee tools by permission and adds directory filtering, sorting and paging. 0f08842 adds branch detail navigation and a shared confirmation dialog.
+
+Windows production builds passed below the 500 kB initial budget. Angular reported 21 customer and 12 employee tests passing before the final dialog change. The employee rebuild and [Chrome checks](../../frontend/workspace-smoke.mjs) passed after that change at 360 and 1280 CSS pixels, including restricted navigation and cancellation. These layout checks use synthetic HTTP responses. Account balances, financial activity and reporting dashboards still depend on their owning epics. The Keycloak login flow remains the place to change MFA methods.
+
 ## 25 December 2026 ? Jenkins authentication
 
 764fe24 adds development identity provisioning. f42bb72 wires full Jenkins builds to hosted login. Groovy pipeline simulation, PowerShell deployment and rollback tests, Node creation and replay checks, and Compose resolution for both environments passed with synthetic inputs. No live build, publishing, deployment or invitation delivery was performed. See [Jenkins setup](../jenkins.md#first-authenticated-deployment).
