@@ -108,16 +108,15 @@ class SecuritySettings {
 export function provideAccessRoutes() {
   return provideRouter([
     { path: 'security', canActivate: [mayManageSessions], component: SecuritySettings },
-    { path: '', children: [] },
+    ...['branches','staff','approvals','verify',''].map(path => ({ path, children: [] })),
     { path: '**', redirectTo: '' },
   ], withHashLocation());
 }
 
 @Component({
   selector: 'nb-session-controls',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterOutlet],
   template: `
-    <p><a routerLink="/security">Security settings</a></p>
     @if (warning()) {
       <div role="alert">
         {{ warning() }}

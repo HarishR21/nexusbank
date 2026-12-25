@@ -1,0 +1,133 @@
+<div class="desk" [class.team]="employee()" [class.compact]="collapsed()">
+  <header>
+    <button
+      class="icon"
+      aria-label="Toggle navigation labels"
+      [attr.aria-expanded]="!collapsed()"
+      (click)="collapsed.set(!collapsed())"
+    >
+      <svg lucideMenu></svg>
+    </button>
+    <a routerLink="/" class="brand"><span>N</span>NexusBank</a>
+    <span class="portal">{{ employee() ? 'Employee portal' : 'Personal banking' }}</span>
+    <label class="theme"
+      >Appearance
+      <select
+        aria-label="Appearance"
+        [value]="theme.mode()"
+        (change)="theme.select($any($event.target).value)"
+      >
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <button class="exit" aria-label="Sign out" (click)="logout.emit()">
+      <svg lucideLogOut></svg><span>Sign out</span>
+    </button>
+  </header>
+  <nav class="rail" aria-label="Main">
+    <a
+      routerLink="/"
+      [attr.aria-current]="!active() ? 'page' : null"
+      aria-label="Overview"
+      title="Overview"
+    >
+      <svg lucideLayoutDashboard></svg><span>Overview</span>
+    </a>
+    @for (key of links(); track key) {
+      <a
+        [routerLink]="['/', key]"
+        [attr.aria-current]="active() === key ? 'page' : null"
+        [attr.aria-label]="tools[key][0]"
+        [title]="tools[key][0]"
+      >
+        @switch (key) {
+          @case ('branches') {
+            <svg lucideLandmark></svg>
+          }
+          @case ('staff') {
+            <svg lucideUsers></svg>
+          }
+          @case ('approvals') {
+            <svg lucideClipboardCheck></svg>
+          }
+          @case ('verify') {
+            <svg lucideCreditCard></svg>
+          }
+          @case ('security') {
+            <svg lucideShieldCheck></svg>
+          }
+        }
+        <span>{{
+          key === 'security' ? 'Security' : key === 'verify' ? 'Verify' : tools[key][0]
+        }}</span>
+      </a>
+    }
+  </nav>
+  <main id="workspace" tabindex="-1">
+    @if (active(); as current) {
+      <div class="crumb"><a routerLink="/">Overview</a> / {{ tools[current][0] }}</div>
+      <h1>{{ tools[current][0] }}</h1>
+    } @else {
+      <section class="hero">
+        <div>
+          <small>{{ identity() }}</small>
+          <h1>{{ title() }}</h1>
+          <p>{{ description() }}</p>
+        </div>
+        <svg viewBox="0 0 310 220" aria-hidden="true">
+          <circle cx="175" cy="110" r="99" fill="#a8edd3" opacity=".14" />
+          <g fill="none" stroke="#83d8be" stroke-width="1.4">
+            <path
+              d="M25 201h270M44 190h232M54 179h213M44 82h232L160 22zM66 72l94-40 94 40zM54 89h212v9H54z"
+            />
+            @for (x of [65, 104, 143, 182, 221]; track x) {
+              <path
+                [attr.transform]="'translate(' + x + ' 101)'"
+                d="M0 0h29v5H0zM5 8h19v57H5zM11 9v55M18 9v55M0 68h29v6H0z"
+              />
+            }
+          </g>
+        </svg>
+      </section>
+      @if (links().length) {
+        <h2>{{ employee() ? 'Your workspace' : 'Quick actions' }}</h2>
+        <div class="actions">
+          @for (key of links(); track key) {
+            <a [routerLink]="['/', key]"
+              ><svg lucideArrowUpRight></svg><strong>{{ tools[key][0] }}</strong>
+              <p>{{ tools[key][1] }}</p></a
+            >
+          }
+        </div>
+      }
+    }
+    @if (active() === 'security') {
+      <section class="panel profile">
+        <h2>Sign-in profile</h2>
+        <strong>{{ identity() }}</strong>
+        <p>{{ description() }}</p>
+        @if (employee()) {
+          <p>Contact your manager if you lose access to your authenticator.</p>
+        } @else {
+          <details>
+            <summary>Manage two-step verification</summary>
+            <p>
+              Sign out and sign back in. At the email code prompt, enter the code and choose the
+              authenticator setup option.
+            </p>
+            <p>
+              Already using an app? At the authenticator prompt you can replace your recovery codes
+              or switch to email. Switching removes your app and recovery codes.
+            </p>
+          </details>
+        }
+      </section>
+    }
+    <ng-content />
+    @if (links().includes('security')) {
+      <nb-session-controls />
+    }
+  </main>
+</div>

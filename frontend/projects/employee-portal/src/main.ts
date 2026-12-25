@@ -1,6 +1,4 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
-import { App } from './app/app';
 import { provideAccessRoutes, providePortalHttp } from '@nb/core';
 
 async function start() {
@@ -8,6 +6,9 @@ async function start() {
     const { Access } = await import('./app/access');
     return bootstrapApplication(Access, { providers: [providePortalHttp(), provideAccessRoutes()] });
   }
+  const [{ App }, { appConfig }] = await Promise.all([
+    import('./app/app'), import('./app/app.config'),
+  ]);
   return bootstrapApplication(App, appConfig);
 }
 

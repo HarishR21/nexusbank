@@ -1,3 +1,26 @@
-body { background: linear-gradient(135deg,#092c42,#006b63) fixed !important; }
-#kc-header-wrapper { color: white; font-weight: 700; }
-.pf-v5-c-button.pf-m-primary { background: #006b63; }
+body {
+  background: radial-gradient(ellipse at 75% 5%, #11685e, transparent 60%),
+              linear-gradient(145deg,#0d273f,#073e49) fixed !important;
+  font-family: system-ui, sans-serif;
+}
+#kc-header-wrapper { color:white; font-size:1.65rem; font-weight:700; letter-spacing:-.04em; }
+#kc-header-wrapper::before {
+  content:"N"; display:inline-block; margin-right:.65rem; background:#b8f4db; color:#093e40;
+  padding:.18em .48em; border-radius:.5em; transform:skew(-9deg);
+}
+.pf-v5-c-login__main {
+  border-radius:1.25rem; overflow:hidden;
+  box-shadow:0 24px 72px #001e3280;
+}
+#kc-page-title { font-weight:650; letter-spacing:-.03em; }
+.pf-v5-c-button.pf-m-primary, form button[type=submit]:first-of-type {
+  background:#006654; color:white; border:0; border-radius:.6rem; font-weight:600; padding:.8rem 1.2rem;
+}
+.pf-v5-c-button.pf-m-primary:hover { background:#004c40; }
+#code, input[name=recoveryCodeInput], input[name=totp] {
+  display:block; width:100%; max-width:100%; padding:.8rem; margin:.7rem 0;
+  border:1px solid #82969c; border-radius:.5rem; font:inherit; letter-spacing:.18em;
+}
+form button[type=submit] { margin-block:.5rem; cursor:pointer; }
+form p { line-height:1.55; margin-block:.6rem; }
+:focus-visible { outline:3px solid #ce702d; outline-offset:3px; }
