@@ -1,6 +1,6 @@
 # Identity data model
 
-**Discussion 20.5 · Accepted for design.** The [identity requirements](README.md) define the behavior. These tables describe the intended schema. Migrations and implementation are pending.
+**Discussion 20.5 · Accepted for design.** The [identity requirements](README.md) define the behavior. These tables describe the intended schema. The [Customer Service V002 migration](../../../backend/customer-service/src/main/resources/db/migration/customer/V002__create_customer_identities.sql) adds the issuer and subject mapping and minimal owner tables. Full onboarding data, employee mappings and invitation records remain pending.
 
 ## Customer Service
 

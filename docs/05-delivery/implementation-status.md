@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-Reviewed 20 December 2026 on feature/us01-04-feature-state from 44968ad. All four E01 stories are implemented locally. Next planned story is US02-01.
+Reviewed 20 December 2026 on feature/us02-01-customer-auth from caae64c. E01 is implemented locally. Next planned story is US02-02.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 
@@ -31,7 +31,13 @@ US01-03 (story #35) is implemented locally. Task #36 generated the sample client
 
 US01-04 (story #39) introduced a typed Pay preview with NgRx Signals 22.0.1 in e8b5a2d (#40), cancellable RxJS search and session cleanup in c828982 (#41) and recovery tests in c360deb (#42). On Windows, 12 customer and 9 employee tests passed. Both production builds passed with initial bundles of 457.33 kB customer and 447.66 kB employee. The preview uses a synthetic fixture and an in-memory session-end event. Authenticated logout awaits E02. Browser, Docker, Jenkins, merge and Taiga results for this branch remain unverified.
 
+## E02 Identity and access
+
+US02-01 #44 implemented locally. Task #45 added the realm and provider in 238dc0d and relocated them in d559a58. Task #46 added the BFF, identity mapping and UI in df854d8. Task #47 fixed template rendering and verified both sign-ins in b17e520. Windows local verification passed 10 Java tests, database restart checks, 17 customer tests and the 458.34 kB customer production build. The [isolated HTTP test](../../backend/keycloak/README.md) passed password and email code login, wrong code rejection, applicant 403, customer 200, suspension, CSRF and logout using PostgreSQL, Redis, Keycloak and Mailpit. See the [handover](session-handover.md) for remaining browser, security and delivery checks.
+
 ## Verification recorded during implementation
+
+**US02-01 local startup follow-up, 23 December 2026.** On feature/us02-01-customer-auth after 4fdb712, local full and identity profiles include Keycloak, Redis and Mailpit. Compose service selection was checked with synthetic values and PowerShell syntax was checked statically. The developer will run the build and startup checks. Portal routing and Jenkins deployment are unchanged. The earlier isolated sign-in test used a separately packaged provider.
 
 - **US00-03** — The packaged JAR hashes matched Maven output. All five Java images started individually. A local Trivy check reused eight common layers when scanning a second service. The [Groovy tests](../../infrastructure/tests/ciTest.groovy) exercise pipeline helpers using simulated Jenkins steps.
 - **US00-04** — [Backend verification](../../infrastructure/verify-backend.ps1) passed six Java tests, including a denied Core-to-Customer connection. After restarting disposable PostgreSQL and repeating provisioning, SQL checks covered 45 role/database combinations and four migration histories.

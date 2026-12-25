@@ -55,6 +55,10 @@ Use the workspace paths in tsconfig.json. The @nb/utils library parses preferenc
 
 On both landing pages, search for Park to see two synthetic branches. Try a blank search for validation, an unknown name for the empty state and Reset for all three rows. Switch between light, dark and system. Reload to check the saved selection and change the OS appearance while in system mode. Only the display preference is stored per origin.
 
+## Customer sign-in
+
+The isolated [identity profile](../backend/keycloak/README.md) serves the customer build at /access and supplies same-origin authentication and session routes. Its entry point loads the access view separately from the preview router. The ordinary Angular development server has no identity proxy.
+
 ## Pay preview
 
 Open /pay in the Customer Portal. Search for Cedar, choose Cedar Books and enter 125.50. Review and edit the draft. Cancel or finish the preview to clear it. Leaving Pay or reloading also discards the draft. Opening /pay/review without a draft offers a fresh start.

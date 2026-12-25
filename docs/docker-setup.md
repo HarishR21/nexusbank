@@ -2,6 +2,8 @@
 
 Local development supports both Angular portals and five Spring services. Plain Compose starts the portals, Core Banking and PostgreSQL with one-shot provisioning. For a smaller run see [selective startup](#selective-startup).
 
+The [customer sign-in test](../backend/keycloak/README.md) adds Redis, Mailpit and Keycloak to a disposable database project. The identity overlay depends on that project and its generated settings. Do not run it against existing volumes.
+
 ## Check Docker access
 
 Use Windows PowerShell on the development host. The Windows Docker CLI connects to Docker Engine for Linux containers. Docker Desktop can provide this engine. The Windows workflow does not require a Docker CLI in the default WSL distribution.
@@ -52,10 +54,13 @@ From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the lo
 | `.\local.ps1 -Profile payments,communications` | Payment Simulator, Notification Service and database prerequisites |
 | `.\local.ps1 -Service api-gateway` | Gateway alone, without PostgreSQL |
 | `.\local.ps1 -Service customer-service,backend` | Customer Service, Core and database prerequisites |
-| `.\local.ps1 -Profile full` | All five Java applications, both portals and database prerequisites |
+| `.\local.ps1 -Profile identity -Build` | Keycloak, Redis, Mailpit and PostgreSQL with provisioning |
+| `.\local.ps1 -Profile full -Build` | All five Java applications, both portals and the identity stack |
 | `.\local.ps1 -Down` | Remove this local project's containers and network, retaining the volume |
 
-The helper passes explicit service targets. Raw Compose profiles are additive. For example, `docker compose --profile payments up -d` includes the default stack, while `.\local.ps1 -Profile payments` requests only the simulator and its dependencies. Raw Compose supports banking, payments, communications and full. Use `-Build` to rebuild selected applications after source changes.
+Before the first full or identity run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The portals still use preview routing. Use the isolated test above for authenticated sign-in.
+
+The helper passes explicit service targets. Raw Compose profiles are additive. For example, `docker compose --profile payments up -d` includes the default stack, while `.\local.ps1 -Profile payments` requests only the simulator and its dependencies. Raw Compose supports banking, payments, communications, identity and full. Use `-Build` to rebuild selected applications after source changes.
 
 Starting another selection leaves earlier services running. Use `-Down` before narrowing the selection or switching between host and container workflows. The helper targets the standard local project. If you use a custom Compose project name, keep managing it explicitly with Compose to avoid creating a second volume. Jenkins development and production projects use separate files and volumes.
 

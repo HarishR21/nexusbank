@@ -1,0 +1,28 @@
+# Local identity lab only. Join the disposable PostgreSQL project after provisioning.
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    ports: ["127.0.0.1::6379"]
+    mem_limit: 128m
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports: ["127.0.0.1::8025"]
+    mem_limit: 96m
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    mem_limit: 768m
+    depends_on: [redis, mailpit]
+    ports: ["127.0.0.1::8080"]
+    volumes:
+      - ../backend/keycloak/providers/email-otp/target/nexusbank-email-1.jar:/opt/keycloak/providers/nexusbank-email.jar:ro
+      - ${REALM_IMPORT:-../backend/keycloak/realms/customers-realm.json}:/opt/keycloak/data/import/customers-realm.json:ro
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/nexusbank_keycloak
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: ${KEYCLOAK_USER_PASSWORD:?}
+      CUSTOMER_CLIENT_SECRET: ${CUSTOMER_CLIENT_SECRET:?}
+      CUSTOMER_ORIGIN: ${CUSTOMER_ORIGIN:?}
+      JAVA_OPTS_APPEND: "-XX:ActiveProcessorCount=2 -Xmx384m"

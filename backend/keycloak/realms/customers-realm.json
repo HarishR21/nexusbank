@@ -1,0 +1,79 @@
+{
+  "realm": "customers",
+  "displayName": "NexusBank",
+  "enabled": true,
+  "sslRequired": "none",
+  "loginTheme": "nexusbank",
+  "emailTheme": "nexusbank",
+  "loginWithEmailAllowed": true,
+  "registrationEmailAsUsername": true,
+  "duplicateEmailsAllowed": false,
+  "registrationAllowed": false,
+  "rememberMe": false,
+  "verifyEmail": true,
+  "passwordPolicy": "length(15)",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 28800,
+  "accessTokenLifespan": 300,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "signin@nexusbank.invalid",
+    "fromDisplayName": "NexusBank"
+  },
+  "authenticationFlows": [
+    {
+      "alias": "customer-login",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false
+        },
+        {
+          "authenticator": "nexus-email",
+          "requirement": "REQUIRED",
+          "priority": 11,
+          "authenticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "browserFlow": "customer-login",
+  "clients": [
+    {
+      "clientId": "customer-portal",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "secret": "${CUSTOMER_CLIENT_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${CUSTOMER_ORIGIN}/auth/callback"
+      ],
+      "defaultClientScopes": [
+        "email",
+        "profile",
+        "basic"
+      ],
+      "protocolMappers": [
+        {
+          "name": "customer-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "customer-service",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

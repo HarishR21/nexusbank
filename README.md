@@ -6,7 +6,7 @@ NexusBank is a multi-branch retail banking simulation built around two Angular p
 
 ## Implementation plan
 
-The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The next planned phase is [identity and access](docs/05-delivery/taiga-backlog.md#e02-identity-and-access). The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
+The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The [identity and access phase](docs/05-delivery/taiga-backlog.md#e02-identity-and-access) starts with an [isolated customer sign-in flow](backend/keycloak/README.md) using Keycloak, Redis and Mailpit. Normal Compose startup still opens the previews. The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
 
 ## Planned banking workflows
 
@@ -71,6 +71,8 @@ docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
+
+For all local services, run `.\local.ps1 -Profile full -Build` from `infrastructure/` after preparing the local secrets above. This includes Keycloak, Redis and Mailpit. The portals still use preview routing. See [selective startup](docs/docker-setup.md#selective-startup) for ports and smaller selections.
 
 For a smaller session, start from a stopped local stack and run `.\local.ps1 -Profile payments` from `infrastructure/` to start only the simulator and its database prerequisites. Use `.\local.ps1 -Down` to keep its volume when finished.
 

@@ -1,0 +1,78 @@
+package tech.harishr.nexusbank.gateway.identity;
+
+import java.net.URI;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.oauth2.client.web.server.WebSessionServerOAuth2AuthorizedClientRepository;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.authentication.RedirectServerAuthenticationSuccessHandler;
+import org.springframework.security.web.server.authentication.logout.WebSessionServerLogoutHandler;
+import org.springframework.security.web.server.csrf.CookieServerCsrfTokenRepository;
+import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
+import org.springframework.session.data.redis.config.annotation.web.server.EnableRedisWebSession;
+import org.springframework.web.server.session.CookieWebSessionIdResolver;
+
+@Configuration(proxyBeanMethods = false)
+class PortalSecurity {
+	@Bean
+	@Profile("!identity")
+	SecurityWebFilterChain baseline(ServerHttpSecurity http) {
+		return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**", "/auth/**", "/internal/**"))
+				.authorizeExchange(a -> a.anyExchange().denyAll()).build();
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Profile("identity")
+	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:customer")
+	static class CustomerSecurity {
+		@Bean
+		LettuceConnectionFactory connectionFactory(@Value("${REDIS_HOST:127.0.0.1}") String host,
+				@Value("${REDIS_PORT:6379}") int port) {
+			return new LettuceConnectionFactory(host, port);
+		}
+
+		@Bean
+		CookieWebSessionIdResolver webSessionIdResolver(@Value("${CUSTOMER_ORIGIN}") String origin) {
+			var resolver = new CookieWebSessionIdResolver();
+			resolver.setCookieName("NB_CUSTOMER");
+			boolean secure = !"127.0.0.1".equals(URI.create(origin).getHost());
+			resolver.addCookieInitializer(c -> c.httpOnly(true).secure(secure).sameSite("Lax").path("/"));
+			return resolver;
+		}
+
+		@Bean
+		WebSessionServerOAuth2AuthorizedClientRepository clients() {
+			return new WebSessionServerOAuth2AuthorizedClientRepository();
+		}
+
+		@Bean
+		SecurityWebFilterChain customer(ServerHttpSecurity http, WebSessionServerOAuth2AuthorizedClientRepository clients) {
+			return http.authorizeExchange(a -> a
+					.pathMatchers("/", "/access", "/*.js", "/*.css", "/favicon.ico", "/actuator/health",
+							"/auth/login", "/auth/callback", "/oauth2/authorization/customer").permitAll()
+					.pathMatchers("/api/v1/me", "/api/v1/banking-dashboard").authenticated().anyExchange().denyAll())
+					.exceptionHandling(e -> e.authenticationEntryPoint((exchange, failure) -> {
+						exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+						return exchange.getResponse().setComplete();
+					}))
+					.requestCache(ServerHttpSecurity.RequestCacheSpec::disable)
+					.csrf(c -> c.csrfTokenRepository(CookieServerCsrfTokenRepository.withHttpOnlyFalse())
+							.csrfTokenRequestHandler(new ServerCsrfTokenRequestAttributeHandler()))
+					.oauth2Login(o -> o.authorizedClientRepository(clients)
+							.authenticationMatcher(ServerWebExchangeMatchers.pathMatchers("/auth/callback"))
+							.authenticationSuccessHandler(new RedirectServerAuthenticationSuccessHandler("/access")))
+					.logout(l -> l.logoutUrl("/auth/logout").logoutHandler(new WebSessionServerLogoutHandler())
+							.logoutSuccessHandler((exchange, authentication) -> {
+								exchange.getExchange().getResponse().setStatusCode(HttpStatus.NO_CONTENT);
+								return exchange.getExchange().getResponse().setComplete();
+							})).build();
+		}
+	}
+}

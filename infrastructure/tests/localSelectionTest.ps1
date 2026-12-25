@@ -7,8 +7,8 @@ function docker {
     $commands.Add($args -join ' ')
 }
 
-function Assert-Targets([string]$Expected) {
-    if ($commands.Count -ne 2 -or !$commands[0].EndsWith(" up -d --wait --wait-timeout 180 $Expected") -or
+function Assert-Targets([string]$Expected, [int]$Timeout = 180) {
+    if ($commands.Count -ne 2 -or !$commands[0].EndsWith(" up -d --wait --wait-timeout $Timeout $Expected") -or
             !$commands[1].EndsWith(' ps --services --status running')) {
         throw "Unexpected startup sequence for $Expected"
     }
@@ -24,7 +24,11 @@ Assert-Targets 'payment-simulator'
 & $helper -Profile banking,communications
 Assert-Targets 'backend customer-service api-gateway notification-service'
 & $helper -Profile full,frontend
-Assert-Targets 'frontend customer-service api-gateway payment-simulator notification-service'
+Assert-Targets 'frontend customer-service api-gateway payment-simulator notification-service keycloak' 600
+& $helper -Profile identity
+Assert-Targets 'keycloak' 600
+& $helper -Service redis,mailpit
+Assert-Targets 'redis mailpit'
 & $helper -Service api-gateway -Build
 Assert-Targets '--build api-gateway'
 & $helper -Service customer-service,backend
