@@ -1,5 +1,6 @@
+import { Confirmation } from './confirmation';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { Transfers } from './transfers';
@@ -19,8 +20,9 @@ const empty = () => ({firstName: '', lastName: '', email: '', mobile: '', role: 
 
 @Component({
   selector: 'nb-staffing',
-  imports: [FormsModule, Transfers],
+  imports: [Confirmation, FormsModule, Transfers],
   template: `
+    <nb-confirmation />
     <h2>Staff appointments</h2>
     <p role="status">{{ busy() ? 'Updating staff…' : message() }}</p>
     <fieldset [disabled]="busy()">
@@ -113,6 +115,7 @@ export class Staffing {
   readonly operations = input.required<boolean>();
   readonly current = input.required<string>();
   readonly branch = input.required<string | null>();
+  private readonly confirmation = viewChild.required(Confirmation);
   private readonly http = inject(HttpClient);
   readonly requests = signal<RequestRow[]>([]);
   readonly employees = signal<Employee[]>([]);
@@ -158,9 +161,9 @@ export class Staffing {
 
   change(row: Employee, target: string, reason: string) {
     if (!reason.trim()) return this.message.set('Enter a status change reason.');
-    if (window.confirm('Change ' + row.email + ' to ' + target + '?')) {
+    this.confirmation().ask('Change ' + row.email + ' to ' + target + '? Reason: ' + reason.trim(), () => {
       this.send('employees/' + row.id + '/status', {target, reason, version:row.version});
-    }
+    });
   }
 
   send(path: string, body: object) {

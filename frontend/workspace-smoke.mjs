@@ -86,6 +86,11 @@ try {
           await page.getByRole('button', { name: 'Next', exact: true }).first().click();
           await page.getByLabel('Find staff').fill('staff11@');
           await page.getByText('staff11@testuser.com', { exact: false }).first().waitFor();
+          await page.locator('summary').filter({ hasText: 'staff11@testuser.com' }).click();
+          await page.locator('details[open]').getByLabel('Reason', {exact:true}).fill('Fixture');
+          await page.getByRole('button', {name:'Terminate', exact:true}).click();
+          await page.getByRole('dialog').getByRole('button', {name:'Cancel'}).click();
+          assert.equal(await page.getByRole('dialog').count(), 0);
           assert.equal(
             await page.locator('nb-staffing summary').filter({ hasText: '@testuser.com' }).count(),
             1,

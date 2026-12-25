@@ -1,5 +1,6 @@
+import { Confirmation } from './confirmation';
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable, of } from 'rxjs';
 
@@ -30,7 +31,7 @@ const base = '/api/v1/branches';
 
 @Component({
   selector: 'nb-branches',
-  imports: [FormsModule],
+  imports: [Confirmation, FormsModule],
   templateUrl: './branches.html',
   styles: `
     section { border-block: 1px solid #c7d9d5; padding-block: 1rem; }
@@ -49,6 +50,7 @@ const base = '/api/v1/branches';
 })
 export class Branches {
   readonly operations = input.required<boolean>();
+  private readonly confirmation = viewChild.required(Confirmation);
   private readonly http = inject(HttpClient);
   readonly rows = signal<Branch[]>([]);
   readonly selected = signal<Detail | null>(null);
@@ -139,7 +141,15 @@ export class Branches {
   act(action: string, extra = {}) {
     const branch = this.selected()?.branch;
     if (!branch || !this.reason.trim() || this.busy()) return;
-    if (action === 'close' && !window.confirm('Permanently close ' + branch.name + ' and end its manager assignment?')) return;
+    if (action === 'close') {
+      this.confirmation().ask('Permanently close ' + branch.name + ' and end its manager assignment?', () =>
+        this.execute(branch, action, extra));
+      return;
+    }
+    this.execute(branch, action, extra);
+  }
+
+  private execute(branch: Branch, action: string, extra: object) {
     this.busy.set(true);
     this.http.post(base + '/' + branch.id + '/' + action, {
       version: branch.version, reason: this.reason.trim(), ...extra,

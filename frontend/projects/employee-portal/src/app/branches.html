@@ -1,7 +1,9 @@
+<nb-confirmation />
 <section aria-label="Retail branches">
   <h2>Retail branches</h2>
   <p role="status">{{ busy() ? 'Updating directory…' : message() }}</p>
   <fieldset [disabled]="busy()">
+    @if (!selected() && !editing()) {
     <nav aria-label="Directory filters">
       <label>City<input [(ngModel)]="city" maxlength="100" /></label>
       <label>Status
@@ -28,6 +30,9 @@
         <span>Page {{ page + 1 }}</span>
         <button [disabled]="rows().length < 20" (click)="load(page + 1)">Next</button>
       </nav>
+    }
+    } @else {
+      <button type="button" (click)="load(page)">Back to directory</button>
     }
     @if (editing() && operations()) {
       <h3>{{ selected() ? 'Edit details' : 'Create draft' }}</h3>
