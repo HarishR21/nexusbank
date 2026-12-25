@@ -22,16 +22,26 @@ import org.springframework.web.server.session.CookieWebSessionIdResolver;
 @Configuration(proxyBeanMethods = false)
 class PortalSecurity {
 	@Bean
-	@Profile("!identity")
+	@Profile("!identity & !employee")
 	SecurityWebFilterChain baseline(ServerHttpSecurity http) {
 		return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**", "/auth/**", "/internal/**"))
 				.authorizeExchange(a -> a.anyExchange().denyAll()).build();
 	}
 
 	@Configuration(proxyBeanMethods = false)
-	@Profile("identity")
+	@Profile("identity & !employee")
 	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:customer")
-	static class CustomerSecurity {
+	static class CustomerSecurity extends SharedSecurity {}
+
+	@Configuration(proxyBeanMethods = false)
+	@Profile("employee & !identity")
+	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:employee")
+	static class EmployeeSecurity extends SharedSecurity {}
+
+	abstract static class SharedSecurity {
+		@Value("${portal.registration:customer}")
+		String registration;
+
 		@Bean
 		LettuceConnectionFactory connectionFactory(@Value("${REDIS_HOST:127.0.0.1}") String host,
 				@Value("${REDIS_PORT:6379}") int port) {
@@ -39,9 +49,9 @@ class PortalSecurity {
 		}
 
 		@Bean
-		CookieWebSessionIdResolver webSessionIdResolver(@Value("${CUSTOMER_ORIGIN}") String origin) {
+		CookieWebSessionIdResolver webSessionIdResolver(@Value("${portal.origin:${CUSTOMER_ORIGIN:}}") String origin) {
 			var resolver = new CookieWebSessionIdResolver();
-			resolver.setCookieName("NB_CUSTOMER");
+			resolver.setCookieName("employee".equals(registration) ? "NB_EMPLOYEE" : "NB_CUSTOMER");
 			boolean secure = !"127.0.0.1".equals(URI.create(origin).getHost());
 			resolver.addCookieInitializer(c -> c.httpOnly(true).secure(secure).sameSite("Lax").path("/"));
 			return resolver;
@@ -56,8 +66,10 @@ class PortalSecurity {
 		SecurityWebFilterChain customer(ServerHttpSecurity http, WebSessionServerOAuth2AuthorizedClientRepository clients) {
 			return http.authorizeExchange(a -> a
 					.pathMatchers("/", "/access", "/*.js", "/*.css", "/favicon.ico", "/actuator/health",
-							"/auth/login", "/auth/callback", "/oauth2/authorization/customer").permitAll()
-					.pathMatchers("/api/v1/me", "/api/v1/banking-dashboard").authenticated().anyExchange().denyAll())
+							"/auth/login", "/auth/callback", "/oauth2/authorization/" + registration).permitAll()
+					.pathMatchers("/api/v1/me", "employee".equals(registration)
+							? "/api/v1/staff-recoveries/*/approve" : "/api/v1/banking-dashboard")
+					.authenticated().anyExchange().denyAll())
 					.exceptionHandling(e -> e.authenticationEntryPoint((exchange, failure) -> {
 						exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
 						return exchange.getResponse().setComplete();

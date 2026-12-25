@@ -1,0 +1,20 @@
+portal:
+  registration: employee
+  origin: ${EMPLOYEE_ORIGIN}
+spring:
+  web:
+    resources:
+      static-locations: ${EMPLOYEE_STATIC}
+  security:
+    oauth2:
+      client:
+        registration:
+          employee:
+            client-id: employee-portal
+            client-secret: ${EMPLOYEE_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: ${EMPLOYEE_ORIGIN}/auth/callback
+            scope: openid,email,profile
+        provider:
+          employee:
+            issuer-uri: ${EMPLOYEE_ISSUER}

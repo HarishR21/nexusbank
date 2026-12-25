@@ -1,0 +1,53 @@
+{
+  "realm": "employees",
+  "displayName": "NexusBank Staff",
+  "enabled": true,
+  "sslRequired": "none",
+  "loginTheme": "staff",
+  "registrationAllowed": false,
+  "editUsernameAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": false,
+  "passwordPolicy": "length(15)",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "otpPolicyType": "totp",
+  "otpPolicyCodeReusable": false,
+  "actionTokenGeneratedByAdminLifespan": 86400,
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "smtpServer": {"host":"mailpit","port":"1025","from":"staff@nexusbank.invalid"},
+  "authenticationFlows": [{
+    "alias": "staff-login",
+    "providerId": "basic-flow",
+    "topLevel": true,
+    "builtIn": false,
+    "authenticationExecutions": [
+      {"authenticator":"auth-username-password-form","requirement":"REQUIRED","priority":10,"authenticatorFlow":false},
+      {"authenticator":"nexus-staff","requirement":"REQUIRED","priority":20,"authenticatorFlow":false}
+    ]
+  }],
+  "browserFlow": "staff-login",
+  "clients": [{
+    "clientId": "employee-portal",
+    "enabled": true,
+    "protocol": "openid-connect",
+    "secret": "${EMPLOYEE_CLIENT_SECRET}",
+    "publicClient": false,
+    "standardFlowEnabled": true,
+    "directAccessGrantsEnabled": false,
+    "redirectUris": ["${EMPLOYEE_ORIGIN}/auth/callback"],
+    "defaultClientScopes": ["email","profile","basic"],
+    "protocolMappers": [
+      {"name":"core","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper",
+       "config":{"included.custom.audience":"core-banking-service","access.token.claim":"true"}},
+      {"name":"staff-start","protocol":"openid-connect","protocolMapper":"oidc-usersessionmodel-note-mapper",
+       "config":{"user.session.note":"staff_started","claim.name":"staff_started","jsonType.label":"String","access.token.claim":"true"}},
+      {"name":"staff-proof","protocol":"openid-connect","protocolMapper":"oidc-usersessionmodel-note-mapper",
+       "config":{"user.session.note":"staff_mfa","claim.name":"staff_mfa","jsonType.label":"String","access.token.claim":"true"}}
+    ]
+  }]
+}

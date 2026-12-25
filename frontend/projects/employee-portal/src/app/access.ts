@@ -1,0 +1,71 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+
+interface Staff {
+  employeeNumber: string;
+  role: string;
+  branchId: string | null;
+}
+
+@Component({
+  selector: 'app-root',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main>
+      <strong>NexusBank · Employee portal</strong>
+      @if (staff(); as employee) {
+        <h1>{{ employee.role }} dashboard</h1>
+        <p>Employee ID · {{ employee.employeeNumber }}</p>
+        <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : 'Head office' }}</p>
+        @if (employee.role === 'BM' || employee.role === 'OM') {
+          <h2>Authenticator recovery</h2>
+          <p>Confirm the verified request independently before approving device removal.</p>
+          <label for="request">Verified request ID</label>
+          <input #request id="request" autocomplete="off" />
+          <button (click)="approve(request.value.trim())">Approve recovery</button>
+        }
+        <button (click)="logout()">Sign out</button>
+      } @else if (message()) {
+        <a href="/auth/login">Sign in again</a>
+      }
+      <p role="status">{{ message() }}</p>
+    </main>
+  `,
+  styles: `
+    main { max-width: 42rem; margin: 10vh auto; padding: 2rem; background: white; color: #12344a; }
+    strong { color: #006755; }
+    button, input, a { display: block; margin: 1rem 0; padding: 0.75rem; }
+    input { width: 90%; }
+    button { color: white; background: #075649; border: 0; border-radius: 0.4rem; }
+  `,
+})
+export class Access {
+  private readonly http = inject(HttpClient);
+  protected readonly staff = signal<Staff | null>(null);
+  protected readonly message = signal('Checking staff access…');
+
+  constructor() {
+    this.http.get<Staff>('/api/v1/me').subscribe({
+      next: (staff) => {
+        this.staff.set(staff);
+        this.message.set('');
+      },
+      error: () => this.message.set('Staff access unavailable. Check activation with your manager.'),
+    });
+  }
+
+  protected approve(id: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return this.message.set('Enter a valid request ID.');
+    this.http.post('/api/v1/staff-recoveries/' + id + '/approve', {}).subscribe({
+      next: () => this.message.set('Recovery approved. A new setup invitation was sent.'),
+      error: () => this.message.set('Recovery could not be confirmed. Check with operations.'),
+    });
+  }
+
+  protected logout() {
+    this.http.post('/auth/logout', {}).subscribe({
+      next: () => location.replace('/auth/login'),
+      error: () => this.message.set('Sign-out failed. Please retry.'),
+    });
+  }
+}

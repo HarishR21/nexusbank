@@ -39,7 +39,7 @@
       <resource>
         <directory>../../themes</directory>
         <targetPath>theme</targetPath>
-        <includes><include>nexusbank/**</include></includes>
+        <includes><include>nexusbank/**</include><include>staff/**</include></includes>
       </resource>
     </resources>
     <plugins>

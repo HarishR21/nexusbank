@@ -9,3 +9,4 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
 FROM quay.io/keycloak/keycloak:26.6.4
 COPY --from=provider /build/providers/email-otp/target/nexusbank-email-1.jar /opt/keycloak/providers/
 COPY realms/customers-realm.json /opt/keycloak/data/import/customers-realm.json
+COPY realms/employees-realm.json /opt/keycloak/data/import/employees-realm.json
