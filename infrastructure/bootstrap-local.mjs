@@ -2,10 +2,17 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// Only the developer's local Compose project. Never accept a remote admin URL.
+import { parseEnv } from 'node:util';
+import { join } from 'node:path';
+
+const development = process.argv.includes('--deployment-dev');
+if (development && process.env.TARGET_ENV !== 'dev') throw Error('Development only');
+const settings = development ? join(process.env.NEXUSBANK_CONFIG_DIR, '.env.dev') : null;
+const files = development
+  ? ['-p','nexusbank-dev','--env-file',settings,'-f','compose.prod.yml','-f','compose.override.yml','-f','compose.hosted.yml']
+  : ['-p','infrastructure','-f','compose.yml','-f','compose.override.yml'];
 function compose(args, input) {
-  return execFileSync('docker', ['compose', '-p', 'infrastructure', '-f', 'compose.yml',
-    '-f', 'compose.override.yml', '--profile', 'full', ...args], {
+  return execFileSync('docker', ['compose', ...files, '--profile', 'full', ...args], {
     cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8', input,
     stdio: ['pipe', 'pipe', 'pipe'],
   }).trim();
@@ -18,15 +25,15 @@ function sql(service, statement) {
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const people = [
-  {realm: 'employees', email: 'om1@example.invalid', name: 'One'},
-  {realm: 'employees', email: 'om2@example.invalid', name: 'Two'},
-  {realm: 'customers', email: 'customer@example.invalid', name: 'Customer'},
+  {realm: 'employees', email: 'om1@testuser.com', name: 'One'},
+  {realm: 'employees', email: 'om2@testuser.com', name: 'Two'},
+  {realm: 'customers', email: 'customer@testuser.com', name: 'Customer'},
 ];
 const customer = '9e311d6f-e870-4c69-96db-30c6eaf31526';
 
 const managerId = 'eb25441f-7be0-487b-b768-1c22e730962d';
 if (process.argv.includes('--manager')) {
-  people.push({realm:'employees', email:'bm@example.invalid', name:'Manager'});
+  people.push({realm:'employees', email:'bm@testuser.com', name:'Manager'});
 }
 
 // Optional local fixture only. Never change employment or current branch on replay.
@@ -34,7 +41,7 @@ function seedManager(person, origin) {
   sql('core', `
     BEGIN;
     INSERT INTO organization.employees(id,email,role_code,approval_id)
-      VALUES ('${managerId}','bm@example.invalid','BM','ba5d8d01-929d-44ae-bbaf-c20d32f85890')
+      VALUES ('${managerId}','${person.email}','BM','ba5d8d01-929d-44ae-bbaf-c20d32f85890')
       ON CONFLICT (id) DO NOTHING;
     WITH created AS (
       INSERT INTO organization.employee_identities(id,employee_id,identity_issuer,identity_subject,activation_status)
@@ -45,7 +52,7 @@ function seedManager(person, origin) {
       SELECT gen_random_uuid(),id,'ACTIVATION','PENDING','${person.id}' FROM created;
     DO $$ BEGIN
       IF NOT EXISTS (SELECT FROM organization.employees e JOIN organization.employee_identities i
-          ON i.employee_id=e.id WHERE e.id='${managerId}' AND e.role_code='BM' AND e.email='bm@example.invalid'
+          ON i.employee_id=e.id WHERE e.id='${managerId}' AND e.role_code='BM' AND e.email='${person.email}'
           AND i.identity_issuer='${origin}/realms/employees' AND i.identity_subject='${person.id}') THEN
         RAISE EXCEPTION 'Local manager identity conflict';
       END IF;
@@ -54,7 +61,8 @@ function seedManager(person, origin) {
 }
 
 async function bootstrap() {
-  const password = process.env.LOCAL_BOOTSTRAP_PASSWORD;
+  const config = development ? parseEnv(readFileSync(settings,'utf8')) : process.env;
+  const password = development ? config.DEPLOY_BOOTSTRAP_PASSWORD : config.LOCAL_BOOTSTRAP_PASSWORD;
   delete process.env.LOCAL_BOOTSTRAP_PASSWORD;
   if (!password) throw new Error('Supply the local Keycloak administrator password in this session.');
   const published = compose(['port', 'keycloak', '8080']);
@@ -63,7 +71,7 @@ async function bootstrap() {
   const token = await fetch(origin + '/realms/master/protocol/openid-connect/token', {
     method: 'POST', redirect: 'error',
     body: new URLSearchParams({client_id:'admin-cli', grant_type:'password', password,
-      username:process.env.LOCAL_BOOTSTRAP_USERNAME || 'local-bootstrap'}),
+      username:development ? 'deployment-bootstrap' : process.env.LOCAL_BOOTSTRAP_USERNAME || 'local-bootstrap'}),
   });
   if (!token.ok) throw new Error('Local administrator login failed. Check the existing master realm.');
   const {access_token} = await token.json();
@@ -107,9 +115,17 @@ async function bootstrap() {
     return;
   }
 
+  if (development) {
+    for (const realm of ['employees','customers']) {
+      const smtp = (await admin(realm)).smtpServer;
+      if (smtp?.host !== 'mailpit' || String(smtp.port) !== '1025')
+        throw Error('Development activation requires Mailpit');
+    }
+  }
+
   // Explicit local operator setup. Never rotate or grant rights to a different existing client.
   if (process.argv.includes('--staff')) {
-    const secret = process.env.STAFF_CLIENT_SECRET;
+    const secret = config.STAFF_CLIENT_SECRET;
     if (!secret || secret.length < 32) throw new Error('Supply a dedicated local STAFF_CLIENT_SECRET.');
     const clients = 'employees/clients';
     const lookup = async id => (await admin(clients + '?clientId=' + id)).find(c => c.clientId === id);
@@ -146,9 +162,20 @@ async function bootstrap() {
       WHERE employee_id='${managerId}';`));
   }
   for (const [index, person] of people.entries()) {
-    const {realm, email, name} = person;
+    const {realm, name} = person;
     const slot = String(index + 1);
     const path = realm + '/users';
+    const subject = bound.get(slot);
+    if (subject) {
+      if (!uuid.test(subject)) throw Error('Invalid bound subject');
+      const user = await admin(path + '/' + subject);
+      if (user.id !== subject || ![person.email, person.email.replace('@testuser.com','@example.invalid')].includes(user.email))
+        throw Error('Existing identity needs operator review at slot ' + slot);
+      person.email = user.email;
+      person.id = subject;
+      if (!process.argv.includes('--resend') || user.emailVerified || !user.enabled) continue;
+    }
+    const email = person.email;
     const matches = await admin(path + '?exact=true&email=' + encodeURIComponent(email));
     person.actions = ['VERIFY_EMAIL', 'UPDATE_PASSWORD'];
     if (realm === 'employees') person.actions.push('CONFIGURE_TOTP');
@@ -194,7 +221,7 @@ async function bootstrap() {
   console.log('Local identities reconciled. Open Mailpit for new activation links.');
 }
 
-bootstrap().catch(error => {
+await bootstrap().catch(error => {
   // Child process errors may include command output. Keep provider and database details private.
   console.error(error.cmd ? 'Local Compose or database operation failed. Check full startup and migrations.' : error.message);
   process.exitCode = 1;

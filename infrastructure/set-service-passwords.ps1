@@ -10,9 +10,8 @@ $content = [IO.File]::ReadAllText($file.FullName, $utf8)
 $random = [Security.Cryptography.RandomNumberGenerator]::Create()
 $count = 0
 try {
-    foreach ($line in Get-Content "$PSScriptRoot/.env.example") {
-        if ($line -notmatch '^([A-Z]+_(USER|MIGRATOR)_PASSWORD|(?:CUSTOMER|EMPLOYEE)_CLIENT_SECRET)=') { continue }
-        if ($Matches[1].EndsWith('_CLIENT_SECRET') -and $file.Name -ne '.env') { continue }
+    foreach ($line in Get-Content "$PSScriptRoot/$($file.Name).example") {
+        if ($line -notmatch '^([A-Z]+_(USER|MIGRATOR)_PASSWORD|(?:CUSTOMER|EMPLOYEE|STAFF)_CLIENT_SECRET|DEPLOY_BOOTSTRAP_PASSWORD)=') { continue }
         $key = $Matches[1]
         $entries = [regex]::Matches($content, "(?m)^[ \t]*(?:export[ \t]+)?$key[ \t]*=[^\r\n]*")
         if ($entries.Count -gt 1) { throw "Duplicate entry for $key" }
