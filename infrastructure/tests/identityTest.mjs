@@ -65,6 +65,9 @@ async function boot(service,origin,profiles='identity',extra={}){
   children.push(child);
   for(const stream of [child.stdout,child.stderr]){
     stream.on('data',data=>{
+      for (const match of data.toString().matchAll(/(?:org\.springframework|org\.postgresql|java\.lang|org\.flowable)[\w.]+Exception\b/g)) {
+        console.log('ERROR',service,match[0]);
+      }
       for(const match of data.toString().matchAll(/Caused by: ([\w.$]+)(?:: ([^\r\n]+))?/g)){
         console.log(service,match[1],match[2]?.match(/(?:bean with name|class|parameter) ['\w.]+/)?.[0]??'');
       }
@@ -110,7 +113,14 @@ try {
     for(const user of identities) {
       journey = user===identities[0] ? 'applicant' : 'registered customer';
       stage = 'anonymous session';
-      await exercise(user,kc,mail,sql,customer);
+      try {
+        await exercise(user,kc,mail,sql,customer);
+      } catch (error) {
+        if (process.env.NB_BROWSER !== 'both' || stage !== 'recovery replay') throw error;
+        console.error('Recovery check failed:', error.message.startsWith('replacement enrollment required')
+          ? error.message : 'unexpected recovery response');
+        process.exitCode = 1;
+      }
     }
   }
   if (process.env.NB_BROWSER) {
@@ -300,10 +310,15 @@ async function exercise(user,kc,mail,sql,customerId){
     const rejected=await submit(await restart(),{code:'invalid',change:'email'});
     check(rejected.text.includes('Invalid authenticator code'),'unverified preference change');
     const recovery=await submit(rejected,{change:'recover'});
+    // This journey checks recovery consumption, independently of the realm's rapid-login lockout.
+    await sleep(realm.quickLoginCheckMilliSeconds + 250);
     const invalid=await submit(recovery,{recoveryCodeInput:'invalid'});
     check(invalid.text.includes('recoveryCodeInput'),'invalid recovery accepted');
+    await sleep(realm.quickLoginCheckMilliSeconds + 250);
     const replacement=await submit(invalid,{recoveryCodeInput:codes[0]});
-    check(replacement.text.includes('totpSecret'),'replacement enrollment required');
+    check(replacement.text.includes('totpSecret'),'replacement enrollment required, HTTP '+replacement.status+
+      ', form '+['recoveryCodeInput','generatedRecoveryAuthnCodes','username','password'].filter(name=>
+        replacement.text.includes('name="'+name+'"')).join(','));
     // Abandon setup to check consumption before a new set can invalidate the old one.
     const retry=await submit(await restart(),{change:'recover'});
     const replay=await submit(retry,{recoveryCodeInput:codes[0]});

@@ -15,9 +15,11 @@ export async function browserChecks({ origin, employee, staff, code, mail, appli
     await page.locator('input[name=code]').press('Enter');
   }
   async function tabs(page, portal, heading) {
+    stage('open second tab for '+heading);
     const other = await page.context().newPage();
     await other.goto(portal+'/access');
     await other.getByRole('heading', { name: heading }).waitFor();
+    stage('cross-tab sign-out for '+heading);
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     for (const tab of [page,other]) {
       await tab.getByRole('link', { name: /Sign in/ }).waitFor();
@@ -83,14 +85,30 @@ export async function browserChecks({ origin, employee, staff, code, mail, appli
     stage('staff callback and permission lookup');
     await verify(page,code());
     await page.getByRole('heading',{name:'Operations Manager dashboard'}).waitFor();
+    stage('staff directory authorization');
+    for (const path of ['branches', 'staff/employees', 'staff/requests', 'staff/transfers']) {
+      const list = await page.request.get(employee+'/api/v1/'+path);
+      if (!list.ok() || !Array.isArray(await list.json().catch(()=>null))) {
+        console.error('Directory response',path,list.status());
+        process.exitCode = 1;
+      }
+    }
     stage('staff inbox authorization');
-    const inbox = await page.request.get(employee+'/api/v1/staff/approvals');
-    if (!inbox.ok() || !Array.isArray(await inbox.json())) throw Error('staff inbox unavailable');
+    const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/staff/approvals');
+    await page.getByRole('navigation',{name:'Main'}).getByRole('link',{name:'Approvals'}).click();
+    const inbox = await response;
+    if (!inbox.ok() || !Array.isArray(await inbox.json().catch(()=>null))) {
+      console.error('Approval queue response',inbox.status(),inbox.headers()['content-type']);
+      process.exitCode = 1;
+    }
+    await page.getByRole('link',{name:'Overview',exact:true}).first().click();
+    await page.getByRole('heading',{name:'Operations Manager dashboard'}).waitFor();
     return page;
   }
   try {
     stage('customer browser sign-in');
-    const page = await browser.newPage();
+    const customer = await browser.newContext();
+    const page = await customer.newPage();
     await page.goto(origin);
     stage('customer password and OTP prompt');
     await password(page,applicant,applicant.email);
@@ -117,6 +135,7 @@ export async function browserChecks({ origin, employee, staff, code, mail, appli
     stage('employee ID replacement');
     await wait(31000-Date.now()%30000);
     const second = await employeeLogin(staff.username);
+    stage('previous staff session denial');
     const stale = await first.request.get(employee+'/api/v1/staff/approvals');
     if (![401,403].includes(stale.status())) throw Error('previous staff access retained');
     stage('staff session alert');

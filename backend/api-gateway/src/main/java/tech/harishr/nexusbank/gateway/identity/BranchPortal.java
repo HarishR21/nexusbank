@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -28,6 +29,16 @@ class BranchPortal {
 		this.clients = clients;
 	}
 
+	// Browser reads have no Content-Type. Keep them out of the JSON request-body decoder.
+	@GetMapping({"/api/v1/staff/approvals", "/api/v1/staff/approvals/{id:[a-fA-F0-9-]+}",
+			"/api/v1/staff/requests", "/api/v1/staff/employees", "/api/v1/staff/destinations",
+			"/api/v1/staff/transfers", "/api/v1/staff/transfers/{id:[a-fA-F0-9-]+}",
+			"/api/v1/branches", "/api/v1/branches/eligible-managers", "/api/v1/branches/{id:[a-fA-F0-9-]+}",
+			"/api/v1/branches/{id:[a-fA-F0-9-]+}/closure-checklist"})
+	Mono<ResponseEntity<byte[]>> read(OAuth2AuthenticationToken user, ServerWebExchange exchange) {
+		return branches(null, user, exchange);
+	}
+
 	@RequestMapping(path = {"/api/v1/staff/approvals/{id:[a-fA-F0-9-]+}/{action:revisions|retry}",
 			"/api/v1/staff/approvals", "/api/v1/staff/approvals/{id:[a-fA-F0-9-]+}",
 			"/api/v1/staff/requests", "/api/v1/staff/employees",
@@ -36,7 +47,7 @@ class BranchPortal {
 			"/api/v1/staff/requests/{id:[a-fA-F0-9-]+}/retry",
 			"/api/v1/staff/employees/{id:[a-fA-F0-9-]+}/status", "/api/v1/branches", "/api/v1/branches/eligible-managers",
 			"/api/v1/branches/{id:[a-fA-F0-9-]+}", "/api/v1/branches/{id:[a-fA-F0-9-]+}/{action:[a-z-]+}"},
-			method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PATCH})
+			method = {RequestMethod.POST, RequestMethod.PATCH})
 	Mono<ResponseEntity<byte[]>> branches(@RequestBody(required=false) JsonNode body,
 			OAuth2AuthenticationToken user, ServerWebExchange exchange) {
 		var request = exchange.getRequest();
