@@ -1,5 +1,9 @@
 # Implementation status
 
+## 25 December 2026 ? Jenkins authentication
+
+764fe24 adds development identity provisioning. f42bb72 wires full Jenkins builds to hosted login. Groovy pipeline simulation, PowerShell deployment and rollback tests, Node creation and replay checks, and Compose resolution for both environments passed with synthetic inputs. No live build, publishing, deployment or invitation delivery was performed. See [Jenkins setup](../jenkins.md#first-authenticated-deployment).
+
 ## 24 December 2026 · Local E02 and E03 integration
 
 On feature/us03-01-bootstrap-administration, 78060f3 qualified the transfer version update. Disposable backend verification passed through V019 with 41 tests, restart and database permission checks. Both Angular production builds and 33 tests passed. These checks preceded the final login routing change.

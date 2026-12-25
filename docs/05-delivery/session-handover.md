@@ -1,5 +1,7 @@
 # Session handover
 
+25 December 2026. Full Jenkins authentication and development-only provisioning are committed on the feature branch. See [deployment prerequisites](../jenkins.md#first-authenticated-deployment) before rollout. Shared services and private settings were left untouched.
+
 24 December 2026. Current work is on feature/us03-01-bootstrap-administration from fc68392, stacked on E02. Local development is 37de286 through E01. Check Git for newer changes. Preserve the unrelated .gitignore edit. The developer manages branches, pushes, Jenkins, external credentials, deployment and Taiga. Use synthetic local data only.
 
 All seven E03 stories through #93 have local implementations. The backend suite passed after the transfer correction fix in 78060f3. Read [portal verification](portal-verification.md) for authenticated startup, evidence and remaining checks. Shared deployment and Taiga closure are unconfirmed.

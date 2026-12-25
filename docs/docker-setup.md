@@ -176,8 +176,8 @@ try {
 Use only a private local machine. The bootstrap password is visible to local Docker administrators through container configuration. On subsequent starts omit the password and recreate the Keycloak container through the full helper to clear that environment setting. Keep the issuer port stable. The internal proxy reserves the Keycloak port in the frontend namespace, so avoid 4200, 4201, 8180 and 8181 for that port.
 
 1. Open [Mailpit](http://127.0.0.1:8025) and complete each activation in its own browser profile. Choose distinct passwords of at least 15 characters. Enroll a separate authenticator for each manager.
-2. Sign in at the [employee portal](http://127.0.0.1:4201/) with `om1@example.invalid` and `om2@example.invalid` separately. Complete TOTP and the first sign-in within 24 hours. Expect different employee numbers, head office and Operations Manager permissions. Branch screens follow in US03-02.
-3. Sign in at the [customer portal](http://127.0.0.1:4200/) with `customer@example.invalid` and the emailed code. Confirm the customer has no staff actions. Use 127.0.0.1 throughout for OIDC redirects.
+2. Sign in at the [employee portal](http://127.0.0.1:4201/) with `om1@testuser.com` and `om2@testuser.com` separately. Complete TOTP and the first sign-in within 24 hours. Expect different employee numbers, head office and Operations Manager permissions. Branch screens follow in US03-02.
+3. Sign in at the [customer portal](http://127.0.0.1:4200/) with `customer@testuser.com` and the emailed code. Confirm the customer has no staff actions. Use 127.0.0.1 throughout for OIDC redirects.
 4. Repeat the Node command with the local administrator environment restored. Existing subjects must retain employee numbers, enrollment and status. No additional appointments or activation messages should appear. Use `--resend` only for undelivered, unverified invitations inside the original 24-hour window. It does not extend the Core deadline.
 
 The [Core migration](../backend/core-banking-service/src/main/resources/db/migration/organization/V007__initial_managers.sql) installs an operator-only function. The explicit invocation binds two trusted employee subjects atomically. A first successful staff login consumes the invitation. The customer fixture runs independently in Customer Service. Neither application startup nor the migration creates sample users.
@@ -188,7 +188,7 @@ For later verification, [bootstrapManagers.sql](../infrastructure/tests/bootstra
 
 ### Optional Branch Manager
 
-For US03-02 use `node .\bootstrap-local.mjs --manager` in place of the default Node command above with the local administrator environment set. The extra synthetic identity is `bm@example.invalid` (recovery slot 4). It has a fixed local fixture appointment reference, no branch and no production privileges. This fixture is separate from the future staff approval workflow. Repeating it preserves the current assignment.
+For US03-02 use `node .\bootstrap-local.mjs --manager` in place of the default Node command above with the local administrator environment set. The extra synthetic identity is `bm@testuser.com` (recovery slot 4). It has a fixed local fixture appointment reference, no branch and no production privileges. This fixture is separate from the future staff approval workflow. Repeating it preserves the current assignment.
 
 Activate through Mailpit, enroll TOTP and sign in once as the BM. In a separate browser profile, sign in as an OM. Create a retail branch with a six-digit postal code, select the active BM by employee number, provide a reason and appoint them. Activate the branch. Sign in again as the BM after appointment because changing an assignment invalidates previous access. Use the BM dashboard to request closure and the OM dashboard to decide and review handover. Keep examples synthetic. These browser steps await verification.
 

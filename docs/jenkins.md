@@ -23,7 +23,7 @@ Replace the old `infrastructure/Jenkinsfile` script path. Both new files load [c
 4. On a single Windows host, ensure the node is online, has an executor and accepts jobs without a label. Both pipelines use `agent any` and check for Windows before checkout. Install Git, JDK 25, Node 24 with npm and Docker with Linux containers and Compose v2. Check access as the Jenkins service account. The portal URLs above are local to the selected host.
 
    **Multiple nodes:** Before enabling deployment, replace `agent any` in each Jenkinsfile with a label targeting its intended Windows Docker host, such as `agent { label 'nexusbank-dev' }`. Assign that exact label to the corresponding node. A missing label leaves the build queued.
-5. Add a username/password credential named `dockerhub-credentials` with Docker Hub username and access token with write access to all six repositories listed below. The deployment host must be able to pull after the build logs out. For private repositories configure independent read access on the host.
+5. Add a username/password credential named `dockerhub-credentials` with Docker Hub username and access token with write access to all seven repositories listed below. The deployment host must be able to pull after the build logs out. For private repositories configure independent read access on the host.
 6. For email, configure Jenkins SMTP and set `NEXUSBANK_NOTIFY` to the recipient address. Leave it unset to skip email.
 
 Only run trusted repository branches with publishing credentials. A branch controls its own Jenkinsfile. Isolate production agents, credentials and environment files from development jobs using Jenkins permissions and agent restrictions. Restrict production approval to authorized users. Use dedicated Jenkins workspaces because both jobs clear them.
@@ -65,24 +65,25 @@ Jenkins supplies `IMAGE_TAG` from Git. An existing blank `IMAGE_TAG=` line can s
 
 | Stage | What Jenkins does | What it achieves |
 | --- | --- | --- |
-| Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties all six images to one revision. |
+| Checkout | Clears the workspace, checks out the revision and verifies the branch against the job. Uses the first 12 commit characters as the image tag. | Stops a misrouted build before publishing and ties all seven images to one revision. |
 | Backend Tests | Starts an isolated PostgreSQL 17 container on a random loopback port. Runs [verification](../infrastructure/verify-backend.ps1) with disposable credentials, restarts PostgreSQL, checks database isolation and removes the test cluster. | Checks Spring startup, Flyway and schema validation against a fresh database without touching deployed data. |
 | Frontend Tests | Runs npm ci and both Angular test suites in parallel with the backend stage. | Checks both portals against the locked dependencies. Jenkins publishes JUnit results and archives Vitest and JaCoCo coverage for review. |
 | Dependency Scan | Trivy checks repository dependencies for known vulnerabilities. | Development reports HIGH and CRITICAL findings. Production blocks on either severity. |
-| Build Images | Builds six images in batches with `docker build --pull`. BuildKit packages each verified Maven JAR. Both portals share one image. | Checks for updates to each base image tag before packaging the tested revision. |
+| Build Images | Builds seven images in batches with `docker build --pull`. BuildKit packages each verified Maven JAR. Both portals share one image. | Checks for updates to each base image tag before packaging the tested revision. |
 | Image Scan | Trivy checks each distinct local image, including OS packages. | Production blocks on HIGH or CRITICAL findings. Scanner errors fail either job. |
-| Push Images | Logs in to Docker Hub, checks each local image ID against its scan and pushes all six tags in batches and logs out. | Makes the same scanned images available for deployment without rebuilding. |
+| Push Images | Logs in to Docker Hub, checks each local image ID against its scan and pushes all seven tags in batches and logs out. | Makes the same scanned images available for deployment without rebuilding. |
 | Approve Production | Only the production job waits for confirmation of the displayed revision. | Rejection or timeout leaves production unchanged. The images have already been published. |
 | Deploy and Smoke Test | Runs [deploy.ps1](../infrastructure/deploy.ps1). Development jobs take the shared lock through deployment, checks and any rollback. | Prevents overlapping changes to the shared development stack. The last successful rollout determines which branch is live. |
 | Completion | Emails the result and build URL when configured, then clears the workspace. | Keeps test history and archived reports in Jenkins while removing local build files. |
 
-Each branch job runs one build at a time. The overall timeout is 90 minutes, including approval and lock waits. Jenkins retains 20 builds and artifacts for five builds. Find failures under **Test Result** and coverage under **Build Artifacts**. Coverage is reported without a minimum threshold.
+Each branch job runs one build at a time. The overall timeout is 120 minutes, including approval and lock waits. Jenkins retains 20 builds and artifacts for five builds. Find failures under **Test Result** and coverage under **Build Artifacts**. Coverage is reported without a minimum threshold.
 
 ## Image publishing
 
 Both jobs publish the same 12-character revision tag to these Docker Hub repositories.
 
 - `harishr21/nexusbank-frontend`
+- `harishr21/nexusbank-keycloak`
 - `harishr21/nexusbank-api-gateway`
 - `harishr21/nexusbank-core-banking-service`
 - `harishr21/nexusbank-customer-service`
@@ -93,7 +94,7 @@ Enable BuildKit on the agent. Each job builds and pushes at most two images conc
 
 ## Choosing a deployment mode
 
-Both jobs default to `DEPLOY_MODE=full`. Use **Build with Parameters** and select `minimal` for a lighter run. The choice applies to that build. Both modes still test, scan and publish all six images. Production approval shows the revision and mode.
+Both jobs default to `DEPLOY_MODE=full`. Use **Build with Parameters** and select `minimal` for a lighter run. The choice applies to that build. Both modes still test, scan and publish all seven images. Production approval shows the revision and mode.
 
 | Component | Container port | Minimal | Full |
 | --- | --- | --- | --- |
@@ -103,11 +104,24 @@ Both jobs default to `DEPLOY_MODE=full`. Use **Build with Parameters** and selec
 | Customer Service | 8082 | | Yes |
 | Notification Service | 8083 | | Yes |
 | Payment Simulator | 8084 | | Yes |
-| API Gateway | 8080 | | Yes |
+| Customer and employee gateways | 8180 and 8181 | | Yes |
+| Keycloak | 8080 | | Yes |
+| Redis | 6379 | | Yes |
+| Mailpit | 8025 and 1025 | | Yes |
 
-Only the two frontend ports are published on loopback. Nginx sends `/api/` requests to Core Banking until gateway routing is implemented. Keycloak has a database reserved for later integration.
+Full deployment layers compose.override.yml and compose.hosted.yml over compose.prod.yml. Both gateways share the frontend network namespace. Jenkins checks the realm URL and password form on each portal before development provisioning. Minimal mode serves the preview and removes extra containers while retaining data volumes.
 
-PostgreSQL starts first. The provisioning container must finish successfully before Core starts. Once Core is healthy, the frontend and Customer Service can start. The full Compose profile then starts Notification, Payment Simulator and Gateway in order. The sequence limits concurrent JVM startup on the 8 GB host. Each Java container has a 448 MiB memory limit and a 192 MiB maximum heap. Review these limits as workloads grow. Switching to minimal removes the four extra application containers and retains the database volume.
+### First authenticated deployment
+
+Grant the publishing credential access to the Keycloak repository. Use Node 24 on the agent. Run the password helper above on each private environment file before upgrading. It adds missing CUSTOMER_CLIENT_SECRET, EMPLOYEE_CLIENT_SECRET, STAFF_CLIENT_SECRET and DEPLOY_BOOTSTRAP_PASSWORD entries. Preserve these values with the database. Never print the resolved Compose configuration with real settings.
+
+Full development uses Keycloak on 8490 and [Mailpit](http://127.0.0.1:8425/) on 8425. The first successful setup creates om1@testuser.com and om2@testuser.com as Operations Managers, bm@testuser.com as an unassigned Branch Manager and customer@testuser.com as an active customer. Open the invitations within 24 hours to set passwords and enroll staff authenticators. The local mail sink must remain isolated. No external mailbox is needed.
+
+The development helper uses the deployment-bootstrap administrator and creates the staff invitation client. Subsequent runs reuse database-bound subjects and skip repeat invitations. If provisioning stops partway, check the existing subjects and delivery before retrying. A matching email alone cannot bind an administrator. Image rollback does not undo identity or database changes.
+
+Production uses Keycloak on 8390 and Mailpit on 8325. The operator must provision the staff service client and initial managers explicitly. Jenkins never seeds production demo users. These are loopback portfolio environments using Keycloak development mode. Do not expose the ports publicly.
+
+Run `node infrastructure/tests/developmentUsers.mjs` for simulated creation and replay checks.
 
 Run `groovy infrastructure/tests/ciTest.groovy` from the repository root to check batching, scan reuse and publication with mocked Jenkins steps.
 
@@ -137,7 +151,7 @@ If Flyway reports `invalid value for parameter "TimeZone": "Asia/Calcutta"`, Pos
 
 ## Deployment checks and recovery
 
-The script records the running mode, revision, Core repository and port before pulling the selected images. It stops if the running applications form a partial set or use different revisions. Compose checks readiness with a wait timeout of 900 seconds for full and 300 seconds for minimal. Jenkins checks both portal titles and requests Actuator health from each selected Java application through the frontend container. Every response must report `UP`.
+The script records the running mode, revision, Core repository and port before pulling the selected images. It stops if the running applications form a partial set or use different revisions. Compose checks readiness with a wait timeout of 900 seconds for full and 300 seconds for minimal. Jenkins checks both hosted forms in full mode or both preview titles in minimal mode and requests Actuator health from each selected Java application through the frontend container. Every response must report `UP`.
 
 On failure the script attempts to restore the previous mode and revision, including the legacy Core repository and port when applicable. It repeats the checks and leaves the build failed even if recovery succeeds. Keep the previous images available. A first deployment, interrupted rollout or retry of the same configuration may require manual recovery.
 

@@ -1,6 +1,6 @@
 # Checking portal login
 
-From infrastructure, use `docker compose up --build -d` after [local setup](../docker-setup.md#authenticated-local-portals). Compose automatically loads compose.override.yml. Specifying only `-f compose.yml` skips authentication. The minimal profile, standalone Angular server and Jenkins preview deployment do not provide hosted sign-in.
+From infrastructure, use `docker compose up --build -d` after [local setup](../docker-setup.md#authenticated-local-portals). Compose automatically loads compose.override.yml. Specifying only `-f compose.yml` skips authentication. The minimal profile, standalone Angular server and minimal Jenkins deployment do not provide hosted sign-in.
 
 1. Check `docker compose ps` for frontend, api-gateway, employee-gateway, Keycloak and Redis. Wait for gateway readiness.
 2. In a private window open [customer](http://127.0.0.1:4200/) and [employee](http://127.0.0.1:4201/). Use the exact loopback address registered in the realms. Expect a redirect to the customers or employees realm before any dashboard. An existing provider session can skip the password prompt.
