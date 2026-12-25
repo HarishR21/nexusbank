@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.OAuth2AuthorizeRequest;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientProviderBuilder;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultReactiveOAuth2AuthorizedClientManager;
@@ -45,12 +47,16 @@ class SessionPortal implements WebFilter {
 	private final DefaultReactiveOAuth2AuthorizedClientManager manager;
 	private final String registration;
 	private final WebClient owner;
+	private final WebClient provider;
+	private final WebSessionServerOAuth2AuthorizedClientRepository clients;
 
 	SessionPortal(ReactiveClientRegistrationRepository registrations,
 			WebSessionServerOAuth2AuthorizedClientRepository clients, WebClient.Builder builder,
 			@Value("${portal.registration:customer}") String registration,
 			@Value("${CUSTOMER_SERVICE_URL:}") String customer, @Value("${CORE_SERVICE_URL:}") String core) {
 		this.registration = registration;
+		this.clients = clients;
+		this.provider = builder.clone().build();
 		this.owner = builder.baseUrl("employee".equals(registration) ? core : customer).build();
 		manager = new DefaultReactiveOAuth2AuthorizedClientManager(registrations, clients);
 		manager.setAuthorizedClientProvider(ReactiveOAuth2AuthorizedClientProviderBuilder.builder().refreshToken().build());
@@ -97,6 +103,21 @@ class SessionPortal implements WebFilter {
 		if (user == null || !user.isAuthenticated()) {
 			return Mono.empty();
 		}
-		return forward(user, exchange, owner.delete().uri("/internal/v1/identity/sessions/current")).then();
+		return forward(user, exchange, owner.delete().uri("/internal/v1/identity/sessions/current"))
+				.then(Mono.defer(() -> clients.<OAuth2AuthorizedClient>loadAuthorizedClient(registration,user,exchange)))
+				.filter(client -> client.getRefreshToken()!=null)
+				.flatMap(client -> {
+					var config = client.getClientRegistration();
+					String url = config.getProviderDetails().getTokenUri().replaceFirst("/token$","/logout");
+					return provider.post().uri(url).headers(h -> h.setBasicAuth(config.getClientId(),config.getClientSecret()))
+							.body(BodyInserters.fromFormData("refresh_token",client.getRefreshToken().getTokenValue()))
+							.retrieve().toBodilessEntity().timeout(java.time.Duration.ofSeconds(5)).then()
+							.onErrorResume(error -> {
+								// Never keep the local browser session alive because the provider is unavailable.
+								System.getLogger(SessionPortal.class.getName()).log(System.Logger.Level.WARNING,
+										"Provider sign-out could not be confirmed");
+								return Mono.empty();
+							});
+				});
 	}
 }

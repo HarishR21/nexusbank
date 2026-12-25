@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+ xmlns:flowable="http://flowable.org/bpmn" targetNamespace="urn:nexusbank:approval">
+ <process id="approvalDeadlines" isExecutable="true">
+  <startEvent id="tick">
+   <timerEventDefinition><timeCycle>R/PT1M</timeCycle></timerEventDefinition>
+  </startEvent>
+  <sequenceFlow id="due" sourceRef="tick" targetRef="sweep"/>
+  <serviceTask id="sweep" name="Process due approval events" flowable:delegateExpression="${deadlineSweep}"/>
+  <sequenceFlow id="finished" sourceRef="sweep" targetRef="endSweep"/>
+  <endEvent id="endSweep"/>
+ </process>
+</definitions>

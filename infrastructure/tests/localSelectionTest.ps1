@@ -16,6 +16,8 @@ function Assert-Targets([string]$Expected, [int]$Timeout = 180) {
 }
 
 & $helper
+Assert-Targets 'frontend customer-service api-gateway employee-gateway keycloak' 600
+& $helper -Profile minimal
 Assert-Targets 'frontend'
 & $helper -Profile infra
 Assert-Targets 'postgres'
@@ -24,7 +26,7 @@ Assert-Targets 'payment-simulator'
 & $helper -Profile banking,communications
 Assert-Targets 'backend customer-service api-gateway notification-service'
 & $helper -Profile full,frontend
-Assert-Targets 'frontend customer-service api-gateway payment-simulator notification-service keycloak' 600
+Assert-Targets 'frontend customer-service api-gateway employee-gateway payment-simulator notification-service keycloak' 600
 & $helper -Profile identity
 Assert-Targets 'keycloak' 600
 & $helper -Service redis,mailpit

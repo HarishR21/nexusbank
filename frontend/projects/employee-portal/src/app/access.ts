@@ -1,3 +1,6 @@
+import { Approvals } from './approvals';
+import { Staffing } from './staffing';
+import { Branches } from './branches';
 import { HttpClient } from '@angular/common/http';
 import { Session, SessionControls } from '@nb/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -11,21 +14,29 @@ interface Staff {
 
 @Component({
   selector: 'app-root',
-  imports: [SessionControls],
+  imports: [Approvals, SessionControls, Branches, Staffing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
       <strong>NexusBank · Employee portal</strong>
       @if (staff(); as employee) {
-        <h1>{{ employee.role }} dashboard</h1>
+        <h1>{{ employee.role === 'OM' ? 'Operations Manager' : employee.role }} dashboard</h1>
+        @if (employee.permittedActions.includes('MANAGE_BRANCHES')) {
+          <p>Responsibilities include branch administration, staffing and independent approvals.</p>
+        }
         <p>Employee ID · {{ employee.employeeNumber }}</p>
-        <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : 'Head office' }}</p>
+        <p>{{ employee.branchId ? 'Branch · ' + employee.branchId : employee.role === 'BM' ? 'Awaiting branch assignment' : 'Head office' }}</p>
+        @if (employee.permittedActions.includes('MANAGE_BRANCHES') ||
+             (employee.branchId && employee.permittedActions.includes('REQUEST_BRANCH_CLOSURE'))) {
+          <nb-branches [operations]="employee.permittedActions.includes('MANAGE_BRANCHES')" />
+        }
+        @if (employee.permittedActions.includes('MANAGE_STAFF') ||
+            (employee.branchId && employee.permittedActions.includes('REQUEST_STAFF'))) {
+          <nb-staffing [operations]="employee.permittedActions.includes('MANAGE_STAFF')" [current]="employee.employeeNumber"
+            [branch]="employee.branchId" />
+        }
         @if (employee.permittedActions.includes('APPROVE_STAFF_RECOVERY')) {
-          <h2>Authenticator recovery</h2>
-          <p>Confirm the verified request independently before approving device removal.</p>
-          <label for="request">Verified request ID</label>
-          <input #request id="request" autocomplete="off" />
-          <button (click)="approve(request.value.trim())">Approve recovery</button>
+          <nb-approvals [employee]="employee.employeeNumber" [operations]="employee.role === 'OM'" />
         }
         @if (employee.permittedActions.includes('MANAGE_OWN_SESSIONS')) {
           <nb-session-controls />
@@ -58,14 +69,6 @@ export class Access {
         this.message.set('');
       },
       error: () => this.message.set('Staff access unavailable. Check activation with your manager.'),
-    });
-  }
-
-  protected approve(id: string) {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return this.message.set('Enter a valid request ID.');
-    this.http.post('/api/v1/staff-recoveries/' + id + '/approve', {}).subscribe({
-      next: () => this.message.set('Recovery approved. A new setup invitation was sent.'),
-      error: () => this.message.set('Recovery could not be confirmed. Check with operations.'),
     });
   }
 

@@ -222,6 +222,17 @@ Use synthetic instructions until payment execution is delivered. Keep the existi
 
 [Phase reference](../04-modules/08-approvals/design.md) · v0.2.0
 
+### Identity acceptance before E03 closes
+
+Keep E02 open until the [implementation record](implementation-status.md) links each requirement to a result for the current revision. The remaining E03 stories include these checks. No extra Taiga numbering is implied.
+
+| Existing story | E02 work and evidence required |
+| --- | --- |
+| US03-04 Transfers | AC-IAM-02 and AC-IAM-03. Exercise real invitations, activation replay, staff session replacement and notification, suspension, departure, transfer and manager replacement. Reuse the previous session against the former branch and require denial. |
+| US03-05 Approval inbox | AC-IAM-01 and AC-IAM-03. Route verified employee recovery to the independent approver with the right branch and role. Check self-approval denial, provider session revocation, fresh MFA and audit history. |
+| US03-06 Corrections and expiry | AC-IAM-01 and login protection. Complete MFA change and session alerts, password screening, lockout and reset replay. Exercise expiry, resend, attempt limits, abandoned recovery, Redis failure and cross-tab logout in both portals. |
+| US03-07 Approved execution | AC-IAM-04. Use synthetic instructions for payment OTP edits, expiry, simultaneous submission, replay and rollback. Run the full backend, frontend and identity suites. Record manual browser journeys for both portals, service restart and volume reuse, provider sign-out and HTTPS rollout readiness. Review every remaining E02 gap before closing either epic. |
+
 ### US03-01 Bootstrap banking administration
 
 As an operations manager, I want two independent administrator identities so maker-checker decisions are possible.

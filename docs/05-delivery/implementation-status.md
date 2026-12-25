@@ -1,8 +1,60 @@
 # Implementation status
 
+## 24 December 2026 · Local E02 and E03 integration
+
+On feature/us03-01-bootstrap-administration, 78060f3 qualified the transfer version update. Disposable backend verification passed through V019 with 41 tests, restart and database permission checks. Both Angular production builds and 33 tests passed. These checks preceded the final login routing change.
+
+589dfd6 directs the customer root to hosted login. c6a802d adds provider logout. c06ca96 adds ten-code enrollment, OTP settings, password screening and alerts. dcc8e03 loads both authenticated gateways by default. Docker built both gateway images. After Compose reported readiness, fresh Chrome contexts at 127.0.0.1 ports 4200 and 4201 reached the customers and employees realm forms respectively, each with visible username and password fields and HTTP 200. The separate browser suite using the earlier host JAR stopped at the sign-in link. The Docker check ended before entering credentials. See the [portal checks](portal-verification.md) and test harness in 586f5f1.
+
+The disposable applicant journey passed. Registered customer testing reached enrollment and payment verification, then failed to reach replacement enrollment after invalid MFA attempts and a recovery code. Keep identity acceptance open pending recovery, invitation replay, browser and session evidence. No shared rollout or merge was performed.
+
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us02-06-payment-verification from b024ffa. E02 implementation is local. Runtime verification is pending. Next planned story is US03-01.
+24 December 2026 on feature/us03-01-bootstrap-administration from fc68392. Local development contains E01 through 37de286. E02 and E03 merge and deployment status remain unconfirmed.
+
+## E03 Organization and approvals
+
+US03-01 #69 implemented locally on Windows PowerShell. Task #70 (08a5a30) adds two atomic founding appointments with identity reconciliation. Task #71 (e3b08ad) connects staff permissions and both authenticated portals through the full local helper. Task #72 (a3acb18) adds [synthetic setup and replay coverage](../docker-setup.md#authenticated-local-portals). Source and staged diff review only. The developer deferred builds and tests until at least two stories have been implemented. Replay, concurrent startup, activation, browser isolation and the remaining E02 acceptance criteria stay open. No live setup, push, deployment or Taiga closure confirmed.
+
+US03-02 #73 implemented on the same local branch. #74 added directory records and appointments (a7191b0) and an optional local BM (ee32912). #75 added scoped directory reads and lifecycle actions (c7e3394) with Spring Data Redis (b97296b). #76 added closure decisions and responsibility checks (44be269). The employee dashboard is ac535a6. See [implemented contracts and integration boundaries](../04-modules/02-organization-employees/contracts.md#us03-02-implementation) and [local BM setup](../docker-setup.md#optional-branch-manager). Windows PowerShell source and staged diff review only. No builds, migrations, service startup, tests or deployment. Verify V008 through V010, concurrent appointments, rollback and session revocation, scoped cache invalidation, each closure blocker and both browser roles in the deferred batch. Financial and customer obligation producers remain pending.
+
+US03-03 #77 implemented locally on the same branch. #78 (a9199a0) scopes creation requests and records pending branch work. #79 (73ec1a6) separates the appointment transaction from retryable invitation delivery. #80 (bb9fce2, 27f89eb) covers staff status, scope and session invalidation. See [staff contracts](../04-modules/02-organization-employees/contracts.md#us03-03-staff-appointments) and [local invitation setup](../docker-setup.md#staff-invitations-in-the-local-environment). US03-04 follows below.
+
+### US03-04 Transfer an employee, 24 December 2026
+
+Story #81 on feature/us03-01-bootstrap-administration from 3133315. #82 (a113d90) records the source assignment and both managers with scoped request and review history. #83 (30a7d6f) adds [independent decisions and execution](../04-modules/02-organization-employees/contracts.md#us03-04-employee-transfers), atomic assignment boundaries, outbox, access revocation and the employee UI. #84 (e9beae4) adds PostgreSQL scenarios for approval, rejection, cancellation, stale managers, open drawers and prior access. Reviewed source and staged diffs on Windows. See the combined US03-04 and US03-05 verification below.
+
+Local setup evidence from before #81 supersedes the earlier startup notes. After 6d3afcf, local authenticated startup reached healthy gateways, both sign-in forms loaded and four invitations reached Mailpit. The developer confirmed staff authenticator setup after the live realm correction in 3133315. E02 remains open. Still verify replay, real staff session replacement and notification, recovery approvals, transfer and manager changes with old sessions, customer MFA and transaction verification before E03 closes. See the [identity checklist](taiga-backlog.md#identity-acceptance-before-e03-closes).
+
+### US03-05 Review approval requests, 24 December 2026
+
+Story #85 on the same local branch. #86 (aeaa8ee) embeds Flowable and routes appointment, closure, transfer and verified recovery reviews through the claimed task API. #87 (100b4f6) adds the [employee inbox](../04-modules/08-approvals/README.md#employee-review-inbox) and read-only workflow viewer. #88 (62c6c2a) fixes the JDBC row lookup and adds concurrency, rollback, sequential review and portal conflict coverage.
+
+Combined #81 and #85 verification on Windows PowerShell with disposable PostgreSQL through V016. Core Maven verify passed with 23 Core tests and 3 shared tests. The gateway passed 2 tests in the initial build before the Core compilation fix. The employee production build and 10 tests passed. Two concurrent claims and repeated simultaneous decisions each produced one winner and one conflict. A forced rollback restored the task and business state. A maker could not claim or approve. Destination acceptance created a distinct OM task before execution. Transfer tests cover independent override, session invalidation and outbox uniqueness.
+
+The running authenticated stack still predates #81. No live upgrade or browser review performed. Staff recovery role checks and simulated provider logout, OTP removal and setup invitation passed. Still exercise a verified request through the UI with real Keycloak revocation, fresh MFA and audit history, plus reassignment, closure, failure and old-session browser journeys. Keep the registered customer issue and remaining [E02 acceptance work](taiga-backlog.md#identity-acceptance-before-e03-closes) open through US03-07. Timers and corrections are next in US03-06.
+
+### US03-06 Correct and expire requests, 24 December 2026
+
+Story #89 on feature/us03-01-bootstrap-administration. #90 (b8d7a6f) adds reasoned return, withdrawal, reminder and escalation events, a Flowable timer and startup catch-up. #91 (fc7176e) links replacement reviews and invalidates prior claims, preserving the original deadline. #92 (bc35cc1) adds scenarios for missed thresholds, obligation release, stale transfer decisions, cancellations and portal resubmission. See [employee corrections](../04-modules/08-approvals/README.md#corrections-and-deadlines).
+
+Windows source and staged diff review only. No build, migration, test run, service restart or deployment for #89. Batch with US03-07. Verify V017 and V018 on fresh and existing databases, timer deployment, offline catch-up after a real restart, dashboard feedback and concurrent resubmission. The tests simulate missed deadlines using stored timestamps. Notifications are in the approval inbox. Monetary amount edits and financial hold release need the future owning workflows. The E02 checklist remains open, including customer login diagnostics, MFA and session alerts, password screening, lockout, reset replay, Redis failure and browser sessions.
+
+### US03-07 Execute approved work, 24 December 2026
+
+Story #93 on feature/us03-01-bootstrap-administration. #94 (2f2ca46) adds V019, locked transfer retry and fresh checks of original approvals, managers, assignments, duties and superseding transfers. #95 (9790e88) records automatic execution separately from confirmation and integrates the branch checklist. #96 (38c7ff5) adds [execution history and controlled retry](../04-modules/08-approvals/README.md#execution-and-retry), with synthetic frozen debit, physical confirmation, duplicate submission and transfer cases. 01a1086 adds payment verification rollback, concurrent use, edited amount and expiry scenarios plus stage diagnostics for the identity suite.
+
+Windows implementation and local commits only at developer request. No builds, migrations, tests, service changes or deployment for this story. US03-06 and US03-07 remain unverified. The earlier employee gateway redirect import fix ab9a2bc also needs a confirmed build. No actual cash handover or ledger posting exists yet. The execution result for appointment creation excludes asynchronous invitation delivery. Provider-side recovery effects cannot roll back with PostgreSQL. Reconcile uncertain provider outcomes before repeating an action.
+
+All seven E03 stories have local code. E02 and E03 remain open for the [acceptance checklist](taiga-backlog.md#identity-acceptance-before-e03-closes), including the unresolved registered customer journey, live recovery and session controls, payment proof consumption, restart and browser verification. The default Compose preview still differs from authenticated full mode.
+
+### E03 batch verification on Windows, 23 December 2026
+
+- Both Angular production builds passed. Employee 9 and customer 21 existing tests passed. These tests do not establish browser acceptance of the new screens.
+- Maven reactor verification passed with 22 tests on disposable PostgreSQL after Spotless formatting. All 14 Core tests passed, including branch lifecycle, scope, approval replay, suspension and retention of two OMs. Bootstrap SQL rollback, PostgreSQL restart and reprovisioning passed. A separate dual-profile Core test passed with disposable PostgreSQL and a loopback userinfo stub for activation consumption, session replacement and suspension. This does not verify live employee Keycloak delivery.
+- Local profile selection passed after fixing the full helper. Synthetic Compose service resolution and Keycloak provider packaging passed. Internal userinfo routing changed in 625733a. A fresh customer realm imported after correcting both realm files in 3dfa38c. Full authenticated Compose startup, employee browser activation and real service account delivery remain unverified.
+- 0d36903 grants row-lock access on Customer Service version columns. After the migration the disposable applicant journey passed password, email challenge, authorization and logout against Keycloak, Redis, Mailpit and PostgreSQL. The registered customer journey then failed. The filtered run did not retain the assertion. Keep customer MFA, recovery and payment journey acceptance open. First follow-up in US03-04 is to capture safe stage names in the isolated harness, diagnose the failing customer step and rerun it. The green Maven run preceded this migration. Customer Service was repackaged and the migration exercised by the subsequent integration run.
+- [Identity acceptance before E03 closes](taiga-backlog.md#identity-acceptance-before-e03-closes) assigns outstanding evidence to US03-04 through US03-07. E02 remains open. No push, shared deployment or Taiga closure confirmed.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 

@@ -2,11 +2,11 @@
 
 NexusBank is a multi-branch retail banking simulation built around two Angular portals and a shared Java backend. The project explores how customer actions, employee approvals and financial records interact across a bank. All identities, funds and external payments are simulated.
 
-**Project status** — The navigable portal previews, backend skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. Banking workflows await implementation.
+**Project status** — The navigable portal previews, backend skeletons, Docker Compose setup and Jenkins pipelines are in place. The [functional specification](docs/02-requirements/software-requirements-specification.md) covers 13 requirement groups and 48 requirements. The [non-functional requirements](docs/02-requirements/non-functional-requirements.md) define performance, security, accessibility and testing goals. The 16 module designs are documented. The authenticated employee dashboard supports branch administration, staffing, transfers and [independent approval reviews](docs/04-modules/08-approvals/README.md#employee-review-inbox). Customer banking transactions remain planned.
 
 ## Implementation plan
 
-The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The [identity and access phase](docs/05-delivery/taiga-backlog.md#e02-identity-and-access) starts with an [isolated customer sign-in flow](backend/keycloak/README.md) using Keycloak, Redis and Mailpit. Normal Compose startup still opens the previews. The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
+The portal foundation includes a [Pay preview](docs/frontend-setup.md#pay-preview). The [identity and access phase](docs/05-delivery/taiga-backlog.md#e02-identity-and-access) starts with an [isolated customer sign-in flow](backend/keycloak/README.md) using Keycloak, Redis and Mailpit. The [local launcher](docs/docker-setup.md#authenticated-local-portals) starts both authenticated portals by default. Bare Compose and the explicit minimal profile retain the previews. The [delivery plan](docs/05-delivery/README.md) connects 15 phases to [ten proposed releases](docs/05-delivery/release-milestones.md), from the initial build through the v1.0.0 portfolio demonstration. See the [module index](docs/04-modules/README.md) for requirements, contracts and tests by functional area.
 
 ## Planned banking workflows
 
@@ -72,11 +72,11 @@ docker compose up --build -d
 docker compose ps
 ```
 
-For all local services, run `.\local.ps1 -Profile full -Build` from `infrastructure/` after preparing the local secrets above. This includes Keycloak, Redis and Mailpit. The portals still use preview routing. See [selective startup](docs/docker-setup.md#selective-startup) for ports and smaller selections.
+For all local services, run `.\local.ps1 -Profile full -Build` from `infrastructure/` after preparing the local secrets above. This includes Keycloak, Redis and Mailpit. The full helper selects [authenticated portals and local user setup](docs/docker-setup.md#authenticated-local-portals). Minimal startup retains the previews. See [selective startup](docs/docker-setup.md#selective-startup) for ports and smaller selections.
 
 For a smaller session, start from a stopped local stack and run `.\local.ps1 -Profile payments` from `infrastructure/` to start only the simulator and its database prerequisites. Use `.\local.ps1 -Down` to keep its volume when finished.
 
-For the default stack, open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to explore the portal previews. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
+For the default stack, open the [Customer Portal](http://127.0.0.1:4200/) and [Employee Portal](http://127.0.0.1:4201/) to open the respective Keycloak login pages. The [backend health endpoint](http://127.0.0.1:8080/actuator/health) should report `UP` after startup. Run `docker compose down` to stop the services and retain database data.
 
 See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [frontend](docs/frontend-setup.md) and [backend](docs/backend-setup.md) guides for development outside Docker. The [Jenkins guide](docs/jenkins.md) covers testing, publishing and branch-based deployment.
 
@@ -91,3 +91,7 @@ See the [Docker guide](docs/docker-setup.md) for troubleshooting or the [fronten
 - [Database ownership](docs/03-architecture/decisions/0005-database-ownership.md), [integrity checks](docs/03-architecture/decisions/0008-auditing-indexing-integrity.md) and [migration plan](docs/03-architecture/decisions/0009-migrations-and-initialization.md)
 - [Business rules](docs/02-requirements/business-rules.md) and [authorization matrix](docs/02-requirements/authorization-matrix.md)
 - [Requirements and acceptance scenarios](docs/02-requirements/requirements-traceability.md)
+
+### Local branch administration
+
+On the E03 feature branch, the authenticated Employee Portal includes retail branch setup, manager appointments, lifecycle history, a closure checklist and [employee transfers](docs/04-modules/02-organization-employees/contracts.md#us03-04-employee-transfers). See [local manager setup](docs/docker-setup.md#optional-branch-manager) and [integration boundaries](docs/04-modules/02-organization-employees/contracts.md#us03-02-implementation). Runtime verification is pending.

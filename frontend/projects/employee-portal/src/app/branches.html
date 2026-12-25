@@ -1,0 +1,102 @@
+<section aria-label="Retail branches">
+  <h2>Retail branches</h2>
+  <p role="status">{{ busy() ? 'Updating directory…' : message() }}</p>
+  <fieldset [disabled]="busy()">
+    <nav aria-label="Directory filters">
+      <label>City<input [(ngModel)]="city" maxlength="100" /></label>
+      <label>Status
+        <select [(ngModel)]="status">
+          <option value="">All states</option>
+          @for (state of ['DRAFT', 'ACTIVE', 'SUSPENDED', 'CLOSING', 'CLOSED']; track state) {
+            <option>{{ state }}</option>
+          }
+        </select>
+      </label>
+      <button (click)="load()">Search</button>
+      @if (operations()) { <button (click)="edit()">New branch</button> }
+    </nav>
+    @for (row of rows(); track row.id) {
+      <button class="row" (click)="show(row.id)">
+        <span>{{ row.branch_code }} · {{ row.name }} · {{ row.city }}</span><b>{{ row.status }}</b>
+      </button>
+    } @empty {
+      @if (!busy()) { <p>No matching branches.</p> }
+    }
+    @if (page || rows().length === 20) {
+      <nav aria-label="Directory pages">
+        <button [disabled]="!page" (click)="load(page - 1)">Previous</button>
+        <span>Page {{ page + 1 }}</span>
+        <button [disabled]="rows().length < 20" (click)="load(page + 1)">Next</button>
+      </nav>
+    }
+    @if (editing() && operations()) {
+      <h3>{{ selected() ? 'Edit details' : 'Create draft' }}</h3>
+      <form class="fields" #form="ngForm" (ngSubmit)="save()">
+        <label>Name<input name="name" required maxlength="120" [(ngModel)]="fields.name" /></label>
+        <label>Street address<input name="address" required maxlength="300" [(ngModel)]="fields.address" /></label>
+        <label>City<input name="city" required maxlength="100" [(ngModel)]="fields.city" /></label>
+        <label>State<input name="state" required maxlength="100" [(ngModel)]="fields.state" /></label>
+        <label>Postal code<input name="postal" required pattern="[0-9]{6}" inputmode="numeric" [(ngModel)]="fields.postalCode" /></label>
+        <button [disabled]="form.invalid">Save</button>
+        <button type="button" (click)="editing.set(false)">Cancel</button>
+      </form>
+    }
+    @if (!editing() && selected(); as detail) {
+      @let b = detail.branch;
+      <h3>{{ b.name }} · {{ b.status }}</h3>
+      <p>{{ b.address }}, {{ b.city }}, {{ b.state }} {{ b.postal_code }}</p>
+      <p>IFSC {{ b.ifsc_code }} · Manager {{ b.employee_number || 'Unassigned' }}</p>
+      <details>
+        <summary>Status history</summary>
+        @for (event of detail.history; track $index) {
+          <p>{{ event.changed_at }} · {{ event.new_status }} · {{ event.reason }}</p>
+        }
+      </details>
+      @if (b.status !== 'CLOSED') {
+        <label>Reason for action<input [(ngModel)]="reason" required maxlength="500" /></label>
+      }
+      @if (operations() && b.status !== 'CLOSING' && b.status !== 'CLOSED') {
+        <div class="fields">
+          <button (click)="edit(b)">Edit details</button>
+          <label>Eligible manager
+            <select [(ngModel)]="manager">
+              <option value="">Choose an active manager</option>
+              @for (person of managers(); track person.id) {
+                <option [value]="person.id">{{ person.employee_number }}</option>
+              }
+            </select>
+          </label>
+          <button [disabled]="!manager || !reason.trim()"
+            (click)="act('manager-appointments', { employeeId: manager, expectedAppointment: b.appointment })">
+            {{ b.appointment ? 'Replace manager' : 'Appoint manager' }}
+          </button>
+          @if (b.status === 'ACTIVE') {
+            <button [disabled]="!reason.trim()" (click)="act('status-transitions', { target: 'SUSPENDED' })">Suspend</button>
+          } @else {
+            <button [disabled]="!reason.trim() || !b.appointment" (click)="act('status-transitions', { target: 'ACTIVE' })">Activate</button>
+          }
+        </div>
+      }
+      @if (checklist(); as checks) {
+        <h4>Closure checklist</h4>
+        @for (item of checks.blockers; track item.kind) {
+          <p>{{ item.kind }} · {{ item.remaining }} remaining</p>
+        } @empty { <p>No outstanding responsibilities recorded.</p> }
+        @if (b.appointment) { <p>The manager stays assigned until final closure.</p> }
+        @for (request of checks.requests; track request.id) {
+          <p>{{ request.reason }} · {{ request.decision || 'Awaiting decision' }} {{ request.decision_reason }}</p>
+          @if (!request.decision && operations()) {
+            <p>Review this handover in Approvals.</p>
+          }
+        }
+        @if (!operations() && (b.status === 'ACTIVE' || b.status === 'SUSPENDED') &&
+            (!checks.requests.length || checks.requests[0].decision)) {
+          <button [disabled]="!reason.trim()" (click)="act('closure-requests')">Request closure</button>
+        }
+        @if (operations() && b.status === 'CLOSING') {
+          <button class="danger" [disabled]="!reason.trim() || checks.blockers.length > 0" (click)="act('close')">Close permanently</button>
+        }
+      }
+    }
+  </fieldset>
+</section>

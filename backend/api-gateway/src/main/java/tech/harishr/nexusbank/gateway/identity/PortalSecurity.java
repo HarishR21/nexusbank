@@ -73,9 +73,11 @@ class PortalSecurity {
 							"/auth/login", "/auth/callback", "/oauth2/authorization/" + registration).permitAll()
 					.pathMatchers("customer".equals(registration) ? "/api/v1/transaction-challenges/**" : "/api/v1/me")
 					.authenticated()
+					.pathMatchers("employee".equals(registration) ? "/api/v1/branches/**" : "/api/v1/me").authenticated()
+					.pathMatchers("employee".equals(registration) ? "/api/v1/staff/**" : "/api/v1/me").authenticated()
 					.pathMatchers("/api/v1/me", "/api/v1/me/sessions", "/api/v1/me/sessions/*",
 							"/api/v1/me/login-history", "employee".equals(registration)
-							? "/api/v1/staff-recoveries/*/approve" : "/api/v1/banking-dashboard")
+							? "/api/v1/me" : "/api/v1/banking-dashboard")
 					.authenticated().anyExchange().denyAll())
 					.exceptionHandling(e -> e.authenticationEntryPoint((exchange, failure) -> {
 						exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);

@@ -13,20 +13,60 @@ import org.springframework.web.client.RestClient;
 
 @Service
 @Profile({"staff-admin", "employee"})
-class StaffInvitations {
+public class StaffInvitations {
 	private final JdbcClient db;
 	private final RestClient admin;
 	private final String issuer;
 
+	StaffInvitations(JdbcClient db, String issuer, String token) {
+		this(db, issuer, token, issuer, "");
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
 	StaffInvitations(JdbcClient db, @Value("${EMPLOYEE_ISSUER}") String issuer,
-			@Value("${STAFF_ADMIN_TOKEN:}") String token) {
+			@Value("${STAFF_ADMIN_TOKEN:}") String token, @Value("${STAFF_INTERNAL_ISSUER:${EMPLOYEE_ISSUER}}") String internal,
+			@Value("${STAFF_CLIENT_SECRET:}") String secret) {
 		this.db = db;
 		this.issuer = issuer;
 		if (!issuer.endsWith("/realms/employees")) {
 			throw new IllegalArgumentException("Expected staff realm");
 		}
-		this.admin = RestClient.builder().baseUrl(issuer.replace("/realms/employees", "/admin/realms/employees"))
-				.defaultHeaders(h -> h.setBearerAuth(token)).build();
+		this.admin = RestClient.builder().baseUrl(internal.replace("/realms/employees", "/admin/realms/employees"))
+				.defaultRequest(r -> r.headers(h -> h.setBearerAuth(secret.isBlank() ? token : serviceToken(internal, secret))))
+				.build();
+	}
+
+	record Token(String access_token) {}
+
+	private String serviceToken(String internal, String secret) {
+		var form = new org.springframework.util.LinkedMultiValueMap<String,String>();
+		form.add("grant_type", "client_credentials");
+		form.add("client_id", "staff-provisioner");
+		form.add("client_secret", secret);
+		return RestClient.create().post().uri(internal + "/protocol/openid-connect/token")
+				.body(form).retrieve().body(Token.class).access_token();
+	}
+
+	record Remote(UUID id, String username, String email, boolean enabled, boolean emailVerified,
+			List<String> requiredActions) {}
+
+	private String provision(String number, String email, boolean reconcile) {
+		var actions = List.of("VERIFY_EMAIL", "UPDATE_PASSWORD", "CONFIGURE_TOTP");
+		if (reconcile) {
+			var existing = admin.get().uri("/users?username={name}&exact=true&briefRepresentation=false", number)
+					.retrieve().body(Remote[].class);
+			if (existing.length > 0) {
+				var user = existing[0];
+				if (existing.length != 1 || !number.equalsIgnoreCase(user.username()) || !email.equals(user.email())
+						|| !user.enabled() || user.emailVerified() || !user.requiredActions().containsAll(actions)) {
+					throw new IllegalStateException("Staff account requires operator reconciliation");
+				}
+				return user.id().toString();
+			}
+		}
+		var location = admin.post().uri("/users").body(Map.of("username", number, "email", email, "enabled", true,
+				"emailVerified", false, "requiredActions", actions)).retrieve().toBodilessEntity().getHeaders().getLocation();
+		return UUID.fromString(location.getPath().substring(location.getPath().lastIndexOf('/') + 1)).toString();
 	}
 
 	@Transactional
@@ -62,11 +102,7 @@ class StaffInvitations {
 			// A superseded action link must never configure the replacement subject.
 			admin.delete().uri("/users/{id}", row.get("identity_subject")).retrieve().toBodilessEntity();
 		}
-		var location = admin.post().uri("/users").body(Map.of("username", staff.get("employee_number"),
-				"email", staff.get("email"), "enabled", true, "emailVerified", false,
-				"requiredActions", List.of("VERIFY_EMAIL", "UPDATE_PASSWORD", "CONFIGURE_TOTP")))
-				.retrieve().toBodilessEntity().getHeaders().getLocation();
-		String subject = UUID.fromString(location.getPath().substring(location.getPath().lastIndexOf('/') + 1)).toString();
+		String subject = provision((String) staff.get("employee_number"), (String) staff.get("email"), approval.equals(request));
 		db.sql("""
 				INSERT INTO organization.employee_identities(id, employee_id, identity_issuer, identity_subject, activation_status)
 				VALUES (?,?,?,?,'INVITATION_PENDING') ON CONFLICT (employee_id) DO UPDATE

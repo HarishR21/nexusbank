@@ -161,6 +161,10 @@ services:
       - |
         : "$${CUSTOMER_CLIENT_SECRET:?Run set-service-passwords.ps1 -Path .env first}"
         : "$${EMPLOYEE_CLIENT_SECRET:?Run set-service-passwords.ps1 -Path .env first}"
+        # Keycloak treats empty bootstrap variables as supplied on subsequent starts.
+        if [[ -z "$${KC_BOOTSTRAP_ADMIN_PASSWORD:-}" ]]; then
+          unset KC_BOOTSTRAP_ADMIN_USERNAME KC_BOOTSTRAP_ADMIN_PASSWORD
+        fi
         exec /opt/keycloak/bin/kc.sh start-dev --features=recovery-codes --import-realm
     environment:
       KC_DB: postgres

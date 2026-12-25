@@ -30,11 +30,6 @@ class CustomerPortal {
 		this.clients = clients;
 	}
 
-	@GetMapping("/")
-	ResponseEntity<Void> landing() {
-		return ResponseEntity.status(302).location(URI.create("/access")).build();
-	}
-
 	@GetMapping(value = "/access", produces = MediaType.TEXT_HTML_VALUE)
 	Mono<Resource> page(ServerWebExchange exchange,
 			@Value("${CUSTOMER_STATIC:file:./public/}index.html") Resource index) {
@@ -42,7 +37,7 @@ class CustomerPortal {
 		return csrf.thenReturn(index);
 	}
 
-	@GetMapping("/auth/login")
+	@GetMapping({"/", "/auth/login"})
 	ResponseEntity<Void> login() {
 		return ResponseEntity.status(302).location(URI.create("/oauth2/authorization/customer")).build();
 	}

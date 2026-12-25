@@ -34,6 +34,7 @@ public final class SecurityEvents implements EventListenerProviderFactory {
             public void onEvent(Event event) {
                 switch (event.getType()) {
                     case LOGIN, LOGIN_ERROR, LOGOUT, LOGOUT_ERROR, UPDATE_PASSWORD, UPDATE_PASSWORD_ERROR,
+                            UPDATE_TOTP, REMOVE_TOTP,
                             UPDATE_CREDENTIAL, UPDATE_CREDENTIAL_ERROR, REMOVE_CREDENTIAL, REMOVE_CREDENTIAL_ERROR,
                             SEND_RESET_PASSWORD, SEND_RESET_PASSWORD_ERROR, RESET_PASSWORD, RESET_PASSWORD_ERROR,
                             USER_DISABLED_BY_TEMPORARY_LOCKOUT, USER_DISABLED_BY_PERMANENT_LOCKOUT -> {}
@@ -63,8 +64,22 @@ public final class SecurityEvents implements EventListenerProviderFactory {
                     notifyUser(session, realm, user, "Your password changed. Previous sessions have ended.");
                 } else if (event.getType() == EventType.USER_DISABLED_BY_TEMPORARY_LOCKOUT) {
                     notifyUser(session, realm, user, "Repeated failed attempts temporarily locked your sign-in.");
-                } else if (event.getType() == EventType.LOGIN && newSource(event)) {
-                    notifyUser(session, realm, user, "Your account was accessed from a new network address.");
+                } else if (event.getType() == EventType.LOGIN) {
+                    if ("employees".equals(realm.getName()) && event.getSessionId() != null
+                            && session.sessions().getUserSessionsStream(realm, user)
+                            .anyMatch(previous -> !previous.getId().equals(event.getSessionId()))) {
+                        notifyUser(session, realm, user, "A new staff sign-in replaces your previous portal session.");
+                    }
+                    if (newSource(event)) {
+                        notifyUser(session, realm, user, "Your account was accessed from a new network address.");
+                    }
+                } else if (event.getType() == EventType.UPDATE_TOTP || event.getType() == EventType.REMOVE_TOTP
+                        || event.getType() == EventType.UPDATE_CREDENTIAL || event.getType() == EventType.REMOVE_CREDENTIAL) {
+                    String key = "nexus.factor." + user.getId();
+                    if (session.getAttribute(key) == null) {
+                        session.setAttribute(key, Boolean.TRUE);
+                        notifyUser(session, realm, user, "Your sign-in credentials or recovery options changed.");
+                    }
                 }
             }
         };

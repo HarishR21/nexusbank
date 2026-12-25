@@ -1,0 +1,102 @@
+<h2>Approvals</h2>
+<nav aria-label="Approval queues">
+  @for (name of queues; track name) {
+    <button [disabled]="busy()" [attr.aria-pressed]="queue() === name" (click)="load(name, 0)">{{ name }}</button>
+  }
+  <button [disabled]="busy()" (click)="load()">Refresh</button>
+</nav>
+<p role="status">{{ busy() ? 'Loading approvals…' : message() }}</p>
+@for (row of rows(); track row.id) {
+  <p>
+    <button [disabled]="busy()" (click)="inspect(row.id)">Inspect {{ row.kind }}</button>
+    {{ row.evidence }} · {{ row.status }} {{ row.execution }} · Due {{ row.deadline | date:'medium' }}
+    @if (row.escalated) { · Escalated } @else if (row.reminded) { · Reminder }
+    @if (row.live) { · {{ row.owner || 'Unclaimed' }} }
+  </p>
+} @empty { @if (!busy() && !message()) { <p>No requests in this queue.</p> } }
+@if (page() || rows().length === 20) {
+  <button [disabled]="busy() || !page()" (click)="load(queue(), page()-1)">Previous</button>
+  Page {{ page()+1 }}
+  <button [disabled]="busy() || rows().length < 20" (click)="load(queue(), page()+1)">Next</button>
+}
+@if (detail(); as data) {
+  @let item = data.item;
+  <article>
+    <h3>{{ item.kind }} · Revision {{ item.revision }}</h3>
+    <p>{{ item.reference }} · Submitted by {{ item.submitted_by }} on {{ item.submitted | date:'medium' }}</p>
+    <p>{{ item.evidence }}</p>
+    <p>{{ item.status }} {{ item.execution }} {{ item.failure }} · Deadline {{ item.deadline | date:'medium' }}</p>
+    @if (item.live) { <p>Current review · {{ item.role }} · {{ item.owner || 'Unclaimed' }}</p> }
+    @else if (item.task) { <p>Deadline passed. Decisions are disabled.</p> }
+    <div #diagram class="diagram" aria-hidden="true" [hidden]="unavailable()"></div>
+    @if (unavailable()) { <p>Diagram unavailable. See the timeline below.</p> }
+    @else { <p>Green approved · Amber current · Red rejected · Grey inactive</p> }
+    <h4>Decision timeline</h4>
+    <ol>
+      @for (event of data.events; track $index) {
+        <li>{{ event.recorded | date:'medium' }} · {{ event.actor }} · {{ event.action }} {{ event.recipient }} {{ event.reason }}</li>
+      } @empty { <li>Awaiting the first claim.</li> }
+    </ol>
+    @if (item.execution) {
+      <h4>Execution history</h4>
+      @if (item.execution === 'AWAITING_CONFIRMATION') {
+        <p>Complete the branch closure checklist in Branches to confirm closure.</p>
+      } @else if (item.execution === 'RECONCILIATION') {
+        <p>Operations must verify the original outcome before any further action.</p>
+      }
+      <ol>
+        @for (attempt of data.attempts; track attempt.attempt) {
+          <li>{{ attempt.recorded | date:'medium' }} · {{ attempt.actor || 'System' }} ·
+            {{ attempt.outcome }} {{ attempt.failure }} {{ attempt.reason }}</li>
+        }
+      </ol>
+      @if (item.retryable && operations()) {
+        <p>Resolve the blocker first. The retry uses the original employee, assignment and destination.</p>
+        <label>Reason for retry<textarea #retryNote maxlength="500" (input)="0"></textarea></label>
+        <button [disabled]="busy() || !retryNote.value.trim()" (click)="retry(item,retryNote.value)">Recheck and retry transfer</button>
+      }
+    }
+    @if (item.previous_id && (item.mine || operations())) {
+      <button [disabled]="busy()" (click)="inspect(item.previous_id)">Inspect previous revision</button>
+    }
+    @if (item.editable) {
+      <h4>Revise request</h4>
+      <p>Submitting changes restarts approval. The original deadline still applies.</p>
+      @let transfer = item.kind === 'DESTINATION' || item.kind === 'OPERATIONS';
+      <label>{{ item.kind === 'APPOINTMENT' ? 'Corrected designation' : item.kind === 'OVERRIDE' ? 'Revised justification' : 'Revised reason' }}
+        <textarea #change (input)="0" [maxLength]="item.kind === 'APPOINTMENT' ? 100 : 500"></textarea>
+      </label>
+      <label [hidden]="!transfer">New destination branch code (leave blank to keep current)
+        <input #destination inputmode="numeric" maxlength="4" (input)="0" />
+      </label>
+      <button [disabled]="busy() || !change.value.trim() || (!!destination.value && destination.value.length !== 4)"
+        (click)="act(item,'REVISE',change.value,destination.value)">Resubmit for review</button>
+      <label>Reason for cancellation<textarea #withdraw (input)="0" maxlength="500"></textarea></label>
+      <button [disabled]="busy() || !withdraw.value.trim()" (click)="act(item,'CANCEL',withdraw.value)">Cancel request</button>
+    }
+    @if (item.eligible && item.live) {
+      @if (!item.owner) {
+        <button [disabled]="busy()" (click)="act(item,'CLAIM')">Claim review</button>
+      } @else {
+        <label>Reason or notes<textarea (input)="0" #note maxlength="500"></textarea></label>
+        @if (employee() === item.owner) {
+          @if (item.kind === 'RECOVERY') { <p>Approval ends existing sessions and requires fresh authenticator setup.</p> }
+          <button [disabled]="busy() || (item.kind === 'CLOSURE' && !note.value.trim())"
+            (click)="act(item,'APPROVE',note.value)">Approve</button>
+          <button [disabled]="busy() || !note.value.trim()" (click)="act(item,'REJECT',note.value)">Reject with reason</button>
+          @if (item.kind !== 'RECOVERY') {
+            <button [disabled]="busy() || !note.value.trim()" (click)="act(item,'RETURN',note.value)">Return for correction</button>
+          }
+          @if (!item.escalated) {
+            <button [disabled]="busy() || !note.value.trim()" (click)="act(item,'ESCALATE',note.value)">Escalate to Operations</button>
+          }
+        }
+        @if (operations()) {
+          <label>New reviewer employee ID<input (input)="0" #recipient /></label>
+          <button [disabled]="busy() || !note.value.trim() || !recipient.value.trim()"
+            (click)="act(item,'REASSIGN',note.value,recipient.value)">Reassign with reason</button>
+        }
+      }
+    }
+  </article>
+}

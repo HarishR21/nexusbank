@@ -2,8 +2,8 @@
 [CmdletBinding(DefaultParameterSetName='Profiles')]
 param(
     [Parameter(ParameterSetName='Profiles')]
-    [ValidateSet('minimal','infra','banking','payments','communications','frontend','identity','full')]
-    [string[]]$Profile = @('minimal'),
+    [ValidateSet('minimal','infra','banking','payments','communications','frontend','identity','portals','full')]
+    [string[]]$Profile = @('portals'),
 
     [Parameter(Mandatory, ParameterSetName='Services')]
     [ValidateSet('postgres','backend','customer-service','api-gateway','payment-simulator','notification-service','frontend','keycloak','redis','mailpit')]
@@ -42,6 +42,9 @@ function Invoke-LocalCompose {
     if ($LASTEXITCODE) { throw "Compose $($args[0]) failed for $project" }
 }
 
+if ($Down -or ($PSCmdlet.ParameterSetName -eq 'Profiles' -and ($Profile -contains 'full' -or $Profile -contains 'portals'))) {
+    $compose += @('-f',"$PSScriptRoot/compose.override.yml")
+}
 if ($Down) {
     Invoke-LocalCompose down
     return
@@ -55,14 +58,16 @@ $groups = @{
     communications = @('notification-service')
     frontend = @('frontend')
     identity = @('keycloak')
-    full = @('frontend','customer-service','api-gateway','payment-simulator','notification-service','keycloak')
+    portals = @('frontend','customer-service','api-gateway','employee-gateway','keycloak')
+    full = @('frontend','customer-service','api-gateway','employee-gateway','payment-simulator','notification-service','keycloak')
 }
 $waitOptions = @('-d','--wait','--wait-timeout','180')
 if (!$IdeService) {
+    $selected = $Service
     if (!$Service) {
-        $Service = $Profile | ForEach-Object { $groups[$_] } | Select-Object -Unique
+        $selected = $Profile | ForEach-Object { $groups[$_] } | Select-Object -Unique
     }
-    $targets = @($Service | ForEach-Object { $_.ToLowerInvariant() })
+    $targets = @($selected | ForEach-Object { $_.ToLowerInvariant() })
     if ($targets -contains 'keycloak') { $waitOptions[-1] = '600' }
     if ($Build) { $waitOptions += '--build' }
     Write-Host "Starting $project containers and their dependencies: $targets"

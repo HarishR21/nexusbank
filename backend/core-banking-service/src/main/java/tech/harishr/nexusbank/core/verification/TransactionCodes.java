@@ -18,7 +18,7 @@ import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisException;
 
 @Component
-@Profile("identity & !employee")
+@Profile("identity")
 class TransactionCodes {
 	private static final String ISSUE = """
 			local now = tonumber(redis.call('TIME')[1])

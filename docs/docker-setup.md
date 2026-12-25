@@ -35,8 +35,8 @@ Run all remaining commands from `infrastructure/`.
 ```powershell
 .\set-service-passwords.ps1 -Path .env
 docker compose config --quiet
-docker compose up --build -d
-docker compose ps
+# For a fresh realm follow the authenticated local setup below first.
+.\local.ps1 -Build
 ```
 
 The first build can take several minutes. PostgreSQL should become healthy before the backend starts. Allow Spring Boot a few more seconds to finish startup.
@@ -47,6 +47,7 @@ From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the lo
 
 | Command | What starts on a stopped stack |
 |---|---|
+| `.\local.ps1 -Build` | Default authenticated portals, Core, Customer Service, both gateways and identity dependencies |
 | `.\local.ps1 -Profile infra` | PostgreSQL alone |
 | `.\local.ps1 -Profile minimal -Build` | Rebuild Core and both portals, then start them with PostgreSQL and provisioning |
 | `.\local.ps1 -Profile frontend` | Same selection as minimal because Nginx depends on Core |
@@ -58,7 +59,7 @@ From `infrastructure/`, use [local.ps1](../infrastructure/local.ps1) with the lo
 | `.\local.ps1 -Profile full -Build` | All five Java applications, both portals and the identity stack |
 | `.\local.ps1 -Down` | Remove this local project's containers and network, retaining the volume |
 
-Before the first full or identity run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The portals still use preview routing. Use the isolated test above for authenticated sign-in.
+Before the first local run, use `.\set-service-passwords.ps1 -Path .env` to fill missing values including CUSTOMER_CLIENT_SECRET. Keep the secret with the local PostgreSQL volume. Keycloak imports the realm on first startup and skips existing realms. The provider builds inside Docker. Keycloak uses http://127.0.0.1:8090 and Mailpit uses http://127.0.0.1:8025 by default. Redis stays on the Compose network. The full helper selects [authenticated portals](#authenticated-local-portals). The default local helper starts authenticated portals. Explicit minimal retains preview routing.
 
 The helper passes explicit service targets. Raw Compose profiles are additive. For example, `docker compose --profile payments up -d` includes the default stack, while `.\local.ps1 -Profile payments` requests only the simulator and its dependencies. Raw Compose supports banking, payments, communications, identity and full. Use `-Build` to rebuild selected applications after source changes.
 
@@ -145,3 +146,81 @@ docker compose up -d
 - If a port is busy, stop the local process using 4200, 4201 or 8080 and retry startup.
 - If the backend stays unavailable, inspect `docker compose logs --tail 100 backend postgres`. PostgreSQL initializes credentials only on an empty volume. Changing `.env` alone cannot change the existing administrator password. Restore the original settings or update the database role and configuration together.
 - The named volume `postgres_data` survives shutdown. **Running `docker compose down -v` deletes the database volume and its data.** Only use it for a deliberate reset of disposable local data.
+
+
+## Authenticated local portals
+
+Use `.\local.ps1 -Build` for the authenticated local application on an existing installation. Bare `docker compose up --build -d` also loads the authenticated override. Only use `.\local.ps1 -Profile minimal` for the preview. For new installations follow the bootstrap procedure below. Open the customer portal at http://127.0.0.1:4200/ and the staff portal at http://127.0.0.1:4201/. Use the configured ports if customized.
+
+### Existing local realm upgrade
+
+Keycloak skips existing realms on import. Rebuild the provider before enabling the new password policy. In an operator session with the original local administrator environment already available, run `node .\bootstrap-local.mjs --sync-policies` to align both realms' OTP settings and enable offline password screening. This explicit command exits before account provisioning. It refuses to overwrite a custom password policy. It preserves users and does not rotate passwords. Remove the administrator environment after use. See the [verification guide](05-delivery/portal-verification.md).
+
+Run from infrastructure in Windows PowerShell with Node installed. The default and full profiles layer [compose.override.yml](../infrastructure/compose.override.yml) over local Compose. Nginx serves Angular assets and routes login, callbacks, access and API calls to two Gateway processes with distinct cookies and Redis namespaces. Both processes share the frontend network namespace so the loopback issuer resolves through Nginx inside Docker. Core validates customer payment requests separately from staff requests. Plain Compose loads this override automatically. Jenkins uses a separate deployment file. Stop a running preview with `.\local.ps1 -Down` before switching modes. This retains volumes.
+
+For a **fresh local Keycloak database**, choose a private local administrator password at the prompt below. Keycloak creates the temporary master administrator local-bootstrap on first initialization. Keep the password in a password manager. On an existing volume use the existing master administrator and set `$env:LOCAL_BOOTSTRAP_USERNAME` to its username first. Startup skips existing realms. A missing administrator or stale realm needs operator reconciliation before setup. Never erase an existing volume to retry.
+
+After preparing the local service passwords as described above, run the following in the same PowerShell session. The first command prompts without echo. The full build starts both portals and their dependencies. The Node command explicitly provisions synthetic accounts via the local Keycloak Admin API and the two service migrator roles.
+
+```powershell
+$env:LOCAL_BOOTSTRAP_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Local Keycloak administrator password' -AsSecureString)).Password
+try {
+    .\local.ps1 -Profile full -Build
+    node .\bootstrap-local.mjs
+    if ($LASTEXITCODE) { throw 'Local bootstrap failed' }
+} finally {
+    Remove-Item Env:LOCAL_BOOTSTRAP_PASSWORD -ErrorAction SilentlyContinue
+}
+```
+
+Use only a private local machine. The bootstrap password is visible to local Docker administrators through container configuration. On subsequent starts omit the password and recreate the Keycloak container through the full helper to clear that environment setting. Keep the issuer port stable. The internal proxy reserves the Keycloak port in the frontend namespace, so avoid 4200, 4201, 8180 and 8181 for that port.
+
+1. Open [Mailpit](http://127.0.0.1:8025) and complete each activation in its own browser profile. Choose distinct passwords of at least 15 characters. Enroll a separate authenticator for each manager.
+2. Sign in at the [employee portal](http://127.0.0.1:4201/) with `om1@example.invalid` and `om2@example.invalid` separately. Complete TOTP and the first sign-in within 24 hours. Expect different employee numbers, head office and Operations Manager permissions. Branch screens follow in US03-02.
+3. Sign in at the [customer portal](http://127.0.0.1:4200/) with `customer@example.invalid` and the emailed code. Confirm the customer has no staff actions. Use 127.0.0.1 throughout for OIDC redirects.
+4. Repeat the Node command with the local administrator environment restored. Existing subjects must retain employee numbers, enrollment and status. No additional appointments or activation messages should appear. Use `--resend` only for undelivered, unverified invitations inside the original 24-hour window. It does not extend the Core deadline.
+
+The [Core migration](../backend/core-banking-service/src/main/resources/db/migration/organization/V007__initial_managers.sql) installs an operator-only function. The explicit invocation binds two trusted employee subjects atomically. A first successful staff login consumes the invitation. The customer fixture runs independently in Customer Service. Neither application startup nor the migration creates sample users.
+
+If interrupted between creating Keycloak users and binding them, review their realm, email and UUID in the local admin console. For a verified orphan only, set the corresponding session environment variable `LOCAL_RESUME_SUBJECT_1`, `LOCAL_RESUME_SUBJECT_2` or `LOCAL_RESUME_SUBJECT_3` (customer) to that UUID for the retry and clear it afterward. A recorded binding always takes precedence. Mismatched or expired accounts need operator review. Do not replace existing subjects.
+
+For later verification, [bootstrapManagers.sql](../infrastructure/tests/bootstrapManagers.sql) runs as core_migrator against an empty disposable migrated Core database and rolls back. Check simultaneous invocations separately, then exercise both portals, cross-realm denial and volume reuse. These checks are pending.
+
+### Optional Branch Manager
+
+For US03-02 use `node .\bootstrap-local.mjs --manager` in place of the default Node command above with the local administrator environment set. The extra synthetic identity is `bm@example.invalid` (recovery slot 4). It has a fixed local fixture appointment reference, no branch and no production privileges. This fixture is separate from the future staff approval workflow. Repeating it preserves the current assignment.
+
+Activate through Mailpit, enroll TOTP and sign in once as the BM. In a separate browser profile, sign in as an OM. Create a retail branch with a six-digit postal code, select the active BM by employee number, provide a reason and appoint them. Activate the branch. Sign in again as the BM after appointment because changing an assignment invalidates previous access. Use the BM dashboard to request closure and the OM dashboard to decide and review handover. Keep examples synthetic. These browser steps await verification.
+
+### Staff invitations in the local environment
+
+For US03-03 the full helper can pass a dedicated `STAFF_CLIENT_SECRET` to Core. Set it in the current PowerShell session before running the [full setup](#authenticated-local-portals). Use a new, privately stored random value of at least 32 characters, separate from both portal secrets. Reuse that same value when recreating the backend. The prompt below reads it without echo.
+
+```powershell
+$env:STAFF_CLIENT_SECRET = [Net.NetworkCredential]::new('', (Read-Host 'Local staff provisioner secret' -AsSecureString)).Password
+```
+
+With the local administrator environment set as above, run `node .\bootstrap-local.mjs --manager --staff` in place of the default Node command. This explicit local setup creates a confidential service account in the employees realm with the realm-management manage-users role. It disables browser and password grants for that client. The helper stops on a conflicting existing client. It never rotates the secret. Clear both process variables after setup. The service account can manage realm users and must stay private. Use only disposable synthetic identities and the local developer environment. The frontend receives neither credential.
+
+1. Sign in as an appointed BM at an active or draft branch. Choose **Staff appointments**, then **New appointment**. Submit a BO or TELLER with a unique example.invalid email.
+2. In a separate browser profile sign in as an OM, open **Approvals**, inspect the pending appointment and choose **Claim review**. Approve it or reject with a reason. Refresh the staff directory to see the result. An approval creates one employee and assignment, then triggers delivery. An approved record without an identity offers **Retry invitation**. Reconcile unexpected or already activated Keycloak accounts manually.
+3. Use Mailpit to complete email verification, password setup and authenticator enrollment within 24 hours. Sign in on the employee portal. Refresh staff as the OM to check activation. A BM from another branch should see neither this request nor the new employee.
+4. Try a reasoned suspension and verify the previous session cannot perform another operation. Reinstate with a fresh login. Use only disposable staff to check resignation and termination. Neither is reversible through this workflow.
+
+### Restart with a saved local staff secret
+
+For the Windows setup that already has a DPAPI-encrypted `local-setup.clixml` and an initialized administrator, use the same Windows account and machine. From infrastructure, the following restores only the staff client secret for the full startup command. It keeps existing volumes and skips administrator creation. Do not copy the file into the repo.
+
+```powershell
+$setup = Import-Clixml -LiteralPath "$env:LOCALAPPDATA\NexusBank\local-setup.clixml"
+$previous = $env:STAFF_CLIENT_SECRET
+try {
+    $env:STAFF_CLIENT_SECRET = [Net.NetworkCredential]::new('', $setup.Staff).Password
+    .\local.ps1 -Profile full
+} finally {
+    $env:STAFF_CLIENT_SECRET = $previous
+    Remove-Variable setup
+}
+```
+
+Activate each synthetic account from Mailpit in a separate browser profile. Complete the first employee sign-in within 24 hours. Use the employee portal to appoint the activated BM, then sign in again as that BM to pick up branch access.

@@ -13,14 +13,12 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @Profile("employee")
-class StaffAccess extends PortalSessions {
+public class StaffAccess extends PortalSessions {
 	private final JdbcClient db;
 	private final StaffInvitations invitations;
 
@@ -30,11 +28,18 @@ class StaffAccess extends PortalSessions {
 		this.invitations = invitations;
 	}
 
-	record Access(UUID id, String employeeNumber, String role, UUID branchId) {
+	public record Access(UUID id, String employeeNumber, String role, UUID branchId) {
 		@com.fasterxml.jackson.annotation.JsonProperty("permittedActions")
 		public List<String> permittedActions() {
 			return switch (role) {
-				case "BM", "OM" -> List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS");
+				case "OM" -> {
+					if (branchId != null) {
+						throw denied();
+					}
+					yield List.of("VIEW_STAFF_DASHBOARD", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS",
+							"MANAGE_BRANCHES", "MANAGE_STAFF", "APPROVE_BRANCH_REQUESTS");
+				}
+				case "BM" -> List.of("VIEW_STAFF_DASHBOARD", "REQUEST_BRANCH_CLOSURE", "REQUEST_STAFF", "APPROVE_STAFF_RECOVERY", "MANAGE_OWN_SESSIONS");
 				case "BO", "TELLER", "AUDITOR", "RISK_ANALYST" -> List.of("VIEW_STAFF_DASHBOARD", "MANAGE_OWN_SESSIONS");
 				default -> throw denied();
 			};
@@ -112,8 +117,6 @@ class StaffAccess extends PortalSessions {
 		return actor;
 	}
 
-	@PostMapping("/internal/v1/staff-recoveries/{id}/approve")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Transactional
 	public void approve(@PathVariable UUID id, @AuthenticationPrincipal Jwt token) {
 		var manager = resolve(token);

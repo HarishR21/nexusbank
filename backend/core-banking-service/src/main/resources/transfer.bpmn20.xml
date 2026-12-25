@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+ xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="urn:nexusbank:approval">
+ <process id="transfer" isExecutable="true">
+  <startEvent id="start"/>
+  <userTask id="reviewTask" name="Independent review"/>
+  <exclusiveGateway id="route" default="f4"/>
+  <userTask id="operations" name="Operations review"/>
+  <endEvent id="end"/>
+  <sequenceFlow id="f0" sourceRef="start" targetRef="reviewTask"/>
+  <sequenceFlow id="f1" sourceRef="reviewTask" targetRef="route"/>
+  <sequenceFlow id="f2" sourceRef="route" targetRef="operations"><conditionExpression xsi:type="tFormalExpression">${advance}</conditionExpression></sequenceFlow>
+  <sequenceFlow id="f3" sourceRef="operations" targetRef="end"/>
+  <sequenceFlow id="f4" sourceRef="route" targetRef="end"/>
+ </process>
+ <bpmndi:BPMNDiagram id="diagram">
+  <bpmndi:BPMNPlane id="plane" bpmnElement="transfer">
+   <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="30" y="72" width="36" height="36"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="reviewTask_di" bpmnElement="reviewTask"><dc:Bounds x="110" y="50" width="120" height="80"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="route_di" bpmnElement="route"><dc:Bounds x="280" y="65" width="50" height="50"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="operations_di" bpmnElement="operations"><dc:Bounds x="380" y="50" width="120" height="80"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="550" y="72" width="36" height="36"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNEdge id="line0" bpmnElement="f0"><di:waypoint x="66" y="90"/><di:waypoint x="110" y="90"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="line1" bpmnElement="f1"><di:waypoint x="230" y="90"/><di:waypoint x="280" y="90"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="line2" bpmnElement="f2"><di:waypoint x="330" y="90"/><di:waypoint x="380" y="90"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="line3" bpmnElement="f3"><di:waypoint x="500" y="90"/><di:waypoint x="550" y="90"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="line4" bpmnElement="f4"><di:waypoint x="305" y="115"/><di:waypoint x="305" y="174"/><di:waypoint x="568" y="174"/><di:waypoint x="568" y="108"/></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane>
+ </bpmndi:BPMNDiagram>
+</definitions>
