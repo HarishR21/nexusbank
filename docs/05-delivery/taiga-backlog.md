@@ -210,6 +210,16 @@ As a customer, I want a transaction-specific OTP so a code cannot approve change
 
 Set up branches, staff and independent decisions with a visible approval history.
 
+**E02 integration and verification during E03.** Carry the [identity acceptance criteria](../04-modules/01-identity-access/README.md#fr-iam-01) through the existing stories. Keep each E02 criterion open until its evidence is recorded in [implementation status](implementation-status.md).
+
+| When | Work included |
+| --- | --- |
+| US03-01 bootstrap | Connect both authenticated portals to normal local Compose startup. Provide repeatable, local-only synthetic customer and employee setup. Document how to sign in and verify separate access. |
+| US03-02 through US03-04 | Connect approved appointments to invitations and verified recovery to independent decisions. Verify branch scope, employee session replacement and invalidation after transfers, manager changes and deactivation. |
+| Before E03 closes | Complete outstanding MFA and session notifications, password screening and provider revocation checks. Exercise customer and employee browser journeys, including recovery, lockout and cross-tab logout. Verify payment OTP expiry, changed instructions and concurrent reuse with synthetic pending instructions. Run backend, frontend and integration suites and publish a manual verification guide with results and remaining gaps. |
+
+Use synthetic instructions until payment execution is delivered. Keep the existing story and task numbering.
+
 [Phase reference](../04-modules/08-approvals/design.md) · v0.2.0
 
 ### US03-01 Bootstrap banking administration

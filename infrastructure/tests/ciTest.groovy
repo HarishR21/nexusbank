@@ -6,6 +6,7 @@ for (def target in ['dev', 'prod']) {
 
 def ci = shell.parse(new File('infrastructure/ci.groovy'))
 def commands = []
+def preparation = []
 def batches = []
 def ids = [:]
 def names = ci.applicationNames()
@@ -25,7 +26,7 @@ ci.binding.variables.putAll([
     dir: { path, run -> run() },
     withCredentials: { creds, run -> run() },
     withEnv: { vars, run -> run() },
-    powershell: { command -> },
+    powershell: { command -> preparation << command },
     deleteDir: { -> },
     echo: { message -> },
     error: { message -> throw new IllegalStateException(message) },
@@ -39,6 +40,20 @@ ci.binding.variables.putAll([
 ])
 
 names.eachWithIndex { name, i -> ids[ci.imageRef(name)] = 'sha256:' + i.toString() * 64 }
+ci.scanDependencies()
+assert preparation == ['& ../infrastructure/prepare-trivy-maven.ps1 -Archive maven.zip']
+def fs = commands.first()
+assert fs.contains('unzip -q /scan/.dependency-scan/maven.zip -d /root/.m2/repository && exec trivy fs ')
+assert fs.contains('--severity HIGH,CRITICAL --exit-code 0 --offline-scan --parallel 2 --timeout 30m')
+assert !fs.contains('%USERPROFILE%')
+assert fs.contains('--skip-dirs .dependency-scan ')
+new File('backend').eachFileRecurse { file ->
+    if (file.name == 'pom.xml' && !file.path.tokenize('/\\').contains('target')) {
+        def module = file.parent.replace('\\', '/')
+        assert fs.contains("--skip-dirs ${module}/target ")
+    }
+}
+commands.clear()
 ci.buildImages()
 assert batches == [2, 2, 2]
 assert commands.count { it.contains('--target verified') } == modules.size()

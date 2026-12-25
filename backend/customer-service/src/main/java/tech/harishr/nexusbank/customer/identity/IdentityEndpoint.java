@@ -65,13 +65,34 @@ class IdentityEndpoint extends PortalSessions {
 						throw denied();
 					}
 					return switch (row.getString("status")) {
-						case "ACTIVE" -> new Access("CUSTOMER", access, List.of("VIEW_BANKING_DASHBOARD"), "BANKING");
+						case "ACTIVE" -> new Access("CUSTOMER", access,
+								List.of("VIEW_BANKING_DASHBOARD", "VERIFY_TRANSACTION"), "BANKING");
 						case "RESTRICTED" -> new Access("CUSTOMER", access, List.of(), "RESTRICTED");
 						default -> throw denied();
 					};
 				}).optional().orElseThrow(IdentityEndpoint::denied);
 		admit(token);
 		return result;
+	}
+
+	record PaymentOwner(java.util.UUID customerId, String email) {}
+
+	@GetMapping("/internal/v1/identity/payment-owner")
+	@Transactional
+	public PaymentOwner paymentOwner(@AuthenticationPrincipal Jwt token) {
+		var access = resolve(token);
+		String email = token.getClaimAsString("email");
+		if (!access.permittedActions().contains("VERIFY_TRANSACTION") || email == null || email.isBlank()) {
+			throw denied();
+		}
+		var id = jdbc.sql("""
+				SELECT i.customer_id FROM customer.customer_identities i
+				JOIN customer.customers c ON c.id=i.customer_id
+				WHERE i.identity_issuer=? AND i.identity_subject=? AND c.status='ACTIVE'
+				AND i.digital_banking_status='ACTIVE' FOR SHARE OF i,c
+				""").params(token.getIssuer().toString(), token.getSubject())
+				.query(java.util.UUID.class).optional().orElseThrow(IdentityEndpoint::denied);
+		return new PaymentOwner(id, email);
 	}
 
 	private static ResponseStatusException denied() {

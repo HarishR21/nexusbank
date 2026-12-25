@@ -1,0 +1,14 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${CUSTOMER_ISSUER}
+          audiences: core-banking-service
+  mail:
+    host: ${MAILPIT_HOST:127.0.0.1}
+    port: ${MAILPIT_SMTP_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000

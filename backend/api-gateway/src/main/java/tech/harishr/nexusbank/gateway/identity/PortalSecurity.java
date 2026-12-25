@@ -32,14 +32,16 @@ class PortalSecurity {
 	@Configuration(proxyBeanMethods = false)
 	@Profile("identity & !employee")
 	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:customer")
-	static class CustomerSecurity extends SharedSecurity {}
+	static class CustomerSecurity {}
 
 	@Configuration(proxyBeanMethods = false)
 	@Profile("employee & !identity")
 	@EnableRedisWebSession(maxInactiveIntervalInSeconds = 900, redisNamespace = "nexus:employee")
-	static class EmployeeSecurity extends SharedSecurity {}
+	static class EmployeeSecurity {}
 
-	abstract static class SharedSecurity {
+	@Configuration(proxyBeanMethods = false)
+	@Profile({"identity & !employee", "employee & !identity"})
+	static class SharedSecurity {
 		@Value("${portal.registration:customer}")
 		String registration;
 
@@ -69,6 +71,8 @@ class PortalSecurity {
 			return http.authorizeExchange(a -> a
 					.pathMatchers("/", "/access", "/*.js", "/*.css", "/favicon.ico", "/actuator/health",
 							"/auth/login", "/auth/callback", "/oauth2/authorization/" + registration).permitAll()
+					.pathMatchers("customer".equals(registration) ? "/api/v1/transaction-challenges/**" : "/api/v1/me")
+					.authenticated()
 					.pathMatchers("/api/v1/me", "/api/v1/me/sessions", "/api/v1/me/sessions/*",
 							"/api/v1/me/login-history", "employee".equals(registration)
 							? "/api/v1/staff-recoveries/*/approve" : "/api/v1/banking-dashboard")

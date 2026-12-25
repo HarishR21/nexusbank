@@ -62,6 +62,7 @@ function check(value,label){if(!value) throw Error(label);}
 const origin='http://127.0.0.1:'+await port();
 env.CUSTOMER_ORIGIN=origin;
 env.CUSTOMER_SERVICE_URL='http://127.0.0.1:'+await port();
+env.CORE_SERVICE_URL='http://127.0.0.1:'+await port();
 env.CUSTOMER_STATIC=pathToFileURL(resolve('../frontend/dist/customer-portal/browser')).href+'/';
 writeFileSync(fixture,JSON.stringify(realm),{flag:'wx'});
 try {
@@ -69,10 +70,13 @@ try {
   const kc='http://'+compose('port','keycloak','8080');
   env.CUSTOMER_ISSUER=kc+'/realms/customers';
   env.REDIS_PORT=compose('port','redis','6379').split(':').at(-1);
+  env.MAILPIT_SMTP_PORT=compose('port','mailpit','1025').split(':').at(-1);
+  env.MAILPIT_HOST='127.0.0.1';
   const mail='http://'+compose('port','mailpit','8025');
   await ready(env.CUSTOMER_ISSUER+'/.well-known/openid-configuration');
   console.log('Customer realm ready');
   await boot('customer-service',env.CUSTOMER_SERVICE_URL);
+  await boot('core-banking-service',env.CORE_SERVICE_URL);
   await boot('api-gateway',origin);
   const sql = statement => compose('exec','-T','postgres','psql','-U','nexusbank','-d','nexusbank_customer','-v','ON_ERROR_STOP=1','-c',statement);
   const owner=crypto.randomUUID(), customer=crypto.randomUUID();
@@ -81,7 +85,7 @@ try {
     "('"+crypto.randomUUID()+"','"+owner+"',NULL,'"+env.CUSTOMER_ISSUER+"','"+identities[0].id+"','NOT_ACTIVATED'),"+
     "('"+crypto.randomUUID()+"',NULL,'"+customer+"','"+env.CUSTOMER_ISSUER+"','"+identities[1].id+"','ACTIVE');");
   for(const user of identities) {
-    await exercise(user,kc,mail,sql);
+    await exercise(user,kc,mail,sql,customer);
   }
 } catch(error) {
   console.error('Identity check failed:',error.code||error.status||error.message.split('\n')[0].replace(/https?:\S+/g,'[url]').slice(0,100));
@@ -95,7 +99,7 @@ try {
   try {compose('rm','-s','-f','-v','keycloak','redis','mailpit');} finally {unlinkSync(fixture);}
 }
 
-async function exercise(user,kc,mail,sql){
+async function exercise(user,kc,mail,sql,customerId){
   const jar=new Map();
   async function request(path,body,headers={},method=body?'POST':'GET'){
     let url=new URL(path,origin);
@@ -169,6 +173,14 @@ async function exercise(user,kc,mail,sql){
   const otherTab=()=>fetch(origin+'/api/v1/me',{headers:{cookie:'NB_CUSTOMER='+cookie}});
   check((await otherTab()).status===200,'shared tab access');
   const csrfHeader={'X-XSRF-TOKEN':jar.get(origin).get('XSRF-TOKEN'),Origin:origin};
+  const payment=(suffix,body)=>request('/api/v1/transaction-challenges'+suffix,
+    JSON.stringify(body),{...csrfHeader,'Content-Type':'application/json'});
+  if(applicant){
+    check((await payment('',{operationId:crypto.randomUUID(),action:'TRANSFER'})).status===403,
+      'applicant payment denial');
+  } else {
+    await verifyInstruction(payment,customerId,mail,user.email);
+  }
   const revoke=ref=>request(sessions+'/'+ref,undefined,csrfHeader,'DELETE');
   const testRef=crypto.randomUUID(), foreignRef=crypto.randomUUID();
   const otherUser=identities.find(person=>person.id!==user.id);
@@ -224,6 +236,47 @@ async function exercise(user,kc,mail,sql){
     check((await request('/api/v1/me')).status===401,'session after replay');
   }
   console.log(user.lastName,'password, email challenge, authorization and logout passed');
+}
+
+async function verifyInstruction(post,customer,mail,email){
+  const sql=statement=>compose('exec','-T','postgres','psql','-U','nexusbank','-d','nexusbank_core',
+    '-v','ON_ERROR_STOP=1','-At','-c',statement);
+  const operationId=crypto.randomUUID();
+  const action='TRANSFER';
+  sql("INSERT INTO payments.pending_instructions(id,customer_id,action,source_account,amount,destination) "+
+    "VALUES ('"+operationId+"','"+customer+"','TRANSFER','"+crypto.randomUUID()+"',100.00,'TEST1234')");
+  async function issue(){
+    const result=await post('',{operationId,action});
+    check(result.status===201,'payment code issue '+result.status);
+    const receipt=JSON.parse(result.text);
+    check(!('code' in receipt) && receipt.operationId===operationId,'safe challenge response');
+    const messages=await (await fetch(mail+'/api/v1/messages')).json();
+    const delivery=messages.messages.find(m=>m.Subject==='NexusBank payment verification' &&
+      m.To[0].Address===email);
+    check(delivery,'payment mail');
+    const text=(await (await fetch(mail+'/api/v1/message/'+delivery.ID)).json()).Text;
+    const code=text.match(/Code ([0-9]{6})/)?.[1];
+    check(code,'payment code format');
+    return {id:receipt.challengeId,code};
+  }
+  const first=await issue();
+  check((await post('/'+first.id+'/resend',{})).status===429,'resend cooldown');
+  const verify=({id,code})=>post('/'+id+'/verify',{code});
+  sql("UPDATE payments.pending_instructions SET amount=101 WHERE id='"+operationId+"'");
+  check((await verify(first)).status===409,'changed amount');
+  sql("UPDATE payments.pending_instructions SET amount=100,destination='TEST5678' WHERE id='"+operationId+"'");
+  check((await verify(first)).status===409,'changed destination');
+  sql("UPDATE payments.pending_instructions SET destination='TEST1234' WHERE id='"+operationId+"'");
+  check((await verify(first)).status===409,'reverted instruction');
+  await sleep(31000);
+  const fresh=await issue();
+  const wrong=await verify({...fresh,code:fresh.code==='000000'?'111111':'000000'});
+  check(wrong.status===200 && JSON.parse(wrong.text).attemptsRemaining===4,'wrong transaction code');
+  const results=await Promise.all([verify(fresh),verify(fresh)]);
+  check(results.filter(r=>r.status===200 && JSON.parse(r.text).verified).length===1 &&
+    results.some(r=>r.status===409),'concurrent payment verification');
+  check(sql("SELECT count(*) FROM payments.transaction_challenges WHERE operation_id='"+operationId+
+    "' AND verified_at IS NOT NULL AND consumed_at IS NULL")==='1','single pending authorization');
 }
 
 function input(page,name){

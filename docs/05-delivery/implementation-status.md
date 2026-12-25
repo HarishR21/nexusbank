@@ -2,7 +2,7 @@
 
 For a new thread, use the [conversation starter](conversation-starter.md) with the [working agreement](../../AGENTS.md) and [latest handover](session-handover.md).
 
-23 December 2026 on feature/us02-05-login-protection from 942c996. Next planned story is US02-06.
+23 December 2026 on feature/us02-06-payment-verification from b024ffa. E02 implementation is local. Runtime verification is pending. Next planned story is US03-01.
 
 This record tracks repository evidence. Taiga holds board states and assignments. The [backlog](taiga-backlog.md) defines 15 epics, 85 stories and 255 tasks. The [roadmap](implementation-roadmap.md) defines the intended sequence.
 
@@ -43,7 +43,17 @@ US02-04 #56 on Windows. #57 (5af2765) adds common-security, service-owned sessio
 
 US02-05 #60 on Windows. #61 (f68fe1e) adds login and recovery budgets and temporary lockout. #62 (6a705bd) adds hosted reset with MFA, security mail, provider session removal and live provider checks. #63 adds sanitized provider audit and recent denials in both portals. See [limits and pending checks](../../backend/keycloak/README.md#login-protection-and-recovery). No builds, service startup or tests run. A maintained password blocklist, durable notification delivery and existing realm rollout remain open.
 
+US02-06 #64 on Windows. #65 (945669b) binds authorization to a locked instruction revision. #66 (a82377d) adds the protected API, customer screen, Redis verifier and email delivery. #67 adds PostgreSQL tests and an isolated HTTP scenario for edited instructions and competing submissions. See [payment setup](../../backend/keycloak/README.md#payment-verification). Future workflows must create instructions and consume authorization during execution.
+
+E02 compile pass after #66 with the #67 scenarios present. Offline Maven compiled the Keycloak provider and test-compiled Gateway, Customer Service, Core Banking and their reactor dependencies. Angular ngc --noEmit passed for both applications. Node syntax check passed for identityTest.mjs. No tests, services, containers or Jenkins jobs were run. Runtime behavior remains unverified.
+
+Jenkins follow-up on feature/us02-06-payment-verification after cfd19c5. Both Gateway Surefire reports showed Spring attempting to instantiate abstract SharedSecurity. Commit 73fae85 scopes concrete portal beans to the appropriate profiles. Added required braces in staff code and normalized local Windows Java line endings. Offline Maven verify passed across the reactor with tests restricted to ApiGatewayApplicationTests, GatewayDiagnosticsTests, StaffAccessTests and StaffRecoveryTests (six passed). Database tests, portal profiles, Docker and the Jenkins rerun remain unverified.
+
+Customer portal follow-up after 7c935f6. Updated access fixtures for permitted actions, denied malformed permissions and rendered the deferred directory explicitly in its test. The local Jenkins-equivalent customer coverage command reported 21 tests, zero failures and zero errors. The developer reported the employee suite passed. Jenkins rerun of the customer fix is pending.
+
 ## Verification recorded during implementation
+
+Trivy follow-up after fd2e5cb on the US02-06 branch. Jenkins exceeded the filesystem scan deadline after the database download succeeded. The [pipeline](../../infrastructure/ci.groovy) now stages Maven metadata, excludes generated targets and allows two workers and 30 minutes. The local Windows archive check found 1,527 POMs and the Groovy pipeline helper tests passed. No live scanner or Jenkins rerun yet.
 
 **US02-01 local startup follow-up, 23 December 2026.** On feature/us02-01-customer-auth after 4fdb712, local full and identity profiles include Keycloak, Redis and Mailpit. Compose service selection was checked with synthetic values and PowerShell syntax was checked statically. The developer will run the build and startup checks. Portal routing and Jenkins deployment are unchanged. The earlier isolated sign-in test used a separately packaged provider.
 

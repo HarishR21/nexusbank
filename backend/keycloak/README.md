@@ -45,6 +45,14 @@ The raw user event recorder is disabled deliberately. The listener writes select
 
 Existing realm imports are skipped on startup. Apply flow, listener, mapper and policy changes together in a fresh disposable environment before updating any persistent realm. At E02 verification check generic reset responses, Redis loss, lockout and unlock, alert deduplication, wrong MFA, replay, expiry, previous sessions, both account types and audit field isolation.
 
+## Payment verification
+
+The customer Gateway, Customer Service and Core Banking use the Spring identity profile. Set CORE_SERVICE_URL on the Gateway and CUSTOMER_SERVICE_URL on Core. Core needs CUSTOMER_ISSUER, REDIS_HOST, REDIS_PORT, MAILPIT_HOST and MAILPIT_SMTP_PORT. Use a fresh disposable customer realm with the Core audience. The [isolated scenario](../../infrastructure/tests/identityTest.mjs) supplies these settings and synthetic pending instructions. The ordinary Compose preview does not enable this flow.
+
+On the authenticated customer dashboard choose Transfer or Register beneficiary and enter an existing pending instruction UUID. The payment workflow will supply this reference in a later epic. The browser cannot create an eligible instruction or select its owner, email, amount or destination. Core resolves the signed-in customer through Customer Service, locks the [pending record](../core-banking-service/src/main/resources/db/migration/payments/V006__transaction_verification.sql) and emails a six-digit code with the amount when applicable and the destination suffix.
+
+The three-minute lifetime covers verification and consumption. Allow five attempts per code, 30 seconds between sends and three sends per customer per rolling five minutes. A successful resend returns a new challenge ID. The old ID stops working. A missing Redis verifier fails closed. An interrupted send may spend a rate-limit slot. Verification never posts funds. Future execution must call [PaymentAuthorizations.consume](../core-banking-service/src/main/java/tech/harishr/nexusbank/core/verification/PaymentAuthorizations.java) in the posting transaction, recheck business rules and use the locked instruction. Updating it before consumption invalidates the proof.
+
 ## Local verification
 
 Use a stopped development stack, Java 25, Maven, Windows PowerShell, Docker with Linux containers, Node 24 and the installed frontend dependencies. From the repository root, build the provider, verify the Spring services against temporary PostgreSQL, build the Customer Portal and then run the isolated login flow.

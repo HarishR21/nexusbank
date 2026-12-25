@@ -40,7 +40,9 @@ class StaffAccess extends PortalSessions {
 			};
 		}
 		boolean canRecover(Access target) {
-			if (id.equals(target.id)) return false;
+			if (id.equals(target.id)) {
+				return false;
+			}
 			return switch (target.role) {
 				case "BO", "TELLER" -> "BM".equals(role) && branchId != null && branchId.equals(target.branchId);
 				case "BM", "RISK_ANALYST", "AUDITOR", "OM" -> "OM".equals(role);
@@ -59,9 +61,13 @@ class StaffAccess extends PortalSessions {
 		String sid = token.getClaimAsString("sid");
 		if (!"employee-portal".equals(token.getClaimAsString("azp")) || sid == null || sid.isBlank()
 				|| !"totp".equals(token.getClaimAsString("staff_mfa"))
-				|| !Boolean.TRUE.equals(token.getClaim("email_verified"))) throw denied();
+				|| !Boolean.TRUE.equals(token.getClaim("email_verified"))) {
+			throw denied();
+		}
 		String proofTime = token.getClaimAsString("staff_started");
-		if (proofTime == null || !proofTime.matches("[0-9]{13}")) throw denied();
+		if (proofTime == null || !proofTime.matches("[0-9]{13}")) {
+			throw denied();
+		}
 		long started = Long.parseLong(proofTime);
 		var row = db.sql("""
 				SELECT i.*, e.employee_number, e.role_code, e.branch_id
@@ -79,7 +85,9 @@ class StaffAccess extends PortalSessions {
 					AND status='PENDING' FOR UPDATE
 					""").params(identity, token.getSubject()).query((rs, n) -> {
 				if (!usable(rs.getString("status"), rs.getTimestamp("expires_at").toInstant(),
-						rs.getTimestamp("current_time_utc").toInstant())) throw denied();
+						rs.getTimestamp("current_time_utc").toInstant())) {
+					throw denied();
+				}
 				return rs.getObject("id", UUID.class);
 			}).optional().orElseThrow(StaffAccess::denied);
 			db.sql("""
@@ -88,7 +96,9 @@ class StaffAccess extends PortalSessions {
 					""").param(invitation).update();
 		}
 		if (!sid.equals(row.get("session_id"))) {
-			if (row.get("session_started") instanceof Long previous && previous >= started) throw denied();
+			if (row.get("session_started") instanceof Long previous && previous >= started) {
+				throw denied();
+			}
 			db.sql("""
 					UPDATE organization.employee_identities SET activation_status='ACTIVE',
 					activated_at=coalesce(activated_at,now()),session_id=?, session_started=?,updated_at=now(),
@@ -117,7 +127,9 @@ class StaffAccess extends PortalSessions {
 				.orElseThrow(StaffAccess::denied);
 		var target = new Access((UUID) row.get("id"), (String) row.get("employee_number"),
 				(String) row.get("role_code"), (UUID) row.get("branch_id"));
-		if (!manager.canRecover(target)) throw denied();
+		if (!manager.canRecover(target)) {
+			throw denied();
+		}
 		var identity = (UUID) row.get("identity_id");
 		db.sql("UPDATE organization.employee_recoveries SET approved_by=?, approved_at=now() WHERE id=?")
 				.params(manager.id(), id).update();
